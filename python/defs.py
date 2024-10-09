@@ -1,0 +1,1167 @@
+from tkinter import *
+from tkinter import ttk
+import numpy as np
+from card_effects import *
+import random
+
+dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
+dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold"}
+dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "chocolate"}
+
+def configure_style(style):
+    style.theme_use("alt")
+    for ID in dict_ID_color:
+        for rare in dict_rare_color:
+            style.configure("Name."+ID+"."+rare+".TButton", background=dict_ID_color[ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[rare])
+        style.configure("Player."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkred")
+        style.configure("Tactic."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkgreen")
+        style.configure("Gear."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkblue")
+        style.configure("Descr."+ID+".TLabel", background=dict_ID_color[ID], anchor="center", font=("Arial", 9, "bold"))
+        style.configure("Cost."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 10), foreground="darkblue")
+        style.configure("Inner"+ID+".TFrame", background=dict_ID_color[ID])
+    style.configure("Attack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 8, "bold"))
+    style.map("Attack.TButton", background=[("disabled", "mistyrose")], foreground=[("disabled", "darkred")])
+    style.configure("Defense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 8, "bold"))
+    style.map("Defense.TButton", background=[("disabled", "mintcream")], foreground=[("disabled", "darkgreen")])
+    style.configure("Friendly.TFrame", background="honeydew")
+    style.configure("Opposing.TFrame", background="mistyrose")
+    style.configure("Friendly.TLabel", background="honeydew")
+    style.configure("Opposing.TLabel", background="mistyrose")
+    style.configure("Friendly.TButton", background="honeydew")
+    style.configure("Opposing.TButton", background="mistyrose")
+    style.configure("Deck.TFrame", background="darkslateblue")
+    style.configure("Deck.TButton", background="darkslateblue", foreground="white")
+    style.configure("Deck.TLabel", background="darkslateblue", foreground="white")
+    style.configure("Exile.TFrame", background="skyblue")
+    style.configure("Exile.TButton", background="skyblue")
+    style.configure("Hand.TFrame", background="lavender")
+    style.configure("General.TButton", background="khaki")
+    style.configure("General.TLabel", background="khaki")
+    style.configure("Thinking.TLabel", background="khaki", foreground="darkblue", font=("Arial", 12, "bold"))
+    style.configure("Instructions.TLabel", background="khaki", font=("Arial", 10))
+    style.configure("FriendlyScore.TLabel", background="khaki", foreground="darkgreen", font=("Arial", 12, "bold"))
+    style.configure("OpposingScore.TLabel", background="khaki", foreground="darkred", font=("Arial", 12, "bold"))
+
+class Player:
+    def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Effect, Keywords, Position=pos.none):
+        self.ID = Identity
+        self.name = Name
+        self.rare = Rarity
+        self.cost = Cost
+        self.attack = ATK
+        self.defense = DEF
+        self.descript = Description
+        self.effect = Effect
+        self.position = Position
+        self.init_attack = ATK
+        self.init_defense = DEF
+        self.init_descript = Description
+        self.init_effect = Effect
+        self.graphic = None
+        self.tired = True
+        self.number = -999
+        self.place = None
+        self.holder_number = -999
+        self.keywords = Keywords
+        self.gear = None
+        self.owner = None
+
+    def all_keywords(self):
+        if self.gear == None:
+            return self.keywords
+        else:
+            return self.keywords + self.gear.keywords
+
+    def add_to_game(self, game):
+        self.game = game
+
+    def give_stats(self, attack_number, defense_number):
+        self.attack = self.attack + attack_number
+        self.defense = self.defense + defense_number
+        if self.attack < 0:
+            self.attack = 0
+        if self.defense < 0:
+            self.defense = 0
+        if self.place in [self.game.friendly_field, self.game.opposing_field, self.game.friendly_hand]:
+            self.redisplay()
+
+    def give_position_stat(self, number):
+        if self.position == pos.attack:
+            self.attack += number
+        if self.position == pos.defense:
+            self.defense += number
+        if self.place in [self.game.friendly_field, self.game.opposing_field, self.game.friendly_hand]:
+            self.redisplay()
+
+    def get_position_stat(self):
+        if self.position == pos.attack:
+            return self.attack
+        if self.position == pos.defense:
+            return self.defense
+
+    def display(self):
+        line = ""
+        line += "--------------------\n"
+        line += "|    {}{} |\n".format(self.ID, max(13 - len(self.ID), 0)*" ")
+        line += "| {}{}{} |\n".format(self.name.upper(), max(16 - len(self.name) - len(str(self.cost)), 0)*" ", self.cost)
+        line += "|                  |\n"
+        split_descr, n_lines = split_text(self.descript)
+        line += split_descr + "\n"
+        for k in range(9 - n_lines):
+            line += "|                  |\n"
+        line += "| {}{}{} |\n".format(self.attack, max(16 - len(str(self.attack)) - len(str(self.defense)), 0)*" ", self.defense)
+        line += "--------------------"
+        return line
+
+    def change_position(self, new_position):
+        if new_position == pos.attack:
+            if not self.tired:
+                self.attack_button.state(["!disabled"])
+                self.defense_button.state(["disabled"])
+            else:
+                self.attack_button.state(["disabled"])
+                self.defense_button.state(["disabled"])
+        if new_position == pos.defense:
+            if not self.tired:
+                self.attack_button.state(["disabled"])
+                self.defense_button.state(["!disabled"])
+            else:
+                self.attack_button.state(["disabled"])
+                self.defense_button.state(["disabled"])
+        self.position = new_position
+        self.graphic.configure(bg=dict_pos_color[new_position])
+
+    def should_die(self):
+        if self.position == pos.defense:
+            return self.defense <= 0
+        elif self.position == pos.attack:
+            return self.attack <= 0
+        else:
+            return False
+
+    def name_button_effect(self):
+        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
+        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
+            self.attack_button.state(["!disabled"])
+            self.defense_button.state(["!disabled"])
+            self.game.state = state.playing
+            self.game.info.instructions.set("Choose the position")
+        elif (self.place == self.game.friendly_field) & (self.game.state == state.base) & (not self.tired) & (not self.game.changed_pos_free):
+            if (self.position == pos.attack) and not (key.stuck_attack in self.all_keywords()):
+                self.change_position(pos.defense)
+                self.tired = True
+                self.game.changed_pos_free = True
+            elif (self.position == pos.defense) and not (key.stuck_defense in self.all_keywords()):
+                self.change_position(pos.attack)
+                self.tired = True
+                self.game.changed_pos_free = True
+        elif (self.game.state == state.targeting):
+            self.game.target = self
+            self.game.indicator_target.set(1)
+        elif (self.place == self.game.opposing_field) & (self.game.state == state.combat):
+            if (len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0) or (self.position == pos.defense):
+                column = self.number
+                self.game.column_combat.set(column)
+        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
+            if self.owner == "P1":
+                if self.game.card_last_chance_P1 != None:
+                    self.game.card_last_chance_P1.change_position(pos.none)
+                self.change_position(pos.highlighted)
+                self.game.card_last_chance_P1 = self
+                self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+            else:
+                if self.game.card_last_chance_P2 != None:
+                    self.game.card_last_chance_P2.change_position(pos.none)
+                self.change_position(pos.highlighted)
+                self.game.card_last_chance_P2 = self
+                self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+
+    def play_effect(self, position):
+        from_hand = (self.place == self.game.friendly_hand)
+        self.change_position(pos.highlighted)
+        target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
+        target_bench = self.game.friendly_bench if self.game.friendly_hand.owner == self.owner else self.game.opposing_bench
+        if target_field.size < 5:
+            self.move_to(target_field)
+            self.game.state = state.base
+        else:
+            to_bench = until_target_in(self.game, [self.game.friendly_field], self.owner, "Send to bench")
+            if not to_bench == None:
+                to_bench.move_to(target_bench)
+                self.move_to(target_field)
+            else:
+                self.change_position(pos.none)
+                self.defense_button.state(["disabled"])
+                self.attack_button.state(["disabled"])
+        if self.place == target_field:
+            self.change_position(position)
+            if (key.speed in self.all_keywords()) and (not self.game.last_chance):
+                self.tired = False
+            self.effect(step.entrance, self, self.game)
+            if from_hand and (not self.game.last_chance):
+                if self.owner == "P1":
+                    self.game.info.P1_thinking[0] -= self.cost
+                    self.game.info.P1_display_thinking.set("{}/{}".format(self.game.info.P1_thinking[0], self.game.info.P1_thinking[1]))
+                else:
+                    self.game.info.P2_thinking[0] -= self.cost
+                    self.game.info.P2_display_thinking.set("{}/{}".format(self.game.info.P2_thinking[0], self.game.info.P2_thinking[1]))
+                self.game.n_cards_played_this_turn += 1
+                for card in self.game.friendly_field.cards:
+                    card.effect(step.player_played, card, self.game)
+
+    def combat_effect(self):
+        position_to_return = self.position
+        self.change_position(pos.highlighted)
+        opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent")
+        self.change_position(position_to_return)
+        if not opponent == None:
+            self.tired = True
+            to_remove = []
+            own_position_stat = self.get_position_stat()
+            opponent_position_stat = opponent.get_position_stat()
+            if not key.distance in self.all_keywords():
+                self.give_position_stat(-opponent_position_stat)
+                opponent.give_position_stat(-own_position_stat)
+            else:
+                opponent.give_position_stat(-own_position_stat)
+            if opponent.should_die():
+                to_remove.append(opponent)
+            if self.should_die():
+                to_remove.append(self)
+            injure_step(self.game, to_remove)
+            self.game.info.instructions.set("Try to play a card")
+
+    def attack_effect(self):
+        if (self.place == self.game.friendly_hand and self.game.state == state.playing) and (self.attack > 0):
+            self.play_effect(pos.attack)
+        elif (self.place == self.game.friendly_field and self.game.state == state.base and (not self.game.last_chance)):
+            self.combat_effect()
+            
+    def defense_effect(self):
+        if (self.place == self.game.friendly_hand and self.game.state == state.playing and self.defense > 0):
+            self.play_effect(pos.defense)
+        elif (self.place == self.game.friendly_field) and (key.defender_attack in self.all_keywords()) and (self.game.state == state.base)  and (not self.game.last_chance):
+            self.combat_effect()
+        
+    def move_to(self, new_place):
+        if not self.place == None:
+            self.place.remove_card(self.number)
+        new_place.add_card(self)
+        self.place = new_place
+
+    def tkinter_display(self, frame):
+        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        inner_card = ttk.Frame(self.graphic, style="Inner"+self.ID+".TFrame")
+        inner_card.grid_rowconfigure(2, weight=1)
+        inner_card.grid_columnconfigure(0, weight=5)
+        inner_card.grid_columnconfigure(1, weight=1)
+        inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
+        name_wdg = ttk.Button(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TButton", command=self.name_button_effect)
+        name_wdg.grid(column=0, row=0, sticky=(W))
+        cost_wdg = ttk.Label(inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
+        cost_wdg.grid(column=1, row=0, sticky=(E))
+        type_wdg = ttk.Label(inner_card, text="Player", style="Player."+self.ID+".TLabel")
+        type_wdg.grid(column=0, row=1, columnspan=2)
+        description_wdg = ttk.Label(inner_card, text=split_text_tk(self.descript), style="Descr."+self.ID+".TLabel")
+        description_wdg.grid(column=0, row=2, columnspan=2)
+        play_frame = ttk.Frame(inner_card)
+        play_frame.grid(column=0, row=3, columnspan=2, sticky=(N, S, E, W))
+        play_frame.grid_rowconfigure(0, weight=1)
+        play_frame.grid_columnconfigure(0, weight=1)
+        play_frame.grid_columnconfigure(1, weight=1)
+        self.attack_button = ttk.Button(play_frame, text=self.attack, style="Attack.TButton", command=self.attack_effect)
+        self.attack_button.grid(column=0, row=0, sticky=(N, S, E, W))
+        if (not self.position == pos.attack) or (self.tired):
+            self.attack_button.state(["disabled"])
+        self.defense_button = ttk.Button(play_frame, text=self.defense, style="Defense.TButton", command=self.defense_effect)
+        self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
+        if (not self.position == pos.defense) or (self.tired):
+            self.defense_button.state(["disabled"])
+
+    def redisplay(self):
+        master = self.graphic.master
+        self.graphic.destroy()
+        self.tkinter_display(master)
+        self.graphic.grid(column=self.number, row=0, padx=5, pady=5)
+
+    def add_gear(self, gear):
+        self.gear = gear
+        self.descript += "\nGEAR: " + gear.descript
+        self.give_stats(gear.attack, gear.defense)
+            
+class Tactic:
+    def __init__(self, Identity, Name, Rarity, Cost, Description, Effect, Keywords, Position=pos.none):
+        self.ID = Identity
+        self.name = Name
+        self.rare = Rarity
+        self.cost = Cost
+        self.descript = Description
+        self.effect = Effect
+        self.position = Position
+        self.graphic = None
+        self.number = -999
+        self.place = None
+        self.holder_number = -999
+        self.owner = None
+        self.keywords = Keywords
+
+    def add_to_game(self, game):
+        self.game = game
+
+    def display(self):
+        line = ""
+        line += "--------------------\n"
+        line += "|    {}{} |\n".format(self.ID, max(13 - len(self.ID), 0)*" ")
+        line += "| {}{}{} |\n".format(self.name.upper(), max(16 - len(self.name) - len(str(self.cost)), 0)*" ", self.cost)
+        line += "|                  |\n"
+        split_descr, n_lines = split_text(self.descript)
+        line += split_descr + "\n"
+        for k in range(9 - n_lines):
+            line += "|                  |\n"
+        line += "| {}{}{} |\n".format(self.attack, max(16 - len(str(self.attack)) - len(str(self.defense)), 0)*" ", self.defense)
+        line += "--------------------"
+        return line
+
+    def play_effect(self, position=pos.none):
+        from_hand = (self.place == self.game.friendly_hand)
+        self.place.remove_card(self.number)
+        self.effect(step.entrance, self, self.game)
+        if from_hand and (not self.game.last_chance):
+            self.game.n_cards_played_this_turn += 1
+            if self.owner == "P1":
+                self.game.info.P1_thinking[0] -= self.cost
+                self.game.info.P1_display_thinking.set("{}/{}".format(self.game.info.P1_thinking[0], self.game.info.P1_thinking[1]))
+            else:
+                self.game.info.P2_thinking[0] -= self.cost
+                self.game.info.P2_display_thinking.set("{}/{}".format(self.game.info.P2_thinking[0], self.game.info.P2_thinking[1]))
+            for card in self.friendly_field.cards:
+                card.effect(step.tactic_played, card, self.game)
+
+    def name_button_effect(self):
+        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
+        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
+            self.play_effect()
+        elif (self.game.state == state.targeting):
+            self.game.target = self
+            self.game.indicator_target.set(1)
+        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
+            if self.owner == "P1":
+                if self.game.card_last_chance_P1 != None:
+                    self.game.card_last_chance_P1.change_position(pos.none)
+                self.change_position(pos.highlighted)
+                self.game.card_last_chance_P1 = self
+                self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+            else:
+                if self.game.card_last_chance_P2 != None:
+                    self.game.card_last_chance_P2.change_position(pos.none)
+                self.change_position(pos.highlighted)
+                self.game.card_last_chance_P2 = self
+                self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+
+    def tkinter_display(self, frame):
+        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        inner_card = ttk.Frame(self.graphic, style="Inner"+self.ID+".TFrame")
+        inner_card.grid_rowconfigure(2, weight=1)
+        inner_card.grid_columnconfigure(0, weight=5)
+        inner_card.grid_columnconfigure(1, weight=1)
+        inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
+        name_wdg = ttk.Button(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TButton", command=self.name_button_effect)
+        name_wdg.grid(column=0, row=0, sticky=(W))
+        cost_wdg = ttk.Label(inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
+        cost_wdg.grid(column=1, row=0, sticky=(E))
+        type_wdg = ttk.Label(inner_card, text="Tactic", style="Tactic."+self.ID+".TLabel")
+        type_wdg.grid(column=0, row=1, columnspan=2)
+        description_wdg = ttk.Label(inner_card, text=split_text_tk(self.descript), style="Descr."+self.ID+".TLabel")
+        description_wdg.grid(column=0, row=2, columnspan=2)
+        return self.graphic
+
+    def redisplay(self):
+        master = self.graphic.master
+        self.graphic.destroy()
+        self.tkinter_display(master)
+        self.graphic.grid(column=self.number, row=0, padx=5, pady=5)
+
+    def change_position(self, new_position, bool_tkinter=True, display=None):
+        self.position = new_position
+        self.graphic.configure(bg=dict_pos_color[new_position])
+
+    def move_to(self, new_place):
+        if not self.place == None:
+            self.place.remove_card(self.number)
+        new_place.add_card(self)
+        self.place = new_place
+
+class Gear:
+    def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Keywords, Position=pos.none):
+        self.ID = Identity
+        self.name = Name
+        self.rare = Rarity
+        self.cost = Cost
+        self.attack = ATK
+        self.defense = DEF
+        self.descript = Description
+        self.position = Position
+        self.graphic = None
+        self.number = -999
+        self.place = None
+        self.holder_number = -999
+        self.keywords = Keywords
+        self.owner = None
+
+    def add_to_game(self, game):
+        self.game = game
+
+    def display(self):
+        line = ""
+        line += "--------------------\n"
+        line += "|    {}{} |\n".format(self.ID, max(13 - len(self.ID), 0)*" ")
+        line += "| {}{}{} |\n".format(self.name.upper(), max(16 - len(self.name) - len(str(self.cost)), 0)*" ", self.cost)
+        line += "|                  |\n"
+        split_descr, n_lines = split_text(self.descript)
+        line += split_descr + "\n"
+        for k in range(9 - n_lines):
+            line += "|                  |\n"
+        line += "| {}{}{} |\n".format(self.attack, max(16 - len(str(self.attack)) - len(str(self.defense)), 0)*" ", self.defense)
+        line += "--------------------"
+        return line
+
+    def tkinter_display(self, frame):
+        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        inner_card = ttk.Frame(self.graphic, style="Inner"+self.ID+".TFrame")
+        inner_card.grid_rowconfigure(2, weight=1)
+        inner_card.grid_columnconfigure(0, weight=5)
+        inner_card.grid_columnconfigure(1, weight=1)
+        inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
+        name_wdg = ttk.Button(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TButton", command=self.name_button_effect)
+        name_wdg.grid(column=0, row=0, sticky=(W))
+        cost_wdg = ttk.Label(inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
+        cost_wdg.grid(column=1, row=0, sticky=(E))
+        type_wdg = ttk.Label(inner_card, text="Gear", style="Gear."+self.ID+".TLabel")
+        type_wdg.grid(column=0, row=1, columnspan=2)
+        description_wdg = ttk.Label(inner_card, text=split_text_tk(self.descript), style="Descr."+self.ID+".TLabel")
+        description_wdg.grid(column=0, row=2, columnspan=2)
+        play_frame = ttk.Frame(inner_card)
+        play_frame.grid(column=0, row=3, columnspan=2, sticky=(N, S, E, W))
+        play_frame.grid_rowconfigure(0, weight=1)
+        play_frame.grid_columnconfigure(0, weight=1)
+        play_frame.grid_columnconfigure(1, weight=1)
+        self.attack_button = ttk.Button(play_frame, text=self.attack, style="Attack.TButton")
+        self.attack_button.grid(column=0, row=0, sticky=(N, S, E, W))
+        self.attack_button.state(["disabled"])
+        self.defense_button = ttk.Button(play_frame, text=self.defense, style="Defense.TButton")
+        self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
+        self.defense_button.state(["disabled"])
+
+    def redisplay(self):
+        master = self.graphic.master
+        self.graphic.destroy()
+        self.tkinter_display(master)
+        self.graphic.grid(column=self.number, row=0, padx=5, pady=5)
+
+    def change_position(self, new_position):
+        self.position = new_position
+        self.graphic.configure(bg=dict_pos_color[new_position])
+
+    def play_effect(self, position=pos.none):
+        target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
+        if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
+            from_hand = (self.place == self.game.friendly_hand)
+            self.change_position(pos.highlighted)
+            gear_target = until_target_in(self.game, [target_field], self.owner, "Choose receiver for {}".format(self.name), for_gear=True)
+            self.change_position(pos.none)
+            if gear_target != None:
+                self.place.remove_card(self.number)
+                gear_target.add_gear(self)
+                self.place = target_field
+                self.number = gear_target.number
+                if from_hand and (not self.game.last_chance):
+                    self.game.n_cards_played_this_turn += 1
+                    if self.owner == "P1":
+                        self.game.info.P1_thinking[0] -= self.cost
+                        self.game.info.P1_display_thinking.set("{}/{}".format(self.game.info.P1_thinking[0], self.game.info.P1_thinking[1]))
+                    else:
+                        self.game.info.P2_thinking[0] -= self.cost
+                        self.game.info.P2_display_thinking.set("{}/{}".format(self.game.info.P2_thinking[0], self.game.info.P2_thinking[1]))
+                    for card in self.friendly_field.cards:
+                        card.effect(step.gear_played, card, self.game)
+        else:
+            self.place.remove_card(self.number)
+
+
+    def name_button_effect(self):
+        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
+        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance) & (len([self.game.friendly_field.cards[i] for i in range(len(self.game.friendly_field.cards)) if self.game.friendly_field.cards[i].gear == None]) > 0):
+            self.play_effect()
+        elif (self.game.state == state.targeting):
+            self.game.target = self
+            self.game.indicator_target.set(1)
+        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
+            if self.owner == "P1":
+                if self.game.card_last_chance_P1 != None:
+                    self.game.card_last_chance_P1.change_position(pos.none)
+                self.change_position(pos.highlighted)
+                self.game.card_last_chance_P1 = self
+                self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+            else:
+                if self.game.card_last_chance_P2 != None:
+                    self.game.card_last_chance_P2.change_position(pos.none)
+                self.change_position(pos.highlighted)
+                self.game.card_last_chance_P2 = self
+                self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+
+    def move_to(self, new_place):
+        if not self.place == None:
+            self.place.remove_card(self.number)
+        new_place.add_card(self)
+        self.place = new_place
+
+class Deck:
+    def __init__(self, Game, Owner):
+        self.game = Game
+        self.owner = Owner
+        self.cards = np.array([])
+        self.size = 0
+        self.display_size = IntVar()
+        self.display_size.set(0)
+
+    def draw(self):
+        target_hand = self.game.friendly_hand if self.owner == self.game.friendly_player else self.game.opposing_hand
+        target_exiled = self.game.friendly_exiled if self.owner == self.game.friendly_player else self.game.opposing_exiled
+        if self.size > 0:
+            card = self.cards[0]
+            if target_hand.size < 7:
+                card.move_to(target_hand)
+            else:
+                card.move_to(target_exiled)
+
+    def shuffle(self):
+        np.random.shuffle(self.cards)
+
+    def add_card(self, card):
+        self.cards = np.append(self.cards, card)
+        self.size += 1
+        self.display_size.set(self.size)
+        card.place = self
+        card.number = self.size - 1
+
+    def remove_card(self, cardindex):
+        if cardindex >= 0 and cardindex < self.size:
+            self.cards[cardindex].place = None
+            self.cards[cardindex].number = -999
+            self.cards = np.delete(self.cards, cardindex)
+            self.size -= 1
+            self.display_size.set(self.size)
+            for i in range(self.size):
+                self.cards[i].number = i
+
+    def display(self):
+        if self.owner == self.game.friendly_player:
+            parent_frame = self.game.frame
+            place_column = 6
+            place_row = 2
+        else:
+            parent_frame = self.game.opposing_box.popup
+            place_column = 3
+            place_row = 0
+        deck_background = "darkslateblue" if self.owner == self.game.friendly_player else "mistyrose"
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=deck_background, width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
+        text_content = "Deck" if self.owner == self.game.friendly_player else "Opposing deck"
+        text_style = "Deck.TLabel" if self.owner == self.game.friendly_player else "Opposing.TLabel"
+        button_style = "Deck.TButton" if self.owner == self.game.friendly_player else "Opposing.TButton"
+        text_deck = ttk.Label(self.graphic, text=text_content, style=text_style)
+        text_deck.grid(column=0, row=0)
+        ncards = ttk.Label(self.graphic, textvariable=self.display_size, style=text_style)
+        ncards.grid(column=0, row=1)
+        draw_button = ttk.Button(self.graphic, text="Draw", style=button_style, command=self.draw)
+        if self.owner == self.game.friendly_player:
+            draw_button.grid(column=0, row=2, padx=5, pady=5)
+        self.graphic.columnconfigure(0, weight=1)
+        self.graphic.rowconfigure(0, weight=1)
+        self.graphic.rowconfigure(1, weight=1)
+        self.graphic.rowconfigure(2, weight=1)
+
+class Hand:
+    def __init__(self, Game, Owner):
+        self.game = Game
+        self.owner = Owner
+        self.cards = np.array([])
+        self.size = 0
+
+    def add_card(self, card):
+        self.cards = np.append(self.cards, card)
+        card.place = self
+        self.size += 1
+        card.number = self.size - 1
+        if self.size == 1:
+            self.empty_card.destroy()
+        if self.owner == self.game.friendly_player:
+            self.add_card_to_frame(card)
+
+    def remove_card(self, cardindex):
+        if cardindex >= 0 and cardindex < self.size:
+            if self.owner == self.game.friendly_player:
+                self.cards[cardindex].graphic.destroy()
+            self.cards[cardindex].number = -999
+            self.cards[cardindex].place = None
+            self.cards = np.delete(self.cards, cardindex)
+            self.size -= 1
+            for i in range(self.size):
+                self.cards[i].number = i
+                self.cards[i].redisplay()
+
+    def add_empty_card(self):
+        self.empty_card = Frame(self.graphic, bg="lavender", width=150, height=220)
+        self.empty_card.grid_propagate(False)
+        self.empty_card.grid_rowconfigure(0, weight=1)
+        self.empty_card.grid_columnconfigure(0, weight=1)
+        self.empty_card.grid(column=0, row=0, padx=5, pady=5)
+        text_friendly_empty_card = ttk.Label(self.empty_card, text="You have no cards", style="Friendly.TLabel")
+        text_friendly_empty_card.grid(column=0, row=0)
+
+    def display(self):
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="lavender", width=1150, height=240)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid(column=0, row=2, sticky=(N, S, E, W), columnspan=5, padx=5, pady=5)
+        if self.size == 0:
+            self.add_empty_card()
+        else:
+            for card in self.cards:
+                self.add_card_to_frame(card)
+
+    def add_card_to_frame(self, card):
+        card.tkinter_display(self.graphic)
+        card.graphic.grid(column=card.number, row=0, padx=5, pady=5)
+
+class Field:
+    def __init__(self, Game, Owner):
+        self.game = Game
+        self.owner = Owner
+        self.cards = np.array([])
+        self.size = 0
+
+    def add_card(self, card):
+        self.cards = np.append(self.cards, card)
+        self.size += 1
+        card.place = self
+        card.number = self.size - 1
+        if self.size == 1:
+            self.empty_card.destroy()
+        self.add_card_to_frame(card)
+    
+    def remove_card(self, cardindex):
+        if cardindex >= 0 and cardindex < self.size:
+            self.cards[cardindex].place = None
+            self.cards[cardindex].number = -999
+            self.cards[cardindex].graphic.destroy()
+            self.cards = np.delete(self.cards, cardindex)
+            self.size -= 1
+            for i in range(self.size):
+                self.cards[i].number = i
+                self.cards[i].redisplay()
+            if self.size == 0:
+                self.add_empty_card()
+
+    def add_empty_card(self):
+        color_empty_card = "honeydew" if self.owner == self.game.friendly_player else "mistyrose"
+        self.empty_card = Frame(self.graphic, bg=color_empty_card, width=150, height=220)
+        self.empty_card.grid_propagate(False)
+        self.empty_card.grid_rowconfigure(0, weight=1)
+        self.empty_card.grid_columnconfigure(0, weight=1)
+        self.empty_card.grid(column=0, row=0, padx=5, pady=5)
+        text_content = "Friendly field empty" if self.owner == self.game.friendly_player else "Opposing field empty"
+        text_style = "Friendly.TLabel" if self.owner == self.game.friendly_player else "Opposing.TLabel"
+        text_friendly_empty_card = ttk.Label(self.empty_card, text=text_content, style=text_style)
+        text_friendly_empty_card.grid(column=0, row=0)
+
+    def display(self):
+        if self.owner == self.game.friendly_player:
+            place_column = 0
+            place_row = 1
+            style_field = "Friendly.TFrame"
+        else:
+            place_column = 0
+            place_row = 0
+            style_field = "Opposing.TFrame"
+        self.graphic = ttk.Frame(self.game.frame, borderwidth=5, relief="ridge", style=style_field)
+        self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), columnspan=5, padx=5, pady=5)
+        self.graphic.columnconfigure(0, weight=1)
+        self.graphic.columnconfigure(1, weight=1)
+        self.graphic.columnconfigure(2, weight=1)
+        self.graphic.columnconfigure(3, weight=1)
+        self.graphic.columnconfigure(4, weight=1)
+        self.graphic.rowconfigure(0, weight=1)
+        if self.size == 0:
+            self.add_empty_card()
+        else:
+            for card in self.cards:
+                self.add_card_to_frame(card)
+
+    def add_card_to_frame(self, card):
+        card.tkinter_display(self.graphic)
+        card.graphic.grid(column=card.number, row=0, padx=5, pady=5, in_=self.graphic)
+
+class Bench:
+    def __init__(self, Game, Owner):
+        self.game = Game
+        self.owner = Owner
+        self.cards = np.array([])
+        self.size = 0
+
+    def add_card(self, card):
+        self.cards = np.append(self.cards, card)
+        self.size += 1
+        card.number = self.size - 1
+        card.place = self
+
+    def remove_card(self, cardindex):
+        if cardindex >= 0 and cardindex < self.size:
+            self.cards[cardindex].place = None
+            self.cards[cardindex].number = -999
+            self.cards = np.delete(self.cards, cardindex)
+            self.size -= 1
+            for i in range(self.size):
+                self.cards[i].number = i
+
+    def display(self):
+        if self.owner == self.game.friendly_player:
+            parent_frame = self.game.frame
+            place_column = 6
+            place_row = 1
+            background_bench = "honeydew"
+        else:
+            parent_frame = self.game.opposing_box.popup
+            place_column = 0
+            place_row = 0
+            background_bench = "mistyrose"
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_bench, width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
+        button_text = "Friendly Bench" if self.owner == self.game.friendly_player else "Opposing Bench"
+        button_style = "Friendly.TButton" if self.owner == self.game.friendly_player else "Opposing.TButton"
+        friendly_bench_button = ttk.Button(self.graphic, text=button_text, style=button_style, command=self.show)
+        friendly_bench_button.grid(column=0, row=0, sticky=(N, S, E, W))
+        self.graphic.bind('<Enter>', lambda e: friendly_bench_button.configure(text="Click to see"))
+        self.graphic.bind('<Leave>', lambda e: friendly_bench_button.configure(text=button_text))
+
+    def show(self):
+        self.popup = Toplevel(self.game.root)
+        list_of_cards = [card.name for card in self.cards]
+        list_var = StringVar(value=list_of_cards)
+        l = Listbox(self.popup, height=10, listvariable=list_var)
+        l.grid(row=0, column=0)
+        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+        ok_button.grid(row=1, column=0)
+    
+    def OK_button_effect(self):
+        self.popup.destroy()
+
+class Hospital:
+    def __init__(self, Game, Owner):
+        self.game = Game
+        self.owner = Owner
+        self.cards = np.array([])
+        self.size = 0
+
+    def add_card(self, card):
+        self.cards = np.append(self.cards, card)
+        self.size += 1
+        card.number = self.size - 1
+        card.place = self
+    
+    def remove_card(self, cardindex):
+        if cardindex >= 0 and cardindex < self.size:
+            self.cards[cardindex].place = None
+            self.cards[cardindex].number = -999
+            self.cards = np.delete(self.cards, cardindex)
+            self.size -= 1
+            for i in range(self.size):
+                self.cards[i].number = i
+    
+    def display(self):
+        if self.owner == self.game.friendly_player:
+            parent_frame = self.game.frame
+            place_column = 7
+            place_row = 1
+            background_hospital = "honeydew"
+        else:
+            parent_frame = self.game.opposing_box.popup
+            place_column = 1
+            place_row = 0
+            background_hospital = "mistyrose"
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_hospital, width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
+        button_text = "Friendly Hospital" if self.owner == self.game.friendly_player else "Opposing Hospital"
+        button_style = "Friendly.TButton" if self.owner == self.game.friendly_player else "Opposing.TButton"
+        hospital_button = ttk.Button(self.graphic, text=button_text, style=button_style, command=self.show)
+        hospital_button.grid(column=0, row=0, sticky=(N, S, E, W))
+        self.graphic.bind('<Enter>', lambda e: hospital_button.configure(text="Click to see"))
+        self.graphic.bind('<Leave>', lambda e: hospital_button.configure(text=button_text))
+
+    def show(self):
+        self.popup = Toplevel(self.game.root)
+        list_of_cards = [card.name for card in self.cards]
+        list_var = StringVar(value=list_of_cards)
+        l = Listbox(self.popup, height=10, listvariable=list_var)
+        l.grid(row=0, column=0)
+        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+        ok_button.grid(row=1, column=0)
+    
+    def OK_button_effect(self):
+        self.popup.destroy()
+
+class Exiled:
+    def __init__(self, Game, Owner):
+        self.game = Game
+        self.owner = Owner
+        self.cards = np.array([])
+        self.size = 0
+    
+    def add_card(self, card):
+        self.cards = np.append(self.cards, card)
+        self.size += 1
+        card.number = self.size - 1
+        card.place = self
+
+    def remove_card(self, cardindex):
+        if cardindex >= 0 and cardindex < self.size:
+            self.cards[cardindex].place = None
+            self.cards[cardindex].number = -999
+            self.cards = np.delete(self.cards, cardindex)
+            self.size -= 1
+            for i in range(self.size):
+                self.cards[i].number = i
+
+    def display(self):
+        if self.owner == self.game.friendly_player:
+            parent_frame = self.game.frame
+            place_column = 7
+            place_row = 2
+        if self.owner == self.game.opposing_player:
+            parent_frame = self.game.opposing_box.popup
+            place_column = 2
+            place_row = 0
+        self.graphic = ttk.Frame(parent_frame, borderwidth=5, relief="ridge", style="Exiled.TFrame", width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
+        button_text = "Friendly Exile" if self.owner == self.game.friendly_player else "Opposing Exile"
+        button_style = "Exile.TButton" if self.owner == self.game.friendly_player else "Opposing.TButton"
+        exiled_button = ttk.Button(self.graphic, text=button_text, style=button_style, command=self.show)
+        exiled_button.grid(column=0, row=0, sticky=(N, S, E, W))
+        self.graphic.bind('<Enter>', lambda e: exiled_button.configure(text="Click to see"))
+        self.graphic.bind('<Leave>', lambda e: exiled_button.configure(text=button_text))
+
+    def show(self):
+        self.popup = Toplevel(self.game.root)
+        list_of_cards = [card.name for card in self.cards]
+        list_var = StringVar(value=list_of_cards)
+        l = Listbox(self.popup, height=10, listvariable=list_var)
+        l.grid(row=0, column=0)
+        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+        ok_button.grid(row=1, column=0)
+    
+    def OK_button_effect(self):
+        self.popup.destroy()
+
+class Info:
+    def __init__(self, Game):
+        self.game = Game
+        self.P1_score = 0
+        self.P1_display_score = IntVar()
+        self.P1_display_score.set(0)
+        self.P2_score = 0
+        self.P2_display_score = IntVar()
+        self.P2_display_score.set(0)
+        self.P1_thinking = [10, 10]
+        self.P1_display_thinking = StringVar()
+        self.P1_display_thinking.set("{}/{}".format(self.P1_thinking[0], self.P1_thinking[1]))
+        self.P2_thinking = [1, 1]
+        self.P2_display_thinking = StringVar()
+        self.P2_display_thinking.set("{}/{}".format(self.P1_thinking[0], self.P1_thinking[1]))
+        self.turn = 1
+        self.display_turn = StringVar()
+        self.display_turn.set("T{} {}".format(self.turn, self.game.friendly_player))
+        self.instructions = StringVar()
+        self.instructions.set("Try to play a card")
+
+    def display(self):
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="khaki", width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_rowconfigure(1, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        self.graphic.grid(column=7, row=0, padx=5, pady=5)
+        text_instructions = ttk.Label(self.graphic, textvariable=self.instructions, style="Instructions.TLabel")
+        text_instructions.grid(column=0, row=1, columnspan=2)
+        general_info_button = ttk.Button(self.graphic, text="End turn/Cancel", style="General.TButton", command=self.info_button_effect)
+        general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2)
+        text_friendly_score = self.P1_display_score if "P1" == self.game.friendly_player else self.P2_display_score
+        friendly_score = ttk.Label(self.graphic, textvariable=text_friendly_score, style="FriendlyScore.TLabel", padding=20)
+        friendly_score.grid(column=0, row=2, sticky=(W))
+        text_opposing_score = self.P2_display_score if "P1" == self.game.friendly_player else self.P1_display_score
+        opposing_score = ttk.Label(self.graphic, textvariable=text_opposing_score, style="OpposingScore.TLabel", padding=20)
+        opposing_score.grid(column=1, row=2, sticky=(E))
+        text_friendly_thinkink = self.P1_display_thinking if "P1" == self.game.friendly_player else self.P2_display_thinking
+        friendly_thinkink = ttk.Label(self.graphic, textvariable=text_friendly_thinkink, style="Thinking.TLabel")
+        friendly_thinkink.grid(column=0, row=3)
+        turn_number = ttk.Label(self.graphic, textvariable=self.display_turn, style="Thinking.TLabel")
+        turn_number.grid(column=1, row=3)
+
+    def confirm_end_turn(self):
+        self.popup = Toplevel(self.game.root, width=1500, height=1000)
+        self.popup.grid_propagate(False)
+        end_button = ttk.Button(self.popup, text="End turn", command=self.end_button_effect)
+        end_button.grid(row=0, column=0, padx=5, pady=5, sticky=(N, S, E, W))
+        cancel_button = ttk.Button(self.popup, text="Cancel", command=self.popup.destroy)
+        cancel_button.grid(row=0, column=1, padx=5, pady=5, sticky=(N, S, E, W))
+
+    def end_button_effect(self):
+        self.popup.destroy()
+        self.game.end_turn()
+
+    def info_button_effect(self):
+        if self.game.state == state.base:
+            self.confirm_end_turn()
+        elif (self.game.state == state.playing) and (self.game.no_cancel == False):
+            for card in self.game.friendly_hand.cards:
+                card.attack_button.state(["disabled"])
+                card.defense_button.state(["disabled"])
+            self.game.state = state.base
+            self.game.info.instructions.set("Try to play a card")
+        elif (self.game.state == state.targeting) and (self.game.no_cancel == False):
+            self.game.indicator_target.set(1)
+            self.game.indicator_target.set(0)
+            self.game.info.instructions.set("Try to play a card")
+
+class Opposing_box:
+    def __init__(self, Game):
+        self.game = Game
+    
+    def display(self):
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="mistyrose", width=150, height=220)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        self.graphic.grid(column=6, row=0, sticky=(N, S, E, W), padx=5, pady=5)
+        opposing_info_button = ttk.Button(self.graphic, text="Opposing Team Infos", style="Opposing.TButton", command=self.show)
+        opposing_info_button.grid(column=0, row=0, sticky=(N, S, E, W))
+        self.graphic.bind('<Enter>', lambda e: opposing_info_button.configure(text="Click to see"))
+        self.graphic.bind('<Leave>', lambda e: opposing_info_button.configure(text="Opposing Team Infos"))
+
+    def show(self):
+        self.popup = Toplevel(self.game.root)
+        self.game.opposing_bench.display()
+        self.game.opposing_hospital.display()
+        self.game.opposing_exiled.display()
+        self.game.opposing_deck.display()
+        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+        ok_button.grid(row=1, column=0, columnspan=4)
+
+    def OK_button_effect(self):
+        self.popup.destroy()
+
+class Game:
+    def __init__(self, root, frame):
+        self.root = root
+        self.frame = frame
+        self.card_holder = []
+        self.card_holder_index = 0
+        self.friendly_player = "P1"
+        self.opposing_player = "P2"
+        self.friendly_deck = Deck(self, self.friendly_player)
+        self.friendly_deck.display()
+        self.opposing_deck = Deck(self, self.opposing_player)
+        self.friendly_hand = Hand(self, self.friendly_player)
+        self.friendly_hand.display()
+        self.opposing_hand = Hand(self, self.opposing_player)
+        self.friendly_field = Field(self, self.friendly_player)
+        self.friendly_field.display()
+        self.opposing_field = Field(self, self.opposing_player)
+        self.opposing_field.display()
+        self.friendly_bench = Bench(self, self.friendly_player)
+        self.friendly_bench.display()
+        self.opposing_bench = Bench(self, self.opposing_player)
+        self.friendly_hospital = Hospital(self, self.friendly_player)
+        self.friendly_hospital.display()
+        self.opposing_hospital = Hospital(self, self.opposing_player)
+        self.friendly_exiled = Exiled(self, self.friendly_player)
+        self.friendly_exiled.display()
+        self.opposing_exiled = Exiled(self, self.opposing_player)
+        self.info = Info(self)
+        self.info.display()
+        self.opposing_box = Opposing_box(self)
+        self.opposing_box.display()
+        for i in range(3):
+            self.friendly_deck.draw()
+            self.opposing_deck.draw()
+        self.state = state.base
+        self.column_benching = IntVar()
+        self.column_benching.set(-999)
+        self.column_gear = IntVar()
+        self.column_gear.set(-999)
+        self.column_combat = IntVar()
+        self.column_combat.set(-999)
+        self.bin = ttk.Frame(self.frame)
+        self.n_cards_played_this_turn = 0
+        self.no_cancel = False
+        self.first_playing = True
+        self.last_chance = False
+        self.card_last_chance_P1 = None
+        self.card_last_chance_P2 = None
+        self.advanced_thinking_P1 = 0
+        self.advanced_thinking_P2 = 0
+        self.changed_pos_free = False
+        self.two_goals_P1 = False
+        self.two_goals_P2 = False
+        self.target = None
+        self.indicator_target = IntVar()
+        self.indicator_target.set(0)
+
+    def add_card_in_holder(self, card, owner):
+        card.owner = owner
+        self.card_holder.append(card)
+        card.add_to_game(self)
+        card.holder_number = self.card_holder_index
+        self.card_holder_index += 1
+        card.tkinter_display(self.bin)
+        card.graphic.grid_forget()
+
+    def switch_display(self):
+        self.friendly_player, self.opposing_player = self.opposing_player, self.friendly_player
+        self.friendly_deck, self.opposing_deck = self.opposing_deck, self.friendly_deck
+        self.friendly_deck.display()
+        self.friendly_hand, self.opposing_hand = self.opposing_hand, self.friendly_hand
+        self.friendly_hand.display()
+        self.friendly_field, self.opposing_field = self.opposing_field, self.friendly_field
+        self.friendly_field.display()
+        self.opposing_field.display()
+        self.friendly_bench, self.opposing_bench = self.opposing_bench, self.friendly_bench
+        self.friendly_bench.display()
+        self.friendly_hospital, self.opposing_hospital = self.opposing_hospital, self.friendly_hospital
+        self.friendly_hospital.display()
+        self.friendly_exiled, self.opposing_exiled = self.opposing_exiled, self.friendly_exiled
+        self.friendly_exiled.display()
+        self.info.P1_display_thinking.set("{}/{}".format(self.info.P1_thinking[0], self.info.P1_thinking[1]))
+        self.info.P2_display_thinking.set("{}/{}".format(self.info.P2_thinking[0], self.info.P2_thinking[1]))
+        self.info.display()
+        self.opposing_box.display()
+
+
+    def end_turn(self):
+        self.switch_display()
+        self.n_cards_played_this_turn = 0
+        if (self.first_playing) & (not self.last_chance):
+            self.first_playing = False
+            self.friendly_deck.draw()
+            for card in self.friendly_field.cards:
+                if card.position == pos.attack:
+                    card.tired = False
+                    card.attack_button.state(["!disabled"])
+                if card.position == pos.defense:
+                    card.tired = False
+                    card.defense_button.state(["!disabled"])
+            self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
+            for card in self.friendly_field.cards:
+                if card.position == pos.attack:
+                    card.tired = False
+                    card.attack_button.state(["!disabled"])
+                if card.position == pos.defense:
+                    card.tired = False
+                    card.defense_button.state(["!disabled"])
+        elif (self.first_playing) & (self.last_chance):
+            self.first_playing = False
+            self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+        elif (not self.first_playing) and (not self.last_chance):
+            self.last_chance = True
+            self.first_playing = True
+            self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+        elif (not self.first_playing) and (self.last_chance):
+            if self.friendly_player == "P1":
+                if not self.card_last_chance_P1 == None:
+                    self.card_last_chance_P1.play_effect(pos.attack)
+                    card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
+                    for card in self.friendly_field.cards:
+                        card.effect(card_step, card, self)
+                self.switch_display()
+                if not self.card_last_chance_P2 == None:
+                    self.card_last_chance_P2.play_effect(pos.attack)
+                    card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.card_played)
+                    for card in self.friendly_field.cards:
+                        card.effect(card_step, card, self)
+            else:
+                if not self.card_last_chance_P2 == None:
+                    self.card_last_chance_P2.play_effect(pos.attack)
+                    card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.card_played)
+                    for card in self.friendly_field.cards:
+                        card.effect(card_step, card, self)
+                self.switch_display()
+                if not self.card_last_chance_P1 == None:
+                    self.card_last_chance_P1.play_effect(pos.attack)
+                    card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
+                    for card in self.friendly_field.cards:
+                        card.effect(card_step, card, self)
+            self.last_chance = False
+            self.first_playing = True
+            self.info.turn += 1
+            self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
+            self.info.P1_thinking[0] = self.info.turn - self.advanced_thinking_P1
+            self.info.P1_thinking[1] = self.info.turn            
+            self.info.P2_thinking[0] = self.info.turn - self.advanced_thinking_P2
+            self.info.P2_thinking[1] = self.info.turn
+            self.card_last_chance_P1 = None
+            self.card_last_chance_P2 = None
+            self.advanced_thinking_P1 = 0
+            self.advanced_thinking_P2 = 0
+            self.info.P1_display_thinking.set("{}/{}".format(self.info.P1_thinking[0], self.info.P1_thinking[1]))
+            self.info.P2_display_thinking.set("{}/{}".format(self.info.P2_thinking[0], self.info.P2_thinking[1]))
+            if self.friendly_player == "P1":
+                total_attack_P1 = sum([card.attack for card in self.friendly_field.cards if card.position == pos.attack])
+                total_attack_P2 = sum([card.attack for card in self.opposing_field.cards if card.position == pos.attack])
+                total_defense_P1 = sum([card.defense for card in self.friendly_field.cards if card.position == pos.defense])
+                total_defense_P2 = sum([card.defense for card in self.opposing_field.cards if card.position == pos.defense])
+            else:
+                total_attack_P1 = sum([card.attack for card in self.opposing_field.cards if card.position == pos.attack])
+                total_attack_P2 = sum([card.attack for card in self.friendly_field.cards if card.position == pos.attack])
+                total_defense_P1 = sum([card.defense for card in self.opposing_field.cards if card.position == pos.defense])
+                total_defense_P2 = sum([card.defense for card in self.friendly_field.cards if card.position == pos.defense])
+            if total_attack_P1 > total_defense_P2:
+                if not self.two_goals_P1:
+                    self.info.P1_score += 1
+                    self.info.P1_display_score.set(self.info.P1_score)
+                else:
+                    self.two_goals_P1 = False
+                    self.info.P1_score += 2
+                    self.info.P2_display_score.set(self.info.P1_score)
+            if total_attack_P2 > total_defense_P1:
+                if not self.two_goals_P2:
+                    self.info.P2_score += 1
+                    self.info.P2_display_score.set(self.info.P2_score)
+                else:
+                    self.two_goals_P2 = False
+                    self.info.P2_score += 2
+                    self.info.P2_display_score.set(self.info.P2_score)
+            self.friendly_deck.draw()
+            for card in self.friendly_field.cards:
+                if card.position == pos.attack:
+                    card.tired = False
+                    card.attack_button.state(["!disabled"])
+                if card.position == pos.defense:
+                    card.tired = False
+                    card.defense_button.state(["!disabled"])
