@@ -2,9 +2,7 @@ from tkinter import *
 from tkinter import ttk
 import numpy as np
 from defs import Player, Tactic, Gear, rare, pos, ID, configure_style, Game
-from all_players import *
-from all_tactics import *
-from all_gears import *
+from all_cards import *
 
 dict_cards = {}
 dict_cards.update(dict_players)
@@ -27,6 +25,8 @@ content.rowconfigure(2, weight=1)
 GOAL_game = Game(root, content)
 
 GOAL_game.add_card_in_holder(Two_Sided_Amalgam(), "P1")
+GOAL_game.friendly_deck.add_card(GOAL_game.card_holder[-1])
+GOAL_game.add_card_in_holder(Quiet_Cameleon(), "P1")
 GOAL_game.friendly_deck.add_card(GOAL_game.card_holder[-1])
 # GOAL_game.add_card_in_holder(Nuclear_Bomb(), "P1")
 # GOAL_game.friendly_deck.add_card(GOAL_game.card_holder[-1])

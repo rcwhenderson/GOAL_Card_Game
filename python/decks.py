@@ -1,6 +1,4 @@
-from all_players import *
-from all_tactics import *
-from all_gears import *
+from all_cards import *
 
 aggro = []
 for n in range(3):

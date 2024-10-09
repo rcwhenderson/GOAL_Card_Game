@@ -1,7 +1,7 @@
 from tkinter import *
 from tkinter import ttk
 import numpy as np
-from card_effects import *
+from card_tools import *
 import random
 
 dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
@@ -139,14 +139,14 @@ class Player:
         else:
             return False
 
-    def name_button_effect(self):
-        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
-        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
-            self.attack_button.state(["!disabled"])
-            self.defense_button.state(["!disabled"])
-            self.game.state = state.playing
-            self.game.info.instructions.set("Choose the position")
-        elif (self.place == self.game.friendly_field) & (self.game.state == state.base) & (not self.tired) & (not self.game.changed_pos_free):
+    def ask_change_position(self):
+        self.game.info.popup = Toplevel(self.game.root)
+        end_button = ttk.Button(self.game.info.popup, text="Change position", command=self.change_button_effect)
+        end_button.grid(row=0, column=0, padx=5, pady=5, sticky=(N, S, E, W))
+        cancel_button = ttk.Button(self.game.info.popup, text="Cancel", command=self.game.info.popup.destroy)
+        cancel_button.grid(row=0, column=1, padx=5, pady=5, sticky=(N, S, E, W))        
+
+    def change_button_effect(self):
             if (self.position == pos.attack) and not (key.stuck_attack in self.all_keywords()):
                 self.change_position(pos.defense)
                 self.tired = True
@@ -155,13 +155,20 @@ class Player:
                 self.change_position(pos.attack)
                 self.tired = True
                 self.game.changed_pos_free = True
+            self.game.info.popup.destroy()
+
+    def name_button_effect(self):
+        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
+        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
+            self.attack_button.state(["!disabled"])
+            self.defense_button.state(["!disabled"])
+            self.game.state = state.playing
+            self.game.info.instructions.set("Choose the position")
+        elif (self.place == self.game.friendly_field) & (self.game.state == state.base) & (not self.tired) & (not self.game.changed_pos_free):
+            self.ask_change_position()
         elif (self.game.state == state.targeting):
             self.game.target = self
             self.game.indicator_target.set(1)
-        elif (self.place == self.game.opposing_field) & (self.game.state == state.combat):
-            if (len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0) or (self.position == pos.defense):
-                column = self.number
-                self.game.column_combat.set(column)
         elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
             if self.owner == "P1":
                 if self.game.card_last_chance_P1 != None:
@@ -185,7 +192,7 @@ class Player:
             self.move_to(target_field)
             self.game.state = state.base
         else:
-            to_bench = until_target_in(self.game, [self.game.friendly_field], self.owner, "Send to bench")
+            to_bench = until_target_in(self.game, [self.game.friendly_field], self.owner, "Send to bench {}".format(self.name))
             if not to_bench == None:
                 to_bench.move_to(target_bench)
                 self.move_to(target_field)
@@ -212,7 +219,7 @@ class Player:
     def combat_effect(self):
         position_to_return = self.position
         self.change_position(pos.highlighted)
-        opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent")
+        opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent {}".format(self.name), for_combat=True)
         self.change_position(position_to_return)
         if not opponent == None:
             self.tired = True
@@ -274,12 +281,10 @@ class Player:
         play_frame.grid_columnconfigure(1, weight=1)
         self.attack_button = ttk.Button(play_frame, text=self.attack, style="Attack.TButton", command=self.attack_effect)
         self.attack_button.grid(column=0, row=0, sticky=(N, S, E, W))
-        if (not self.position == pos.attack) or (self.tired):
-            self.attack_button.state(["disabled"])
+        self.attack_button.state(["disabled"])
         self.defense_button = ttk.Button(play_frame, text=self.defense, style="Defense.TButton", command=self.defense_effect)
         self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
-        if (not self.position == pos.defense) or (self.tired):
-            self.defense_button.state(["disabled"])
+        self.defense_button.state(["disabled"])
 
     def redisplay(self):
         master = self.graphic.master
@@ -476,7 +481,7 @@ class Gear:
         if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
             from_hand = (self.place == self.game.friendly_hand)
             self.change_position(pos.highlighted)
-            gear_target = until_target_in(self.game, [target_field], self.owner, "Choose receiver for {}".format(self.name), for_gear=True)
+            gear_target = until_target_in(self.game, [target_field], self.owner, "Choose receiver {}".format(self.name), for_gear=True)
             self.change_position(pos.none)
             if gear_target != None:
                 self.place.remove_card(self.number)
@@ -710,6 +715,13 @@ class Field:
     def add_card_to_frame(self, card):
         card.tkinter_display(self.graphic)
         card.graphic.grid(column=card.number, row=0, padx=5, pady=5, in_=self.graphic)
+
+    def give_stats(self, attack, defense, position=None):
+        for card in self.cards:
+            if position == None:
+                card.give_stats(attack, defense)
+            elif card.position == position:
+                card.give_stats(attack, defense)
 
 class Bench:
     def __init__(self, Game, Owner):
@@ -1065,6 +1077,11 @@ class Game:
 
 
     def end_turn(self):
+        for card in self.friendly_field.cards:
+            print(card.name)
+            card.effect(step.end_turn, card, self)
+            card.attack_button.state(["disabled"])
+            card.defense_button.state(["disabled"])
         self.switch_display()
         self.n_cards_played_this_turn = 0
         if (self.first_playing) & (not self.last_chance):
@@ -1078,13 +1095,6 @@ class Game:
                     card.tired = False
                     card.defense_button.state(["!disabled"])
             self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
-            for card in self.friendly_field.cards:
-                if card.position == pos.attack:
-                    card.tired = False
-                    card.attack_button.state(["!disabled"])
-                if card.position == pos.defense:
-                    card.tired = False
-                    card.defense_button.state(["!disabled"])
         elif (self.first_playing) & (self.last_chance):
             self.first_playing = False
             self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
@@ -1141,22 +1151,33 @@ class Game:
                 total_attack_P2 = sum([card.attack for card in self.friendly_field.cards if card.position == pos.attack])
                 total_defense_P1 = sum([card.defense for card in self.opposing_field.cards if card.position == pos.defense])
                 total_defense_P2 = sum([card.defense for card in self.friendly_field.cards if card.position == pos.defense])
-            if total_attack_P1 > total_defense_P2:
+            if total_attack_P1 > total_defense_P2 and not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack):
                 if not self.two_goals_P1:
                     self.info.P1_score += 1
                     self.info.P1_display_score.set(self.info.P1_score)
                 else:
-                    self.two_goals_P1 = False
                     self.info.P1_score += 2
                     self.info.P2_display_score.set(self.info.P1_score)
-            if total_attack_P2 > total_defense_P1:
+                P1_field = self.friendly_field if self.friendly_player == "P1" else self.opposing_field
+                for card in P1_field.cards:
+                    card.effect(step.goal_scored, card, self)
+            if total_attack_P2 > total_defense_P1  and not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack):
                 if not self.two_goals_P2:
                     self.info.P2_score += 1
                     self.info.P2_display_score.set(self.info.P2_score)
                 else:
-                    self.two_goals_P2 = False
                     self.info.P2_score += 2
                     self.info.P2_display_score.set(self.info.P2_score)
+                P2_field = self.friendly_field if self.friendly_player == "P2" else self.opposing_field
+                for card in P2_field.cards:
+                    card.effect(step.goal_scored, card, self)
+            for card in self.opposing_field.cards:
+                card.effect(step.end_round, card, self)
+            for card in self.friendly_field.cards:
+                card.effect(step.end_round, card, self)
+            self.only_highest_attack = False
+            self.two_goals_P1 = False
+            self.two_goals_P2 = False
             self.friendly_deck.draw()
             for card in self.friendly_field.cards:
                 if card.position == pos.attack:

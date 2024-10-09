@@ -45,6 +45,7 @@ class Keyword:
         self.agile = "AGILE"
         self.stuck_attack = "STUCK ATTACK"
         self.stuck_defense = "STUCK DEFENSE"
+        self.untargetable_combat = "UNTARGETABLE COMBAT"
 
 key = Keyword()
 
@@ -113,7 +114,10 @@ class Step:
         self.attack = "ATTACK"
         self.defense = "DEFENSE"
         self.injury = "INJURY"
+        self.end_round = "END ROUND"
         self.end_turn = "END TURN"
+        self.draw = "DRAW"
+        self.goal_scored = "GOAL SCORED"
         self.tactic_played = "TACTIC PLAYED"
         self.gear_played = "GEAR PLAYED"
         self.player_played = "PLAYER PLAYED"
@@ -145,11 +149,16 @@ def get_target(game):
         game.state = state.base
         return chosen_target
 
-def until_target_in(game, target_place_array, player, message = "Choose target", for_gear = False):
+def until_target_in(game, target_place_array, player, message = "Choose target", for_gear = False, for_combat = False):
     game.info.instructions.set(message)
     n_targets = 0
     for target_place in target_place_array:
-        n_targets += target_place.size
+        if for_combat:
+            n_targets += len([card for card in target_place.cards if not (key.untargetable_combat in card.all_keywords())])
+        elif for_gear:
+            n_targets += len([card for card in target_place.cards if card.gear == None])
+        else:
+            n_targets += target_place.size
     if n_targets == 0:
         return None
     resolved = False
@@ -164,7 +173,7 @@ def until_target_in(game, target_place_array, player, message = "Choose target",
         if target == None:
             return None
         if target.place in target_place_array:
-            if (not for_gear) or (for_gear and target.gear == None):
+            if ((not for_gear) or (for_gear and target.gear == None)) and ((not for_combat) or (for_combat and not key.untargetable_combat in target.all_keywords())):
                 resolved = True
     game.info.instructions.set("Try to play a card")
     return target
@@ -195,4 +204,13 @@ def injure_step(game, array_cards):
         card.gear = None
 
 def check_keywords(step_given, card, game):
-    return
+    field_side_card = game.friendly_field if friendly(game, card) else game.opposing_field
+    field_against_card = game.opposing_field if friendly(game, card) else game.friendly_field
+    deck_side_card = game.friendly_deck if friendly(game, card) else game.opposing_deck
+    deck_against_card = game.opposing_deck if friendly(game, card) else game.friendly_deck
+    hand_side_card = game.friendly_hand if friendly(game, card) else game.opposing_hand
+    hand_against_card = game.opposing_hand if friendly(game, card) else game.friendly_hand
+    if key.draw_end_turn in card.all_keywords() and step_given == step.end_round:
+        deck_side_card.draw()
+    if key.draw_goal in card.all_keywords() and step_given == step.goal_scored:
+        deck_side_card.draw()
