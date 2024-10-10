@@ -4,11 +4,6 @@ import numpy as np
 from defs import Player, Tactic, Gear, rare, pos, ID, configure_style, Game
 from all_cards import *
 
-dict_cards = {}
-dict_cards.update(dict_players)
-dict_cards.update(dict_tactics)
-dict_cards.update(dict_gears)
-
 root = Tk()
 root.columnconfigure(0, weight=1)
 root.rowconfigure(0, weight=1)

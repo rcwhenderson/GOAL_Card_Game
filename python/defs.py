@@ -82,6 +82,8 @@ class Player:
             self.attack = 0
         if self.defense < 0:
             self.defense = 0
+        if (attack_number < 0) or (defense_number < 0):
+            self.effect(step.lost_stat, self, self.game)
         if self.place in [self.game.friendly_field, self.game.opposing_field, self.game.friendly_hand]:
             self.redisplay()
 
@@ -90,6 +92,8 @@ class Player:
             self.attack += number
         if self.position == pos.defense:
             self.defense += number
+        if number < 0:
+            self.effect(step.lost_stat, self, self.game)
         if self.place in [self.game.friendly_field, self.game.opposing_field, self.game.friendly_hand]:
             self.redisplay()
 
@@ -281,10 +285,12 @@ class Player:
         play_frame.grid_columnconfigure(1, weight=1)
         self.attack_button = ttk.Button(play_frame, text=self.attack, style="Attack.TButton", command=self.attack_effect)
         self.attack_button.grid(column=0, row=0, sticky=(N, S, E, W))
-        self.attack_button.state(["disabled"])
+        if (self.tired or self.position == pos.defense):
+            self.attack_button.state(["disabled"])
         self.defense_button = ttk.Button(play_frame, text=self.defense, style="Defense.TButton", command=self.defense_effect)
         self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
-        self.defense_button.state(["disabled"])
+        if (self.tired or self.position == pos.attack):
+            self.defense_button.state(["disabled"])
 
     def redisplay(self):
         master = self.graphic.master
@@ -541,10 +547,13 @@ class Deck:
     def draw(self):
         target_hand = self.game.friendly_hand if self.owner == self.game.friendly_player else self.game.opposing_hand
         target_exiled = self.game.friendly_exiled if self.owner == self.game.friendly_player else self.game.opposing_exiled
+        target_field = self.game.friendly_field if self.owner == self.game.friendly_player else self.game.opposing_field
         if self.size > 0:
             card = self.cards[0]
             if target_hand.size < 7:
                 card.move_to(target_hand)
+                for card_field in target_field.cards:
+                    card_field.effect(step.draw, card_field, self.game)
             else:
                 card.move_to(target_exiled)
 
@@ -1052,6 +1061,7 @@ class Game:
         self.changed_pos_free = False
         self.two_goals_P1 = False
         self.two_goals_P2 = False
+        self.only_highest_attack = False
         self.target = None
         self.indicator_target = IntVar()
         self.indicator_target.set(0)
@@ -1087,11 +1097,11 @@ class Game:
 
 
     def end_turn(self):
-        for card in self.friendly_field.cards:
-            print(card.name)
-            card.effect(step.end_turn, card, self)
-            card.attack_button.state(["disabled"])
-            card.defense_button.state(["disabled"])
+        if not self.last_chance:
+            for card in self.friendly_field.cards:
+                card.effect(step.end_turn, card, self)
+                card.attack_button.state(["disabled"])
+                card.defense_button.state(["disabled"])
         self.switch_display()
         self.n_cards_played_this_turn = 0
         if (self.first_playing) & (not self.last_chance):
@@ -1190,6 +1200,12 @@ class Game:
             self.only_highest_attack = False
             self.two_goals_P1 = False
             self.two_goals_P2 = False
+            for n in range(5 - self.opposing_field.size):
+                if self.opposing_bench.size > 0:
+                    self.opposing_bench.cards[0].move_to(self.opposing_field)
+            for n in range(5 - self.friendly_field.size):
+                if self.friendly_bench.size > 0:
+                    self.friendly_bench.cards[0].move_to(self.friendly_field)
             self.friendly_deck.draw()
             for card in self.friendly_field.cards:
                 if card.position == pos.attack:

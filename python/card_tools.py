@@ -4,11 +4,7 @@ import random
 class State:
     def __init__(self):
         self.base = "BASE"
-        self.benching = "BENCHING"
-        self.gear = "GEAR"
-        self.combat = "COMBAT"
         self.playing = "PLAYING"
-        self.forced_summon = "FORCED SUMMON"
         self.targeting = "TARGETING"
 
 state = State()
@@ -68,6 +64,24 @@ class Identity:
 
 ID = Identity()
 
+class Step:
+    def __init__(self):
+        self.entrance = "ENTRANCE"
+        self.attack = "ATTACK"
+        self.defense = "DEFENSE"
+        self.injury = "INJURY"
+        self.injured_friend = "INJURED FRIEND"
+        self.end_round = "END ROUND"
+        self.end_turn = "END TURN"
+        self.draw = "DRAW"
+        self.goal_scored = "GOAL SCORED"
+        self.tactic_played = "TACTIC PLAYED"
+        self.gear_played = "GEAR PLAYED"
+        self.player_played = "PLAYER PLAYED"
+        self.lost_stat = "LOST STAT"
+
+step = Step()
+
 def split_text(text, char_limit=16):
     words = text.split()
     lines = []
@@ -107,23 +121,6 @@ def split_text_tk(text, char_limit=20):
         lines.append(current_line)
 
     return '\n'.join(lines)
-
-class Step:
-    def __init__(self):
-        self.entrance = "ENTRANCE"
-        self.attack = "ATTACK"
-        self.defense = "DEFENSE"
-        self.injury = "INJURY"
-        self.injured_friend = "INJURED FRIEND"
-        self.end_round = "END ROUND"
-        self.end_turn = "END TURN"
-        self.draw = "DRAW"
-        self.goal_scored = "GOAL SCORED"
-        self.tactic_played = "TACTIC PLAYED"
-        self.gear_played = "GEAR PLAYED"
-        self.player_played = "PLAYER PLAYED"
-
-step = Step()
 
 def base_sentence(game):
     if game.friendly_thinking[0] >= min([card.cost for card in game.friendly_hand.cards]):
@@ -211,15 +208,3 @@ def injure_step(game, array_cards):
     for card in game.friendly_field.cards:
         for n in range(len([card for card in array_cards if friendly(game, card)])):
             card.effect(step.injured_friend, card, game)
-
-def check_keywords(step_given, card, game):
-    field_side_card = game.friendly_field if friendly(game, card) else game.opposing_field
-    field_against_card = game.opposing_field if friendly(game, card) else game.friendly_field
-    deck_side_card = game.friendly_deck if friendly(game, card) else game.opposing_deck
-    deck_against_card = game.opposing_deck if friendly(game, card) else game.friendly_deck
-    hand_side_card = game.friendly_hand if friendly(game, card) else game.opposing_hand
-    hand_against_card = game.opposing_hand if friendly(game, card) else game.friendly_hand
-    if key.draw_end_turn in card.all_keywords() and step_given == step.end_round:
-        deck_side_card.draw()
-    if key.draw_goal in card.all_keywords() and step_given == step.goal_scored:
-        deck_side_card.draw()
