@@ -648,6 +648,16 @@ class Hand:
         card.tkinter_display(self.graphic)
         card.graphic.grid(column=card.number, row=0, padx=5, pady=5)
 
+    def exile(self):
+        if self.size > 0:
+            target_exiled = self.game.friendly_exiled if self.owner == self.game.friendly_player else self.game.opposing_exiled
+            cancel_status = self.game.no_cancel
+            self.game.no_cancel = True
+            to_exile = until_target_in(self.game, [self], self.owner, "Choose card to exile")
+            self.game.no_cancel = cancel_status
+            if not to_exile == None:
+                to_exile.move_to(target_exiled)
+
 class Field:
     def __init__(self, Game, Owner):
         self.game = Game
@@ -1103,6 +1113,7 @@ class Game:
             self.first_playing = True
             self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
         elif (not self.first_playing) and (self.last_chance):
+            self.no_cancel = True
             if self.friendly_player == "P1":
                 if not self.card_last_chance_P1 == None:
                     self.card_last_chance_P1.play_effect(pos.attack)
@@ -1127,6 +1138,7 @@ class Game:
                     card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
+            self.no_cancel = False
             self.last_chance = False
             self.first_playing = True
             self.info.turn += 1

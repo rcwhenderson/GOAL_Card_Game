@@ -109,14 +109,34 @@ def effect_spitting_snook(step_given, itself, game):
             injure_step(game, [target_field.cards[random.randint(0, target_field.size - 1)]])
     check_keywords(step_given, itself, game)
 def Spitting_Snook():
-    return Player(ID.wildlife, "Spitting Snook", rare.starter, 5, 5, 5, "When you score a goal, injure a random opposing player", effect_spitting_snook, [])
+    return Player(ID.wildlife, "Spitting Snook", rare.star, 5, 5, 5, "When you score a goal, injure a random opposing player", effect_spitting_snook, [])
 dict_players["Spitting Snook"] = Spitting_Snook
 
 def effect_hound(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Hound():
-    return Player(ID.wildlife, "Hound", rare.substitute, 1, 1, 0, "", effect_hound, [key.speed])
+    return Player(ID.wildlife, "Hound", rare.substitute, 1, 1, 0, "Speed", effect_hound, [key.speed])
 dict_players["Hound"] = Hound
+
+def effect_hungry_vulture(step_given, itself, game):
+    if step_given == step.injured_friend:
+        target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
+        target_deck.draw()
+    check_keywords(step_given, itself, game)
+def Hungry_Vulture():
+    return Player(ID.wildlife, "Hungry Vulture", rare.substitute, 3, 1, 2, "When a friendly player is injured, draw a card", effect_hungry_vulture, [])
+dict_players["Hungry Vulture"] = Hungry_Vulture
+
+def effect_proud_lynx(step_given, itself, game):
+    if step_given == step.entrance:
+        max_cost_friendly = max([card.cost for card in game.friendly_field.cards if not card == itself])
+        max_cost_opposing = max([card.cost for card in game.opposing_field.cards if not card == itself])
+        if itself.cost > max(max_cost_friendly, max_cost_opposing):
+            itself.give_stats(2, 1)
+    check_keywords(step_given, itself, game)
+def Proud_Lynx():
+    return Player(ID.wildlife, "Proud Lynx", rare.substitute, 3, 2, 2, "Entrance: If it is the most expansive player on the field, gains +2;+1", effect_proud_lynx, [])
+dict_players["Proud Lynx"] = Proud_Lynx
 
 # TACTICS #################################################################################
 
@@ -129,7 +149,10 @@ dict_tactics["Howling"] = Howling
 
 def effect_intimidation(step_given, itself, game):
     target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    cancel_status = game.no_cancel
+    game.no_cancel = True
     target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+    game.no_cancel = cancel_status
     if target != None:
         target.give_stats(0, -3)
         if target.should_die():
@@ -180,6 +203,15 @@ def Ambush():
     return Tactic(ID.wildlife, "Ambush", rare.starter, 3, "Change all opposing players to defending position", effect_ambush, [key.last_chance])
 dict_tactics["Ambush"] = Ambush
 
+def effect_wild_hounds(step_given, itself, game):
+    target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    player = game.friendly_player if friendly(game, itself) else game.opposing_player
+    for n in range(target_field.size):
+        summon(game, player, dict_players["Hound"](), position=pos.attack)
+def Wild_Hounds():
+    return Tactic(ID.wildlife, "Wild Hounds", rare.starter, 2, "Summon a 1;0 Hound (ATK) with Speed for each opposing player", effect_wild_hounds, [])
+dict_tactics["Wild Hounds"] = Wild_Hounds
+
 # GEARS ###################################################################################
 
 def Metal_Claw():
@@ -195,6 +227,17 @@ dict_gears["Sixth Sense"] = Sixth_Sense
 ############################################################################################
 
 # PLAYERS ##################################################################################
+
+def effect_greedy_pirate(step_given, itself, game):
+    if step_given == step.entrance:
+        target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
+        target_deck.draw()
+        target_hand = game.friendly_hand if friendly(game, itself) else game.opposing_hand
+        target_hand.exile()
+    check_keywords(step_given, itself, game)
+def Greedy_Pirate():
+    return Player(ID.historical, "Greedy Pirate", rare.substitute, 1, 1, 1, "Entrance: Draw a card, then exile a card", effect_greedy_pirate, [])
+dict_players["Greedy Pirate"] = Greedy_Pirate
 
 def effect_nepolaon(step_given, itself, game):
     player = game.friendly_player if friendly(game, itself) else game.opposing_player

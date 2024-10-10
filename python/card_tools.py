@@ -114,6 +114,7 @@ class Step:
         self.attack = "ATTACK"
         self.defense = "DEFENSE"
         self.injury = "INJURY"
+        self.injured_friend = "INJURED FRIEND"
         self.end_round = "END ROUND"
         self.end_turn = "END TURN"
         self.draw = "DRAW"
@@ -179,10 +180,11 @@ def until_target_in(game, target_place_array, player, message = "Choose target",
     return target
 
 def summon(game, player, card, position = pos.none):
+    cancel_status = game.no_cancel
     game.no_cancel = True
     game.add_card_in_holder(card, player)
     card.play_effect(position)
-    game.no_cancel = False
+    game.no_cancel = cancel_status
     return card
 
 def injure(game, card):
@@ -202,6 +204,13 @@ def injure_step(game, array_cards):
     for card in array_cards:
         card.effect(step.injury, card, game)
         card.gear = None
+    for card in game.opposing_field.cards:
+        for n in range(len([card for card in array_cards if not friendly(game, card)])):
+            card.effect(step.injured_friend, card, game)
+        card.gear = None
+    for card in game.friendly_field.cards:
+        for n in range(len([card for card in array_cards if friendly(game, card)])):
+            card.effect(step.injured_friend, card, game)
 
 def check_keywords(step_given, card, game):
     field_side_card = game.friendly_field if friendly(game, card) else game.opposing_field

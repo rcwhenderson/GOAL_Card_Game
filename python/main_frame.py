@@ -26,7 +26,7 @@ GOAL_game = Game(root, content)
 
 GOAL_game.add_card_in_holder(Two_Sided_Amalgam(), "P1")
 GOAL_game.friendly_deck.add_card(GOAL_game.card_holder[-1])
-GOAL_game.add_card_in_holder(Quiet_Cameleon(), "P1")
+GOAL_game.add_card_in_holder(Greedy_Pirate(), "P1")
 GOAL_game.friendly_deck.add_card(GOAL_game.card_holder[-1])
 # GOAL_game.add_card_in_holder(Nuclear_Bomb(), "P1")
 # GOAL_game.friendly_deck.add_card(GOAL_game.card_holder[-1])
