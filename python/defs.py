@@ -210,12 +210,7 @@ class Player:
                 self.tired = False
             self.effect(step.entrance, self, self.game)
             if from_hand and (not self.game.last_chance):
-                if self.owner == "P1":
-                    self.game.info.P1_thinking[0] -= self.cost
-                    self.game.info.P1_display_thinking.set("{}/{}".format(self.game.info.P1_thinking[0], self.game.info.P1_thinking[1]))
-                else:
-                    self.game.info.P2_thinking[0] -= self.cost
-                    self.game.info.P2_display_thinking.set("{}/{}".format(self.game.info.P2_thinking[0], self.game.info.P2_thinking[1]))
+                self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
                 self.game.n_cards_played_this_turn += 1
                 for card in self.game.friendly_field.cards:
                     card.effect(step.player_played, card, self.game)
@@ -226,21 +221,22 @@ class Player:
         opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent {}".format(self.name), for_combat=True)
         self.change_position(position_to_return)
         if not opponent == None:
-            self.tired = True
-            to_remove = []
-            own_position_stat = self.get_position_stat()
-            opponent_position_stat = opponent.get_position_stat()
-            if not key.distance in self.all_keywords():
-                self.give_position_stat(-opponent_position_stat)
-                opponent.give_position_stat(-own_position_stat)
-            else:
-                opponent.give_position_stat(-own_position_stat)
-            if opponent.should_die():
-                to_remove.append(opponent)
-            if self.should_die():
-                to_remove.append(self)
-            injure_step(self.game, to_remove)
-            self.game.info.instructions.set("Try to play a card")
+            valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
+            if valid or (key.flying  in self.all_keywords()):
+                self.tired = True
+                to_remove = []
+                own_position_stat = self.get_position_stat()
+                opponent_position_stat = opponent.get_position_stat()
+                if not key.distance in self.all_keywords():
+                    self.give_position_stat(-opponent_position_stat)
+                    opponent.give_position_stat(-own_position_stat)
+                else:
+                    opponent.give_position_stat(-own_position_stat)
+                if opponent.should_die():
+                    to_remove.append(opponent)
+                if self.should_die():
+                    to_remove.append(self)
+                injure_step(self.game, to_remove)
 
     def attack_effect(self):
         if (self.place == self.game.friendly_hand and self.game.state == state.playing) and (self.attack > 0):
@@ -342,12 +338,7 @@ class Tactic:
         self.effect(step.entrance, self, self.game)
         if from_hand and (not self.game.last_chance):
             self.game.n_cards_played_this_turn += 1
-            if self.owner == "P1":
-                self.game.info.P1_thinking[0] -= self.cost
-                self.game.info.P1_display_thinking.set("{}/{}".format(self.game.info.P1_thinking[0], self.game.info.P1_thinking[1]))
-            else:
-                self.game.info.P2_thinking[0] -= self.cost
-                self.game.info.P2_display_thinking.set("{}/{}".format(self.game.info.P2_thinking[0], self.game.info.P2_thinking[1]))
+            self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
             for card in self.friendly_field.cards:
                 card.effect(step.tactic_played, card, self.game)
 
@@ -496,12 +487,7 @@ class Gear:
                 self.number = gear_target.number
                 if from_hand and (not self.game.last_chance):
                     self.game.n_cards_played_this_turn += 1
-                    if self.owner == "P1":
-                        self.game.info.P1_thinking[0] -= self.cost
-                        self.game.info.P1_display_thinking.set("{}/{}".format(self.game.info.P1_thinking[0], self.game.info.P1_thinking[1]))
-                    else:
-                        self.game.info.P2_thinking[0] -= self.cost
-                        self.game.info.P2_display_thinking.set("{}/{}".format(self.game.info.P2_thinking[0], self.game.info.P2_thinking[1]))
+                    self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
                     for card in self.friendly_field.cards:
                         card.effect(step.gear_played, card, self.game)
         else:
@@ -932,6 +918,20 @@ class Info:
         self.instructions = StringVar()
         self.instructions.set("Try to play a card")
 
+    def change_thinking_to(self, player, value, diff = False):
+        if player == "P1":
+            if diff:
+                self.P1_thinking[0] += value
+            else:
+                self.P1_thinking[0] = value
+            self.P1_display_thinking.set("{}/{}".format(self.P1_thinking[0], self.P1_thinking[1]))
+        else:
+            if diff:
+                self.P2_thinking[0] += value
+            else:
+                self.P2_thinking[0] = value
+            self.P2_display_thinking.set("{}/{}".format(self.P2_thinking[0], self.P2_thinking[1]))
+
     def display(self):
         self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="khaki", width=150, height=220)
         self.graphic.grid_propagate(False)
@@ -979,7 +979,6 @@ class Info:
         elif (self.game.state == state.targeting) and (self.game.no_cancel == False):
             self.game.indicator_target.set(1)
             self.game.indicator_target.set(0)
-            self.game.info.instructions.set("Try to play a card")
 
 class Opposing_box:
     def __init__(self, Game):
@@ -1058,6 +1057,8 @@ class Game:
         self.card_last_chance_P2 = None
         self.advanced_thinking_P1 = 0
         self.advanced_thinking_P2 = 0
+        self.bonus_thinking_P1 = 0
+        self.bonus_thinking_P2 = 0
         self.changed_pos_free = False
         self.two_goals_P1 = False
         self.two_goals_P2 = False
@@ -1153,16 +1154,14 @@ class Game:
             self.first_playing = True
             self.info.turn += 1
             self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
-            self.info.P1_thinking[0] = self.info.turn - self.advanced_thinking_P1
-            self.info.P1_thinking[1] = self.info.turn            
-            self.info.P2_thinking[0] = self.info.turn - self.advanced_thinking_P2
-            self.info.P2_thinking[1] = self.info.turn
+            self.info.P1_thinking[1] = self.info.turn + self.bonus_thinking_P1        
+            self.info.P2_thinking[1] = self.info.turn + self.bonus_thinking_P2
+            self.info.change_thinking_to("P1", self.info.turn + self.bonus_thinking_P1 - self.advanced_thinking_P1)
+            self.info.change_thinking_to("P2", self.info.turn + self.bonus_thinking_P2 - self.advanced_thinking_P2)
             self.card_last_chance_P1 = None
             self.card_last_chance_P2 = None
             self.advanced_thinking_P1 = 0
             self.advanced_thinking_P2 = 0
-            self.info.P1_display_thinking.set("{}/{}".format(self.info.P1_thinking[0], self.info.P1_thinking[1]))
-            self.info.P2_display_thinking.set("{}/{}".format(self.info.P2_thinking[0], self.info.P2_thinking[1]))
             if self.friendly_player == "P1":
                 total_attack_P1 = sum([card.attack for card in self.friendly_field.cards if card.position == pos.attack])
                 total_attack_P2 = sum([card.attack for card in self.opposing_field.cards if card.position == pos.attack])

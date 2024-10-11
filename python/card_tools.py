@@ -22,6 +22,7 @@ class Keyword:
         self.last_chance = "LAST CHANCE"
         self.distance = "DISTANCE"
         self.speed = "SPEED"
+        self.flying = "FLYING"
         self.no_injury_battle = "NO INJURY BATTLE"
         self.no_injury_out_battle = "NO INJURY OUT BATTLE"
         self.draw_end_turn = "DRAW END TURN"
@@ -169,6 +170,7 @@ def until_target_in(game, target_place_array, player, message = "Choose target",
             target_number = random.randint(0, target_place.size - 1)
             target = target_place.cards[target_number]
         if target == None:
+            game.info.instructions.set("Try to play a card")
             return None
         if target.place in target_place_array:
             if ((not for_gear) or (for_gear and target.gear == None)) and ((not for_combat) or (for_combat and not key.untargetable_combat in target.all_keywords())):

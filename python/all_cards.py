@@ -310,6 +310,31 @@ def effect_snake(step_given, itself, game):
 def Snake():
     return Player(ID.historical, "Snake", rare.substitute, 1, 1, 1, "", effect_snake, [])
 
+def effect_last_emperor(step_given, itself, game):
+    if step_given == step.entrance:
+        self_score = game.info.P1_score if itself.owner == "P1" else game.info.P2_score
+        other_score = game.info.P2_score if itself.owner == "P1" else game.info.P1_score
+        if self_score < other_score:
+            target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
+            target_deck.draw()
+            target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+            for card in target_field.cards:
+                card.tired = False
+                if card.position == pos.attack:
+                    card.attack_button.state(["!disabled"])
+                elif card.position == pos.defense:
+                    card.defense_button.state(["!disabled"])
+                bonus = game.bonus_thinking_P1 if itself.owner == "P1" else game.bonus_thinking_P2
+                itself.game.info.change_thinking_to(itself.owner, game.info.turn + bonus)
+    check_keywords(step_given, itself, game)
+def Last_Emperor():
+    return Player(ID.historical, "Last Emperor", rare.star, 10, 5, 5, "Entrance: If you are losing, start a new turn", effect_last_emperor, [])
+
+def effect_boarding_corsair(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Boarding_Corsair():
+    return Player(ID.historical, "Boarding Corsair", rare.substitute, 2, 1, 1, "Speed, Flying", effect_boarding_corsair, [key.speed, key.flying])            
+                
 # TACTICS #################################################################################
 
 def effect_bad_reveal(step_given, itself, game):
