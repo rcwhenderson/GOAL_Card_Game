@@ -43,6 +43,7 @@ class Keyword:
         self.stuck_attack = "STUCK ATTACK"
         self.stuck_defense = "STUCK DEFENSE"
         self.untargetable_combat = "UNTARGETABLE COMBAT"
+        self.gain_defense_when_defends = "GAIN DEFENSE WHEN DEFENDS"
 
 key = Keyword()
 
@@ -74,12 +75,15 @@ class Step:
         self.injured_friend = "INJURED FRIEND"
         self.end_round = "END ROUND"
         self.end_turn = "END TURN"
+        self.start_turn = "START TURN"
         self.draw = "DRAW"
         self.goal_scored = "GOAL SCORED"
         self.tactic_played = "TACTIC PLAYED"
         self.gear_played = "GEAR PLAYED"
         self.player_played = "PLAYER PLAYED"
         self.lost_stat = "LOST STAT"
+        self.attacked = "ATTACKED"
+        self.defended = "DEFENDED"
 
 step = Step()
 

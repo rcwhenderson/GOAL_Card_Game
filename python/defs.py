@@ -208,9 +208,10 @@ class Player:
             self.change_position(position)
             if (key.speed in self.all_keywords()) and (not self.game.last_chance):
                 self.tired = False
-            self.effect(step.entrance, self, self.game)
             if from_hand and (not self.game.last_chance):
                 self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
+            self.effect(step.entrance, self, self.game)
+            if from_hand and (not self.game.last_chance):
                 self.game.n_cards_played_this_turn += 1
                 for card in self.game.friendly_field.cards:
                     card.effect(step.player_played, card, self.game)
@@ -234,8 +235,12 @@ class Player:
                     opponent.give_position_stat(-own_position_stat)
                 if opponent.should_die():
                     to_remove.append(opponent)
+                else:
+                    opponent.effect(step.defended, opponent, self.game)
                 if self.should_die():
                     to_remove.append(self)
+                else:
+                    self.effect(step.attacked, self, self.game)
                 injure_step(self.game, to_remove)
 
     def attack_effect(self):
@@ -335,11 +340,12 @@ class Tactic:
     def play_effect(self, position=pos.none):
         from_hand = (self.place == self.game.friendly_hand)
         self.place.remove_card(self.number)
+        if from_hand and (not self.game.last_chance):
+            self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
         self.effect(step.entrance, self, self.game)
         if from_hand and (not self.game.last_chance):
             self.game.n_cards_played_this_turn += 1
-            self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
-            for card in self.friendly_field.cards:
+            for card in self.game.friendly_field.cards:
                 card.effect(step.tactic_played, card, self.game)
 
     def name_button_effect(self):
@@ -488,11 +494,10 @@ class Gear:
                 if from_hand and (not self.game.last_chance):
                     self.game.n_cards_played_this_turn += 1
                     self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
-                    for card in self.friendly_field.cards:
+                    for card in self.game.friendly_field.cards:
                         card.effect(step.gear_played, card, self.game)
         else:
             self.place.remove_card(self.number)
-
 
     def name_button_effect(self):
         thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
@@ -1042,12 +1047,6 @@ class Game:
             self.friendly_deck.draw()
             self.opposing_deck.draw()
         self.state = state.base
-        self.column_benching = IntVar()
-        self.column_benching.set(-999)
-        self.column_gear = IntVar()
-        self.column_gear.set(-999)
-        self.column_combat = IntVar()
-        self.column_combat.set(-999)
         self.bin = ttk.Frame(self.frame)
         self.n_cards_played_this_turn = 0
         self.no_cancel = False
@@ -1115,6 +1114,7 @@ class Game:
                 if card.position == pos.defense:
                     card.tired = False
                     card.defense_button.state(["!disabled"])
+                card.effect(step.start_turn, card, self)
             self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
         elif (self.first_playing) & (self.last_chance):
             self.first_playing = False
@@ -1213,3 +1213,4 @@ class Game:
                 if card.position == pos.defense:
                     card.tired = False
                     card.defense_button.state(["!disabled"])
+                card.effect(step.start_turn, card, self)

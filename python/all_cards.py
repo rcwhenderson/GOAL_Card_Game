@@ -69,7 +69,7 @@ def Queen_Bee():
 def effect_raging_badger(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Raging_Badger():
-    return Player(ID.wildlife, "Raging Badger", rare.substitute, 3, 5, 0, "Last chance", effect_raging_badger, [key.stuck_attack])
+    return Player(ID.wildlife, "Raging Badger", rare.substitute, 3, 5, 0, "Cannot switch to defense position", effect_raging_badger, [key.stuck_attack])
 
 def effect_angry_rhino(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -161,7 +161,7 @@ def effect_maternal_scream(step_given, itself, game):
     n_1_drop = len([card for card in target_deck.cards if (card.cost == 1 and card.__class__.__name__ == "Player")])
     n_card_drawn = 0
     while n_card_drawn < min(n_1_drop, 2):
-        card = target_deck[0]
+        card = target_deck.cards[0]
         if (card.cost == 1 and card.__class__.__name__ == "Player"):
             n_card_drawn += 1
             target_deck.draw()
@@ -370,7 +370,7 @@ def effect_escape_smoke(step_given, itself, game):
             if card != staying:
                 card.move_to(game.opposing_bench)
 def Escape_Smoke():
-    return Tactic(ID.historical, "Escape Smoke", rare.star, 3, "Move all players to the bench except one for each team", effect_escape_smoke, [])
+    return Tactic(ID.historical, "Escape Smoke", rare.star, 3, "Last chance, Move all players to the bench except one for each team", effect_escape_smoke, [key.last_chance])
 
 def effect_leech_treatment(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -415,7 +415,7 @@ def effect_stance_change(step_given, itself, game):
             elif (target.position == pos.defense) and (not (key.stuck_defense in target.all_keywords())):
                 target.change_position(pos.attack)
 def Stance_Change():
-    return Tactic(ID.historical, "Stance Change", rare.starter, 1, "Change a friendly player's position", effect_stance_change, [])
+    return Tactic(ID.historical, "Stance Change", rare.starter, 1, "Last chance, Change a friendly player's position", effect_stance_change, [key.last_chance])
 
 # GEARS ###################################################################################
 
@@ -445,12 +445,168 @@ def effect_elise_ice_princess(step_given, itself, game):
 def Elise_Ice_Princess():
     return Player(ID.fantasy, "Elise, Ice Princess", rare.star, 6, 5, 5, "Entrance: Give 0/+2 to your players in defence position", effect_elise_ice_princess, [])
 
+def effect_bothered_ogre(step_given, itself, game):
+    if step_given == step.end_round:
+        itself.give_stats(+1, -1)
+        if itself.should_die():
+            injure_step(game, [itself])
+    check_keywords(step_given, itself, game)
+def Bothered_Ogre():
+    return Player(ID.fantasy, "Bothered Ogre", rare.substitute, 1, 0, 3, "Gains +1;-1 at the end of each round", effect_bothered_ogre, [])
+
+def effect_wizard_apprentice(step_given, itself, game):
+    if step_given == step.start_turn:
+        game.info.change_thinking_to(itself.owner, 1, diff=True)
+    check_keywords(step_given, itself, game)
+def Wizard_Apprentice():
+    return Player(ID.fantasy, "Wizard Apprentice", rare.substitute, 2, 1, 2, "Gain 1 thinking at the start of your turn", effect_wizard_apprentice, [])
+
+def effect_sleeping_dragon(step_given, itself, game):
+    check_keywords
+def Sleeping_Dragon():
+    return Player(ID.fantasy, "Sleeping Dragon", rare.starter, 5, 0, 8, "Can only be in defense position", effect_sleeping_dragon, [key.stuck_defense])
+
+def effect_dwarf_prince(step_given, itself, game):
+    if step_given == step.entrance:
+        if itself.owner == "P1":
+            game.info.P1_score += 1
+            game.info.P1_display_score.set(game.info.P1_score)
+        else:
+            game.info.P2_score += 1
+            game.info.P2_display_score.set(game.info.P2_score)
+    check_keywords(step_given, itself, game)
+def Dwarf_Prince():
+    return Player(ID.fantasy, "Dwarf Prince", rare.substitute, 7, 4, 5, "Entrance: Score a goal", effect_dwarf_prince, [])
+
+def effect_reflection(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Reflection(X):
+    return Player(ID.fantasy, "Reflection", rare.substitute, 1, 1, X, "", effect_reflection, [])
+
+def effect_scared_fairy(step_given, itself, game):
+    if step_given == step.entrance:
+        target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
+        n_5_def = len([card for card in target_deck.cards if (card.__class__.__name__ == "Player" and card.defense >= 5)])
+        n_card_drawn = 0
+        while n_card_drawn < min(n_5_def, 1):
+            card = target_deck.cards[0]
+            if (card.__class__.__name__ == "Player" and card.defense >= 5):
+                n_card_drawn += 1
+                target_deck.draw()
+            target_deck.shuffle()
+def Scared_Fairy():
+    return Player(ID.fantasy, "Scared Fairy", rare.substitute, 4, 3, 3, "Entrance: Draw a player with DEF 5 or more", effect_scared_fairy, [])
+
+def effect_elven_archer(step_given, itself, game):
+    if step_given == step.attacked:
+        if itself.position == pos.defense:
+            itself.change_position(pos.attack)
+    check_keywords(step_given, itself, game)
+def Elven_Archer():
+    return Player(ID.fantasy, "Elven Archer", rare.substitute, 3, 1, 4, "Distance, Can attack in defending position (with its DEF) and then switches to attack position", effect_elven_archer, [key.distance, key.defender_attack])
+
+def effect_morphing_chimera(step_given, itself, game):
+    if step_given == step.entrance:
+        current_thinking = game.info.P1_thinking[0] if itself.owner == "P1" else game.info.P2_thinking[0]
+        game.info.change_thinking_to(itself.owner, 0)
+        itself.give_stats(-1, -1)
+        itself.give_stats(current_thinking, current_thinking)
+        if itself.should_die():
+            injure_step(game, [itself])
+    check_keywords(step_given, itself, game)
+def Morphing_Chimera():
+    return Player(ID.fantasy, "Morphing Chimera", rare.substitute, 0, 1, 1, "Entrance: Sets your thinking from X to 0 and sets its stats to X;X", effect_morphing_chimera, [])
+
+def effect_studious_summoner(step_given, itself, game):
+    if step_given == step.end_round:
+        if itself.owner == "P1":
+            game.bonus_thinking_P1 += 1
+        else:
+            game.bonus_thinking_P2 += 1
+    check_keywords(step_given, itself, game)
+def Studious_Summoner():
+    return Player(ID.fantasy, "Studious Summoner", rare.starter, 4, 1, 1, "At the end of each round, gain 1 thinking for the rest of the game", effect_studious_summoner, [])
+
 # TACTICS #################################################################################
+
+def effect_magic_brew(step_given, itself, game):
+    if itself.owner == "P1":
+        game.bonus_thinking_P1 += 1
+    else:
+        game.bonus_thinking_P2 += 1
+def Magic_Brew():
+    return Tactic(ID.fantasy, "Magic Brew", rare.substitute, 3, "Gain 1 for the rest of the game", effect_magic_brew, [])
+
+def effect_motivation_spell(step_given, itself, game):
+    target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    for card in target_field.cards:
+        card.keywords.append(key.defender_attack)
+def Motivation_Spell():
+    return Tactic(ID.fantasy, "Motivation Spell", rare.starter, 2, "Your defending player can attack (with their DEF)", effect_motivation_spell, [])
+
+def effect_magic_mirror(step_given, itself, game):
+    other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    for card in other_field.cards:
+        summon(game, itself.owner, Reflection(card.get_position_stat()), position=pos.defense)
+def Magic_Mirror():
+    return Tactic(ID.fantasy, "Magic Mirror", rare.star, 6, "Summon a 1;X Reflection (DEF) for each opposing player, with X their position stat", effect_magic_mirror, [])
+
+def effect_mistic_danse(step_given, itself, game):
+    game.info.change_thinking_to(itself.owner, 3, diff=True)
+def Mistic_Danse():
+    return Tactic(ID.fantasy, "Mistic Danse", rare.substitute, 2, "Gain 3 thinking this turn", effect_mistic_danse, [])
+
+def effect_witch_glare(step_given, itself, game):
+    for card in game.friendly_field.cards:
+        if (card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())):
+            card.change_position(pos.defense)
+    for card in game.opposing_field.cards:
+        if (card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())):
+            card.change_position(pos.defense)
+def Witch_Glare():
+    return Tactic(ID.fantasy, "Witch Glare", rare.starter, 4, "Last chance, Change all players to defense position", effect_witch_glare, [key.last_chance])
+
+def effect_aura_of_light(step_given, itself, game):
+    target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    cancel_status = game.no_cancel
+    game.no_cancel = True
+    target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+    game.no_cancel = cancel_status
+    if target != None:
+        target.give_stats(2, 5)
+        do_attack = True
+        for opponent in other_field.cards:
+            if do_attack:
+                to_remove = []
+                own_position_stat = itself.get_position_stat()
+                opponent_position_stat = opponent.get_position_stat()
+                if not key.distance in itself.all_keywords():
+                    itself.give_position_stat(-opponent_position_stat)
+                    opponent.give_position_stat(-own_position_stat)
+                else:
+                    opponent.give_position_stat(-own_position_stat)
+                if opponent.should_die():
+                    to_remove.append(opponent)
+                else:
+                    opponent.effect(step.defended, opponent, game)
+                if itself.should_die():
+                    to_remove.append(itself)
+                else:
+                    itself.effect(step.attacked,itself, game)
+                injure_step(game, to_remove)
+                if itself not in target_field.cards:
+                    do_attack = False
+def Aura_of_Light():
+    return Tactic(ID.fantasy, "Aura of Light", rare.starter, 5, "Give +2;+5 to a friendly player, then attack all opposing players (with position stat)", effect_aura_of_light, [])
 
 # GEARS ###################################################################################
 
 def Shining_Armor():
     return Gear(ID.fantasy, "Shining Armor", rare.substitute, 3, 1, 4, "", [])
+
+def Lucky_Charm():
+    return Gear(ID.fantasy, "Lucky Charm", rare.substitute, 1, 0, 1, "After you are attacked, gain 0;+1", [key.gain_defense_when_defends])
 
 ############################################################################################
 # FUTURISTIC
@@ -530,3 +686,5 @@ def check_keywords(step_given, card, game):
         if field_side_card.size > 0:
             target = field_side_card[random.randint(0, field_side_card.size - 1)]
             target.give_stats(1, 1)
+    if key.gain_defense_when_defends in card.all_keywords() and step_given == step.defended:
+        card.give_stats(0, 1)
