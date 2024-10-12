@@ -33,7 +33,6 @@ class Keyword:
         self.give_m1_m1 = "GIVE M1 M1"
         self.give_p1_p1 = "GIVE P1 P1"
         self.other_stat_reduced = "OTHER STAT REDUCED"
-        self.gain_0_p1_attacked = "GAIN 0 P1 ATTACKED"
         self.resurect = "RESURECT"
         self.gain_pX_pX_exiled = "GAIN PX PX EXILED"
         self.defender_attack = "DEFENDER ATTACK"
@@ -43,7 +42,8 @@ class Keyword:
         self.stuck_attack = "STUCK ATTACK"
         self.stuck_defense = "STUCK DEFENSE"
         self.untargetable_combat = "UNTARGETABLE COMBAT"
-        self.gain_defense_when_defends = "GAIN DEFENSE WHEN DEFENDS"
+        self.gain_0_p1_when_defends = "GAIN 0 P1 WHEN DEFENDS"
+        self.change_pos_if_injured = "CHANGE POS IF INJURED"
 
 key = Keyword()
 

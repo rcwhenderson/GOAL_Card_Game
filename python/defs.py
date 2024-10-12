@@ -80,8 +80,12 @@ class Player:
         self.defense = self.defense + defense_number
         if self.attack < 0:
             self.attack = 0
+            if (self.defense > 0) and (key.change_pos_if_injured in self.all_keywords()):
+                self.change_position(pos.defense)
         if self.defense < 0:
             self.defense = 0
+            if (self.attack > 0) and (key.change_pos_if_injured in self.all_keywords()):
+                self.change_position(pos.attack)
         if (attack_number < 0) or (defense_number < 0):
             self.effect(step.lost_stat, self, self.game)
         if self.place in [self.game.friendly_field, self.game.opposing_field, self.game.friendly_hand]:
@@ -89,33 +93,15 @@ class Player:
 
     def give_position_stat(self, number):
         if self.position == pos.attack:
-            self.attack += number
+            self.give_stats(number, 0)
         if self.position == pos.defense:
-            self.defense += number
-        if number < 0:
-            self.effect(step.lost_stat, self, self.game)
-        if self.place in [self.game.friendly_field, self.game.opposing_field, self.game.friendly_hand]:
-            self.redisplay()
+            self.give_stats(0, number)
 
     def get_position_stat(self):
         if self.position == pos.attack:
             return self.attack
         if self.position == pos.defense:
             return self.defense
-
-    def display(self):
-        line = ""
-        line += "--------------------\n"
-        line += "|    {}{} |\n".format(self.ID, max(13 - len(self.ID), 0)*" ")
-        line += "| {}{}{} |\n".format(self.name.upper(), max(16 - len(self.name) - len(str(self.cost)), 0)*" ", self.cost)
-        line += "|                  |\n"
-        split_descr, n_lines = split_text(self.descript)
-        line += split_descr + "\n"
-        for k in range(9 - n_lines):
-            line += "|                  |\n"
-        line += "| {}{}{} |\n".format(self.attack, max(16 - len(str(self.attack)) - len(str(self.defense)), 0)*" ", self.defense)
-        line += "--------------------"
-        return line
 
     def change_position(self, new_position):
         if new_position == pos.attack:
@@ -323,20 +309,6 @@ class Tactic:
     def add_to_game(self, game):
         self.game = game
 
-    def display(self):
-        line = ""
-        line += "--------------------\n"
-        line += "|    {}{} |\n".format(self.ID, max(13 - len(self.ID), 0)*" ")
-        line += "| {}{}{} |\n".format(self.name.upper(), max(16 - len(self.name) - len(str(self.cost)), 0)*" ", self.cost)
-        line += "|                  |\n"
-        split_descr, n_lines = split_text(self.descript)
-        line += split_descr + "\n"
-        for k in range(9 - n_lines):
-            line += "|                  |\n"
-        line += "| {}{}{} |\n".format(self.attack, max(16 - len(str(self.attack)) - len(str(self.defense)), 0)*" ", self.defense)
-        line += "--------------------"
-        return line
-
     def play_effect(self, position=pos.none):
         from_hand = (self.place == self.game.friendly_hand)
         self.place.remove_card(self.number)
@@ -425,20 +397,6 @@ class Gear:
     def add_to_game(self, game):
         self.game = game
 
-    def display(self):
-        line = ""
-        line += "--------------------\n"
-        line += "|    {}{} |\n".format(self.ID, max(13 - len(self.ID), 0)*" ")
-        line += "| {}{}{} |\n".format(self.name.upper(), max(16 - len(self.name) - len(str(self.cost)), 0)*" ", self.cost)
-        line += "|                  |\n"
-        split_descr, n_lines = split_text(self.descript)
-        line += split_descr + "\n"
-        for k in range(9 - n_lines):
-            line += "|                  |\n"
-        line += "| {}{}{} |\n".format(self.attack, max(16 - len(str(self.attack)) - len(str(self.defense)), 0)*" ", self.defense)
-        line += "--------------------"
-        return line
-
     def tkinter_display(self, frame):
         self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=150, height=220)
         self.graphic.grid_propagate(False)
@@ -481,6 +439,8 @@ class Gear:
 
     def play_effect(self, position=pos.none):
         target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
+        reduction = len([target_field.cards[i] for i in range(len(target_field.cards)) if key.reduce_gear_cost in target_field.cards[i].all_keywords()])
+        real_cost = max(self.cost - reduction, 0)
         if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
             from_hand = (self.place == self.game.friendly_hand)
             self.change_position(pos.highlighted)
@@ -493,7 +453,7 @@ class Gear:
                 self.number = gear_target.number
                 if from_hand and (not self.game.last_chance):
                     self.game.n_cards_played_this_turn += 1
-                    self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
+                    self.game.info.change_thinking_to(self.owner, -real_cost, diff=True)
                     for card in self.game.friendly_field.cards:
                         card.effect(step.gear_played, card, self.game)
         else:
@@ -501,24 +461,27 @@ class Gear:
 
     def name_button_effect(self):
         thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
-        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance) & (len([self.game.friendly_field.cards[i] for i in range(len(self.game.friendly_field.cards)) if self.game.friendly_field.cards[i].gear == None]) > 0):
+        target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
+        reduction = len([target_field.cards[i] for i in range(len(target_field.cards)) if key.reduce_gear_cost in target_field.cards[i].all_keywords()])
+        real_cost = max(self.cost - reduction, 0)
+        if (self.place == self.game.friendly_hand) & (real_cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance) & (len([self.game.friendly_field.cards[i] for i in range(len(self.game.friendly_field.cards)) if self.game.friendly_field.cards[i].gear == None]) > 0):
             self.play_effect()
         elif (self.game.state == state.targeting):
             self.game.target = self
             self.game.indicator_target.set(1)
-        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
+        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (real_cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
             if self.owner == "P1":
                 if self.game.card_last_chance_P1 != None:
                     self.game.card_last_chance_P1.change_position(pos.none)
                 self.change_position(pos.highlighted)
                 self.game.card_last_chance_P1 = self
-                self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                self.game.advanced_thinking_P1 = max(real_cost - thinking, 0)
             else:
                 if self.game.card_last_chance_P2 != None:
                     self.game.card_last_chance_P2.change_position(pos.none)
                 self.change_position(pos.highlighted)
                 self.game.card_last_chance_P2 = self
-                self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                self.game.advanced_thinking_P2 = max(real_cost - thinking, 0)
 
     def move_to(self, new_place):
         if not self.place == None:

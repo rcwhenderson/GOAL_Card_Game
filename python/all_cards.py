@@ -325,7 +325,7 @@ def effect_last_emperor(step_given, itself, game):
                 elif card.position == pos.defense:
                     card.defense_button.state(["!disabled"])
                 bonus = game.bonus_thinking_P1 if itself.owner == "P1" else game.bonus_thinking_P2
-                itself.game.info.change_thinking_to(itself.owner, game.info.turn + bonus)
+                game.info.change_thinking_to(itself.owner, game.info.turn + bonus)
     check_keywords(step_given, itself, game)
 def Last_Emperor():
     return Player(ID.historical, "Last Emperor", rare.star, 10, 5, 5, "Entrance: If you are losing, start a new turn", effect_last_emperor, [])
@@ -527,6 +527,27 @@ def effect_studious_summoner(step_given, itself, game):
 def Studious_Summoner():
     return Player(ID.fantasy, "Studious Summoner", rare.starter, 4, 1, 1, "At the end of each round, gain 1 thinking for the rest of the game", effect_studious_summoner, [])
 
+def effect_prof_poofdidle(step_given, itself, game):
+    if step_given == step.entrance:
+        game.info.change_thinking_to(itself.owner, game.info.turn)
+    check_keywords(step_given, itself, game)
+def Prof_Poofdidle():
+    return Player(ID.fantasy, "Prof. Poofdidle", rare.start, 8, 4, 4, "Entrance: Sets your thinking to the turn number", effect_prof_poofdidle, [])
+
+def effect_toy_creator(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Toy_Creator():
+    return Player(ID.fantasy, "Toy Creator", rare.starter, 4, 3, 2, "", effect_toy_creator, [key.reduce_gear_cost])
+
+def effect_solitary_hero(step_given, itself, game):
+    if step_given == step.entrance:
+        target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+        if target_field.size == 1:
+            itself.give_stats(1, 1)
+    check_keywords(step_given, itself, game)
+def Solitary_Hero():
+    return Player(ID.fantasy, "Solitary Hero", rare.substitute, 1, 0, 1, "Gains +1;+1 if it is the only player on the field", effect_solitary_hero, [])
+
 # TACTICS #################################################################################
 
 def effect_magic_brew(step_given, itself, game):
@@ -606,7 +627,10 @@ def Shining_Armor():
     return Gear(ID.fantasy, "Shining Armor", rare.substitute, 3, 1, 4, "", [])
 
 def Lucky_Charm():
-    return Gear(ID.fantasy, "Lucky Charm", rare.substitute, 1, 0, 1, "After you are attacked, gain 0;+1", [key.gain_defense_when_defends])
+    return Gear(ID.fantasy, "Lucky Charm", rare.substitute, 1, 0, 1, "After you are attacked, gain 0;+1", [key.gain_0_p1_when_defends])
+
+def Strange_Stone():
+    return Gear(ID.fantasy, "Strange Stone", rare.substitute, 2, 1, 1, "When your position stat reaches 0, change position if it prevents your injury", [key.change_pos_if_injured])
 
 ############################################################################################
 # FUTURISTIC
@@ -686,5 +710,5 @@ def check_keywords(step_given, card, game):
         if field_side_card.size > 0:
             target = field_side_card[random.randint(0, field_side_card.size - 1)]
             target.give_stats(1, 1)
-    if key.gain_defense_when_defends in card.all_keywords() and step_given == step.defended:
+    if key.gain_0_p1_when_defends in card.all_keywords() and step_given == step.defended:
         card.give_stats(0, 1)
