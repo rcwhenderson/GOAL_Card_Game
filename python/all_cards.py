@@ -638,6 +638,22 @@ def Strange_Stone():
 
 # PLAYERS ##################################################################################
 
+def effect_shrinker(step_given, itself, game):
+    if step_given == step.entrance:
+        target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+        if target_field.size > 0:
+            cancel_status = game.no_cancel
+            game.no_cancel = True
+            target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+            game.no_cancel = cancel_status
+            if not target == None:
+                target.give_stats(-1, 0)
+                if target.should_die():
+                    injure_step(game, [target])
+    check_keywords(step_given, itself, game)
+def Shrinker():
+    return Player(ID.futuristic, "Shrinker", rare.substitute, 1, 0, 1, "Entrance: Give -1;0 to an opposing player", effect_shrinker, [])
+
 def effect_acid_blob(step_given, itself, game):
     target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
     if step_given == step.injury:
@@ -645,7 +661,7 @@ def effect_acid_blob(step_given, itself, game):
             injure_step(game, [target_field.cards[random.randint(0, target_field.size - 1)]])
     check_keywords(step_given, itself, game)
 def Acid_Blob():
-    return Player(ID.futuristic, "Acid Blob", rare.starter, 3, 1, 2, "Injury: Injure a random opposing player", effect_acid_blob, [])
+    return Player(ID.futuristic, "Acid Blob", rare.substitute, 3, 1, 2, "Injury: Injure a random opposing player", effect_acid_blob, [])
 
 # TACTICS #################################################################################
 
@@ -654,6 +670,58 @@ def effect_nuclear_bomb(step_given, itself, game):
     injure_step(game, all_cards)
 def Nuclear_Bomb():
     return Tactic(ID.futuristic, "Nuclear Bomb", rare.starter, 6, "Injure all players (bench included)", effect_nuclear_bomb, [])
+
+def effect_time_rewind(step_given, itself, game):
+    self_score = game.info.P1_score if itself.owner == "P1" else game.info.P2_score
+    other_score = game.info.P2_score if itself.owner == "P1" else game.info.P1_score
+    self_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    self_attack = sum([card.attack for card in self_field.cards])
+    other_attack = sum([card.attack for card in other_field.cards])
+    self_defense = sum([card.defense for card in self_field.cards])
+    other_defense = sum([card.defense for card in other_field.cards])
+    if (self_score < other_score - 1) and (self_attack < other_attack) and (self_defense < other_defense):
+        if itself.owner == "P1":
+            game.info.P2_score -= 1
+            game.info.P2_display_score.set(game.info.P1_score)
+        else:
+            game.info.P1_score -= 1
+            game.info.P1_display_score.set(game.info.P2_score)
+def Time_Rewind():
+    return Tactic(ID.futuristic, "Time Rewind", rare.star, 3, "If you are completely losing, your opponent loses a goal", effect_time_rewind, [])
+
+def effect_reprogram(step_given, itself, game):
+    self_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    if (self_field.size + other_field.size) > 0:
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = until_target_in(game, [self_field, other_field], itself.owner, "Choose target {}".format(itself.name))
+        game.no_cancel = cancel_status
+        if not target == None:
+            target.give_stats(-target.attack + target.defense, -target.defense + target.attack)
+            if target.should_die():
+                injure_step(game, [target])
+def Reprogram():
+    return Tactic(ID.futuristic, "Reprogram", rare.substitute, 1, "Last chance, Exchange a player's ATK and DEF", effect_reprogram, [key.last_chance])
+
+def effect_mini_desintegration(step_given, itself, game):
+    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
+    if target_field.size > 0:
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        game.no_cancel = cancel_status
+        if not target == None:
+            if not target.gear == None:
+                gear = target.gear
+                target.remove_gear()
+                target_exiled.add_card(gear)
+                if target.should_die():
+                    injure_step(game, [target])
+def Mini_Desintegration():
+    return Tactic(ID.futuristic, "Mini Desintegration", rare.starter, 2, "Exile an opposing player's gear", effect_mini_desintegration, [])
 
 # GEARS ###################################################################################
 

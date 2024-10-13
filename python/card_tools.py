@@ -1,5 +1,6 @@
 import numpy as np
 import random
+from tkinter import *
 
 class State:
     def __init__(self):
@@ -53,6 +54,7 @@ class Position:
         self.defense = "DEFENSE"
         self.none = "NONE"
         self.highlighted = "HIGHLIGHTED"
+        self.over = "OVER"
 
 pos = Position()
 
@@ -87,45 +89,28 @@ class Step:
 
 step = Step()
 
-def split_text(text, char_limit=16):
-    words = text.split()
-    lines = []
-    current_line = "| "
+def apply_bold_to_word(word, text_widget):
+    # Define a tag for bold text
+    text_widget.tag_configure("bold", font=("Helvetica", 10, "bold"))
+    # Start searching from the beginning of the text
+    start = "1.0"
+    while True:
+        # Search for the word in the text
+        start = text_widget.search(word, start, stopindex=END)
+        # If the word is not found, stop the loop
+        if not start:
+            break
+        # Find the end position of the word
+        end = f"{start}+{len(word)}c"
+        # Apply the bold tag to the found word
+        text_widget.tag_add("bold", start, end)
+        # Move the search starting point after the found word to search for more occurrences
+        start = end
 
-    for word in words:
-        if len(current_line) + len(word) + 1 <= char_limit:
-            if current_line != "| ":
-                current_line += " " + word
-            else:
-                current_line += word
-        else:
-            lines.append(current_line + "{} |".format((18 - len(current_line))*" "))
-            current_line = "| " + word
-
-    if current_line:
-        lines.append(current_line + "{} |".format((18 - len(current_line))*" "))
-
-    return '\n'.join(lines), len(lines)
-
-def split_text_tk(text, char_limit=20):
-    words = text.split()
-    lines = []
-    current_line = ""
-
-    for word in words:
-        if len(current_line) + len(word) + 1 <= char_limit:
-            if current_line != "":
-                current_line += " " + word
-            else:
-                current_line += word
-        else:
-            lines.append(current_line)
-            current_line = word
-
-    if current_line:
-        lines.append(current_line)
-
-    return '\n'.join(lines)
+def apply_bold_to_all_words(text_widget):
+    list_words = ["Entrance:", "Injury:", "Last chance", "Distance", "Speed", "Flying", "GEAR:"]
+    for word in list_words:
+        apply_bold_to_word(word, text_widget)
 
 def base_sentence(game):
     if game.friendly_thinking[0] >= min([card.cost for card in game.friendly_hand.cards]):
@@ -210,7 +195,7 @@ def injure_step(game, array_cards):
     for card in game.opposing_field.cards:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
             card.effect(step.injured_friend, card, game)
-        card.gear = None
+        card.remove_gear()
     for card in game.friendly_field.cards:
         for n in range(len([card for card in array_cards if friendly(game, card)])):
             card.effect(step.injured_friend, card, game)

@@ -13,6 +13,7 @@ def configure_style(style):
     for ID in dict_ID_color:
         for rare in dict_rare_color:
             style.configure("Name."+ID+"."+rare+".TButton", background=dict_ID_color[ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[rare])
+            style.configure("Name."+ID+"."+rare+".TLabel", background=dict_ID_color[ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[rare])
         style.configure("Player."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkred")
         style.configure("Tactic."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkgreen")
         style.configure("Gear."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkblue")
@@ -51,6 +52,7 @@ class Player:
         self.attack = ATK
         self.defense = DEF
         self.descript = Description
+        self.init_descript = Description
         self.effect = Effect
         self.position = Position
         self.init_attack = ATK
@@ -257,14 +259,22 @@ class Player:
         inner_card.grid_columnconfigure(0, weight=5)
         inner_card.grid_columnconfigure(1, weight=1)
         inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
-        name_wdg = ttk.Button(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TButton", command=self.name_button_effect)
+        inner_card.bind("<Button-1>", lambda e: self.name_button_effect())
+        name_wdg = ttk.Label(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TLabel")
         name_wdg.grid(column=0, row=0, sticky=(W))
+        name_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         cost_wdg = ttk.Label(inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
         cost_wdg.grid(column=1, row=0, sticky=(E))
+        cost_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         type_wdg = ttk.Label(inner_card, text="Player", style="Player."+self.ID+".TLabel")
         type_wdg.grid(column=0, row=1, columnspan=2)
-        description_wdg = ttk.Label(inner_card, text=split_text_tk(self.descript), style="Descr."+self.ID+".TLabel")
+        type_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
+        description_wdg = Text(inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 10))
+        description_wdg.insert(1.0, self.descript)
+        apply_bold_to_all_words(description_wdg)
+        description_wdg['state'] = 'disabled'
         description_wdg.grid(column=0, row=2, columnspan=2)
+        description_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         play_frame = ttk.Frame(inner_card)
         play_frame.grid(column=0, row=3, columnspan=2, sticky=(N, S, E, W))
         play_frame.grid_rowconfigure(0, weight=1)
@@ -289,6 +299,13 @@ class Player:
         self.gear = gear
         self.descript += "\nGEAR: " + gear.descript
         self.give_stats(gear.attack, gear.defense)
+    
+    def remove_gear(self):
+        if not self.gear == None:
+            self.descript = self.init_descript
+            self.give_stats(-self.gear.attack, -self.gear.defense)
+            self.gear.number = -999
+            self.gear = None
             
 class Tactic:
     def __init__(self, Identity, Name, Rarity, Cost, Description, Effect, Keywords, Position=pos.none):
@@ -351,14 +368,22 @@ class Tactic:
         inner_card.grid_columnconfigure(0, weight=5)
         inner_card.grid_columnconfigure(1, weight=1)
         inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
-        name_wdg = ttk.Button(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TButton", command=self.name_button_effect)
+        inner_card.bind("<Button-1>", lambda e: self.name_button_effect())
+        name_wdg = ttk.Label(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TLabel")
         name_wdg.grid(column=0, row=0, sticky=(W))
+        name_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         cost_wdg = ttk.Label(inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
         cost_wdg.grid(column=1, row=0, sticky=(E))
+        cost_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         type_wdg = ttk.Label(inner_card, text="Tactic", style="Tactic."+self.ID+".TLabel")
         type_wdg.grid(column=0, row=1, columnspan=2)
-        description_wdg = ttk.Label(inner_card, text=split_text_tk(self.descript), style="Descr."+self.ID+".TLabel")
+        type_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
+        description_wdg = Text(inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 9))
+        description_wdg.insert(1.0, self.descript)
+        apply_bold_to_all_words(description_wdg)
+        description_wdg['state'] = 'disabled'
         description_wdg.grid(column=0, row=2, columnspan=2)
+        description_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         return self.graphic
 
     def redisplay(self):
@@ -407,14 +432,22 @@ class Gear:
         inner_card.grid_columnconfigure(0, weight=5)
         inner_card.grid_columnconfigure(1, weight=1)
         inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
-        name_wdg = ttk.Button(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TButton", command=self.name_button_effect)
+        inner_card.bind("<Button-1>", lambda e: self.name_button_effect())
+        name_wdg = ttk.Label(inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TLabel")
         name_wdg.grid(column=0, row=0, sticky=(W))
+        name_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         cost_wdg = ttk.Label(inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
         cost_wdg.grid(column=1, row=0, sticky=(E))
+        cost_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         type_wdg = ttk.Label(inner_card, text="Gear", style="Gear."+self.ID+".TLabel")
         type_wdg.grid(column=0, row=1, columnspan=2)
-        description_wdg = ttk.Label(inner_card, text=split_text_tk(self.descript), style="Descr."+self.ID+".TLabel")
+        type_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
+        description_wdg = Text(inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 9))
+        description_wdg.insert(1.0, self.descript)
+        apply_bold_to_all_words(description_wdg)
+        description_wdg['state'] = 'disabled'
         description_wdg.grid(column=0, row=2, columnspan=2)
+        description_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
         play_frame = ttk.Frame(inner_card)
         play_frame.grid(column=0, row=3, columnspan=2, sticky=(N, S, E, W))
         play_frame.grid_rowconfigure(0, weight=1)
@@ -1091,13 +1124,13 @@ class Game:
             if self.friendly_player == "P1":
                 if not self.card_last_chance_P1 == None:
                     self.card_last_chance_P1.play_effect(pos.attack)
-                    card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
+                    card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
                 self.switch_display()
                 if not self.card_last_chance_P2 == None:
                     self.card_last_chance_P2.play_effect(pos.attack)
-                    card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.card_played)
+                    card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
             else:
