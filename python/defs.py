@@ -5,7 +5,7 @@ from card_tools import *
 import random
 
 dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
-dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold"}
+dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
 dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "chocolate"}
 
 def configure_style(style):
@@ -65,6 +65,7 @@ class Player:
         self.place = None
         self.holder_number = -999
         self.keywords = Keywords
+        self.init_keywords = Keywords
         self.gear = None
         self.owner = None
 
@@ -193,9 +194,9 @@ class Player:
                 self.defense_button.state(["disabled"])
                 self.attack_button.state(["disabled"])
         if self.place == target_field:
-            self.change_position(position)
             if (key.speed in self.all_keywords()) and (not self.game.last_chance):
                 self.tired = False
+            self.change_position(position)
             if from_hand and (not self.game.last_chance):
                 self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
             self.effect(step.entrance, self, self.game)
@@ -210,7 +211,7 @@ class Player:
         opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent {}".format(self.name), for_combat=True)
         self.change_position(position_to_return)
         if not opponent == None:
-            valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
+            valid = opponent.position == pos.attack or len([card for card in self.game.opposing_field.cards if card.position == pos.attack]) == 0
             if valid or (key.flying  in self.all_keywords()):
                 self.tired = True
                 to_remove = []
@@ -1168,24 +1169,26 @@ class Game:
                 total_attack_P2 = sum([card.attack for card in self.friendly_field.cards if card.position == pos.attack])
                 total_defense_P1 = sum([card.defense for card in self.opposing_field.cards if card.position == pos.defense])
                 total_defense_P2 = sum([card.defense for card in self.friendly_field.cards if card.position == pos.defense])
-            if total_attack_P1 > total_defense_P2 and not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack):
+            P1_field = self.friendly_field if self.friendly_player == "P1" else self.opposing_field
+            P2_field = self.friendly_field if self.friendly_player == "P2" else self.opposing_field
+            P1_no_goals = (len(card for card in P2_field.cards if key.no_opposing_goals in card.all_keywords()) > 0)
+            P2_no_goals = (len(card for card in P1_field.cards if key.no_opposing_goals in card.all_keywords()) > 0)
+            if total_attack_P1 > total_defense_P2 and (not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack)) and (not P1_no_goals):
                 if not self.two_goals_P1:
                     self.info.P1_score += 1
                     self.info.P1_display_score.set(self.info.P1_score)
                 else:
                     self.info.P1_score += 2
                     self.info.P2_display_score.set(self.info.P1_score)
-                P1_field = self.friendly_field if self.friendly_player == "P1" else self.opposing_field
                 for card in P1_field.cards:
                     card.effect(step.goal_scored, card, self)
-            if total_attack_P2 > total_defense_P1  and not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack):
+            if total_attack_P2 > total_defense_P1  and (not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack)) and (not P2_no_goals):
                 if not self.two_goals_P2:
                     self.info.P2_score += 1
                     self.info.P2_display_score.set(self.info.P2_score)
                 else:
                     self.info.P2_score += 2
                     self.info.P2_display_score.set(self.info.P2_score)
-                P2_field = self.friendly_field if self.friendly_player == "P2" else self.opposing_field
                 for card in P2_field.cards:
                     card.effect(step.goal_scored, card, self)
             for card in self.opposing_field.cards:
@@ -1195,12 +1198,14 @@ class Game:
             self.only_highest_attack = False
             self.two_goals_P1 = False
             self.two_goals_P2 = False
-            for n in range(5 - self.opposing_field.size):
-                if self.opposing_bench.size > 0:
-                    self.opposing_bench.cards[0].move_to(self.opposing_field)
-            for n in range(5 - self.friendly_field.size):
-                if self.friendly_bench.size > 0:
-                    self.friendly_bench.cards[0].move_to(self.friendly_field)
+            no_leaving_bench = (len([card for card in self.opposing_field.cards if key.no_leaving_bench in card.all_keywords()]) > 0) & (len([card for card in self.friendly_field.cards if key.no_leaving_bench in card.all_keywords()]) > 0)
+            if not no_leaving_bench:
+                for n in range(5 - self.opposing_field.size):
+                    if self.opposing_bench.size > 0:
+                        self.opposing_bench.cards[0].move_to(self.opposing_field)
+                for n in range(5 - self.friendly_field.size):
+                    if self.friendly_bench.size > 0:
+                        self.friendly_bench.cards[0].move_to(self.friendly_field)
             self.friendly_deck.draw()
             for card in self.friendly_field.cards:
                 if card.position == pos.attack:

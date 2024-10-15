@@ -10,9 +10,8 @@ import random
 # PLAYERS ##################################################################################
 
 def effect_cool_ant(step_given, itself, game):
-    player = game.friendly_player if friendly(game, itself) else game.opposing_player
     if step_given == step.entrance:
-        summon(game, player, Ant(), position=pos.attack)
+        summon(game, itself.owner, Ant(), position=pos.attack)
     check_keywords(step_given, itself, game)
 def Cool_Ant():
     return Player(ID.wildlife, "Cool Ant", rare.substitute, 1, 1, 0, "Entrance: Summon a 1;0 Ant (ATK)", effect_cool_ant, [])
@@ -548,6 +547,11 @@ def effect_solitary_hero(step_given, itself, game):
 def Solitary_Hero():
     return Player(ID.fantasy, "Solitary Hero", rare.substitute, 1, 0, 1, "Gains +1;+1 if it is the only player on the field", effect_solitary_hero, [])
 
+def effect_goblin(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Goblin():
+    return Player(ID.fantasy, "Goblin", rare.substitute, 2, 1, 2, "", effect_goblin, [])
+
 # TACTICS #################################################################################
 
 def effect_magic_brew(step_given, itself, game):
@@ -621,6 +625,13 @@ def effect_aura_of_light(step_given, itself, game):
 def Aura_of_Light():
     return Tactic(ID.fantasy, "Aura of Light", rare.starter, 5, "Give +2;+5 to a friendly player, then attack all opposing players (with position stat)", effect_aura_of_light, [])
 
+def effect_goblin_swarm(step_given, itself, game):
+    target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    for card in target_field.cards:
+        card.keywords.append(key.summon_goblin)
+def Goblin_Swarm():
+    return Tactic(ID.fantasy, "Goblin Swarm", rare.substitute, 3, "Give your player: Injury: summon a 1;2 Goblin (DEF)", effect_goblin_swarm, [])
+
 # GEARS ###################################################################################
 
 def Shining_Armor():
@@ -662,6 +673,95 @@ def effect_acid_blob(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Acid_Blob():
     return Player(ID.futuristic, "Acid Blob", rare.substitute, 3, 1, 2, "Injury: Injure a random opposing player", effect_acid_blob, [])
+
+def effect_friendly_robot(step_given, itself, game):
+    if step_given == step.entrance:
+        summon(game, itself.owner, Robot(), position=pos.defense)
+        summon(game, itself.owner, Robot(), position=pos.defense)        
+    check_keywords(step_given, itself, game)
+def Friendly_Robot():
+    return Player(ID.futuristic, "Friendly Robot", rare.substitute, 2, 0, 1, "Entrance: Summon two 0;1 Robot (DEF)", effect_friendly_robot, [])
+
+def effect_robot(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Robot():
+    return Player(ID.futuristic, "Robot", rare.substitute, 1, 0, 1, "", effect_robot, [])
+
+def effect_giant_metal_robot(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Giant_Metal_Robot():
+    return Player(ID.futuristic, "Giant Metal Robot", rare.star, 7, 8, 4, "The opposing team cannot score goals", effect_giant_metal_robot, [key.no_opposing_goals])
+
+def effect_sentient_barrier(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Sentient_Barrier():
+    return Player(ID.futuristic, "Sentient Barrier", rare.starter, 5, 2, 5, "Players can't leave the bench", effect_sentient_barrier, [key.no_leaving_bench])
+
+def effect_king_blobst_III(step_given, itself, game):
+    if step_given == step.injury:
+        summon(game, itself.owner, Acid_Blob(), position=pos.defense)
+        summon(game, itself.owner, Acid_Blob(), position=pos.defense)
+        summon(game, itself.owner, Acid_Blob(), position=pos.defense)
+    check_keywords(step_given, itself, game)
+def King_Blobst_III():
+    return Player(ID.futuristic, "King Blobst III", rare.star, 6, 3, 3, "Injury: Summon three Acid Blobs (DEF)", effect_king_blobst_III, [])        
+
+def effect_napping_martian(step_given, itself, game):
+    if step_given == step.entrance:
+        target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+        target_hand = game.opposing_hand if friendly(game, itself) else game.friendly_hand
+        target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        game.no_cancel = cancel_status
+        if not target == None:
+            if target.cost <=2:
+                target.attack = target.init_attack
+                target.defense = target.init_defense
+                target.change_position(pos.none)
+                target.remove_gear()
+                if target_hand.size < 7:
+                    target.move_to(target_hand)
+                else:
+                    target.move_to(target_exiled)
+    check_keywords(step_given, itself, game)
+def Napping_Martian():
+    return Player(ID.futuristic, "Napping Martian", rare.substitute, 2, 1, 1, "Entrance: Send an opposing playercosting 2 or less to its hand", effect_napping_martian, [])
+
+def effect_rolling_ball(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Rolling_Ball():
+    return Player(ID.futuristic, "Rolling Ball", rare.substitute, 4, 4, 4, "Speed", effect_rolling_ball, [key.speed])
+
+def effect_alien(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Alien():
+    return Player(ID.futuristic, "Alien", rare.substitute, 1, 1, 1, "", effect_alien, [])
+
+def effect_supercomputer(step_given, itself, game):
+    if step_given == step.entrance:
+        target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
+        n_tactics = len([card for card in target_deck.cards if (card.__class__.__name__ == "Tactic")])
+        n_card_drawn = 0
+        while n_card_drawn < min(n_tactics, 2):
+            card = target_deck.cards[0]
+            if (card.__class__.__name__ == "Tactic"):
+                n_card_drawn += 1
+                target_deck.draw()
+            target_deck.shuffle()
+    check_keywords(step_given, itself, game)
+def Supercomputer():
+    return Player(ID.futuristic, "Supercomputer", rare.substitute, 4, 0, 3, "Entrance: Draw 2 tactics", effect_supercomputer, [])
+
+def effect_general_bzorg(step_given, itself, game):
+    if step_given == step.injury:
+        target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+        for card in target_field.cards:
+            card.effect(step.entrance, card, game)
+    check_keywords(step_given, itself, game)
+def General_Bzorg():
+    return Player(ID.futuristic, "General Bzorg", rare.star, 5, 4, 4, "Injury: Activate the Entrance effect of all friendly players", effect_general_bzorg, [])
 
 # TACTICS #################################################################################
 
@@ -723,7 +823,92 @@ def effect_mini_desintegration(step_given, itself, game):
 def Mini_Desintegration():
     return Tactic(ID.futuristic, "Mini Desintegration", rare.starter, 2, "Exile an opposing player's gear", effect_mini_desintegration, [])
 
+def effect_electrotrap(step_given, itself, game):
+    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    if len([card for card in target_field.cards if card.position == pos.attack]) > 0:
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        game.no_cancel = cancel_status
+        if not target == None:
+            if target.position == pos.attack:
+                injure_step(game, [target])
+def Electrotrap():
+    return Tactic(ID.futuristic, "Electrotrap", rare.substitute, 4, "Injure an opposing player in attack position", effect_electrotrap, [])
+
+def effect_laser_beam(step_given, itself, game):
+    self_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    if (self_field.size + other_field.size) > 0:
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = until_target_in(game, [self_field, other_field], itself.owner, "Choose target {}".format(itself.name))
+        game.no_cancel = cancel_status
+        if not target == None:
+            target.give_stats(-3, -3)
+            if target.should_die():
+                injure_step(game, [target])
+def Laser_Beam():
+    return Tactic(ID.futuristic, "Laser Beam", rare.substitute, 2, "Give -3;-3 to a player", effect_laser_beam, [])
+
+def effect_lightning_barrage(step_given, itself, game):
+    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    to_remove = []
+    for card in target_field.cards:
+        target_field.give_stats(-2, -1)
+        if card.should_die():
+            to_remove.append(card)
+    injure_step(game, to_remove)
+def Lightning_Barrage():
+    return Tactic(ID.futuristic, "Lightning Barrage", rare.starter, 4, "Give -2;-1 to all opposing players", effect_lightning_barrage, [])
+
+def effect_bzzzt(step_given, itself, game):
+    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    if target_field.size > 0:
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = target_field[random.randint(0, target_field.size - 1)]
+        game.no_cancel = cancel_status
+        target.give_stats(-1, -1)
+        if target.should_die():
+            injure_step(game, [target])
+def Bzzzt():
+    return Tactic(ID.futuristic, "Bzzzt", rare.substitute, 1, "Last chance, Give -1;-1 to a random opposing player", effect_bzzzt, [key.last_chance])
+
+def effect_alien_abduction(step_given, itself, game):
+    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    target_hand = game.opposing_hand if friendly(game, itself) else game.friendly_hand
+    target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
+    cancel_status = game.no_cancel
+    game.no_cancel = True
+    target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+    game.no_cancel = cancel_status
+    if not target == None:
+        target.attack = target.init_attack
+        target.defense = target.init_defense
+        target.change_position(pos.none)
+        target.remove_gear()
+        if target_hand.size < 7:
+            target.move_to(target_hand)
+        else:
+            target.move_to(target_exiled)
+def Alien_Abduction():
+    return Tactic(ID.futuristic, "Alien Abduction", rare.starter, 3, "Last chance, Send an opposing player to its hand", effect_alien_abduction, [key.last_chance])
+
+def effect_lost_aliens(step_given, itself, game):
+    friendly_player = game.friendly_player if friendly(game, itself) else game.opposing_player
+    opposing_player = game.opposing_player if friendly(game, itself) else game.friendly_player
+    for n in range(5 - game.friendly_field.size):
+        summon(game, friendly_player, Alien(), position=pos.attack)
+    for n in range(5 - game.opposing_field.size):
+        summon(game, opposing_player, Alien(), position=pos.attack)
+def Lost_Aliens():
+    return Tactic(ID.futuristic, "Lost Aliens", rare.starter, 4, "Fill remaining spaces on both fields by summoning 1;1 Aliens (ATK)", effect_lost_aliens, [])
+
 # GEARS ###################################################################################
+
+def Pocket_Zapper():
+    return Gear(ID.futuristic, "Pocket Zapper", rare.substitute, 1, 0, 0, "Gives -1;-1 to an enemy player at the end of your turn", [key.give_m1_m1])
 
 ############################################################################################
 # MONSTRUOUS
@@ -743,6 +928,18 @@ def effect_other_side(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Other_Side():
     return Player(ID.monstruous, "Other Side", rare.substitute, 2, 0, 2, "", effect_other_side, [])
+
+def effect_tenacious_zombie(step_given, itself, game):
+    target_hand = game.friendly_hand if friendly(game, itself) else game.opposing_hand
+    target_exiled = game.friendly_exiled if friendly(game, itself) else game.opposing_exiled
+    if step_given == step.injury:
+        if target_hand.size < 7:
+            itself.move_to(target_hand)
+        else:
+            itself.move_to(target_exiled)
+    check_keywords(step_given, itself, game)
+def Tenacious_Zombie():
+    return Player(ID.monstruous, "Tenacious Zombie", rare.substitute, 1, 1, 0, "Injury: Return it to your hand", effect_tenacious_zombie, [])
 
 # TACTICS #################################################################################
 
@@ -769,7 +966,7 @@ def check_keywords(step_given, card, game):
     if key.summon_snake in card.all_keywords() and step_given == step.end_turn:
         summon(game, card.owner, Snake())
     if key.give_m1_m1 in card.all_keywords() and step_given == step.end_turn:
-        if field_side_card.size > 0:
+        if field_against_card.size > 0:
             target = field_against_card[random.randint(0, field_against_card.size - 1)]
             target.give_stats(-1, -1)
             if target.should_die():
@@ -780,3 +977,5 @@ def check_keywords(step_given, card, game):
             target.give_stats(1, 1)
     if key.gain_0_p1_when_defends in card.all_keywords() and step_given == step.defended:
         card.give_stats(0, 1)
+    if key.summon_goblin in card.all_keywords() and step_given == step.injury:
+        summon(game, card.owner, Goblin(), position=pos.defense)

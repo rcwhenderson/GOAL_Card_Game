@@ -45,6 +45,9 @@ class Keyword:
         self.untargetable_combat = "UNTARGETABLE COMBAT"
         self.gain_0_p1_when_defends = "GAIN 0 P1 WHEN DEFENDS"
         self.change_pos_if_injured = "CHANGE POS IF INJURED"
+        self.no_opposing_goals = "NO OPPOSING GOALS"
+        self.no_leaving_bench = "NO LEAVING BENCH"
+        self.summon_goblin = "SUMMON GOBLIN"
 
 key = Keyword()
 
@@ -108,7 +111,7 @@ def apply_bold_to_word(word, text_widget):
         start = end
 
 def apply_bold_to_all_words(text_widget):
-    list_words = ["Entrance:", "Injury:", "Last chance", "Distance", "Speed", "Flying", "GEAR:"]
+    list_words = ["Entrance:", "Injury:", "Last chance", "Distance", "Speed", "Flying", "GEAR:", "Entrance", "Injury"]
     for word in list_words:
         apply_bold_to_word(word, text_widget)
 
@@ -176,12 +179,10 @@ def summon(game, player, card, position = pos.none):
     return card
 
 def injure(game, card):
-    if card.place == game.friendly_field:
-        game.friendly_field.remove_card(card.number)
-        game.friendly_hospital.add_card(card)
-    else:
-        game.opposing_field.remove_card(card.number)
-        game.opposing_hospital.add_card(card)
+    card.attack = card.init_attack
+    card.defense = card.init_defense
+    target_hospital = game.friendly_hospital if friendly(game, card) else game.opposing_hospital
+    card.move_to(target_hospital)
 
 def injure_all(game, array_cards):
     for card in array_cards:
@@ -191,11 +192,11 @@ def injure_step(game, array_cards):
     injure_all(game, array_cards)
     for card in array_cards:
         card.effect(step.injury, card, game)
-        card.gear = None
+        card.remove_gear()
+        card.keywords = card.init_keywords
     for card in game.opposing_field.cards:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
             card.effect(step.injured_friend, card, game)
-        card.remove_gear()
     for card in game.friendly_field.cards:
         for n in range(len([card for card in array_cards if friendly(game, card)])):
             card.effect(step.injured_friend, card, game)
