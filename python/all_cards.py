@@ -941,6 +941,24 @@ def effect_tenacious_zombie(step_given, itself, game):
 def Tenacious_Zombie():
     return Player(ID.monstruous, "Tenacious Zombie", rare.substitute, 1, 1, 0, "Injury: Return it to your hand", effect_tenacious_zombie, [])
 
+def effect_lord_demonos(step_given, itself, game):
+    if step_given == step.entrance:
+        target_exiled = game.friendly_exiled if friendly(game, itself) else game.opposing_exiled
+        target_hand = game.friendly_hand if friendly(game, itself) else game.opposing_hand
+        for card in target_exiled.cards:
+            if card.__class__.__name__ == "Player":
+                if card.attack > 0:
+                    card.play_effect(pos.attack)
+                else:
+                    card.play_effect(pos.defense)
+            else:
+                card.play_effect()
+        for card in target_hand.cards:
+            card.move_to(target_exiled)
+    check_keywords(step_given, itself, game)
+def Lord_Demonos():
+    return Player(ID.monstruous, "Lord Demonos", rare.star, 6, 3, 3, "Entrance: Play all cards you exiled this game (ATK), then exile your hand", effect_lord_demonos, [])
+
 # TACTICS #################################################################################
 
 # GEARS ###################################################################################
