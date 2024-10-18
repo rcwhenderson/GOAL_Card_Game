@@ -24,8 +24,6 @@ class Keyword:
         self.distance = "DISTANCE"
         self.speed = "SPEED"
         self.flying = "FLYING"
-        self.no_injury_battle = "NO INJURY BATTLE"
-        self.no_injury_out_battle = "NO INJURY OUT BATTLE"
         self.draw_end_turn = "DRAW END TURN"
         self.draw_stat_reduced = "DRAW STAT REDUCED"
         self.draw_stat_increased = "DRAW STAT INCREASED"
@@ -35,7 +33,7 @@ class Keyword:
         self.give_p1_p1 = "GIVE P1 P1"
         self.other_stat_reduced = "OTHER STAT REDUCED"
         self.resurect = "RESURECT"
-        self.gain_pX_pX_exiled = "GAIN PX PX EXILED"
+        self.gain_p1_p1_exiled = "GAIN P1 P1 EXILED"
         self.defender_attack = "DEFENDER ATTACK"
         self.reduce_gear_cost = "REDUCE GEAR COST"
         self.back_to_bench = "BACK TO BENCH"
@@ -78,10 +76,12 @@ class Step:
         self.defense = "DEFENSE"
         self.injury = "INJURY"
         self.injured_friend = "INJURED FRIEND"
+        self.injured_opponent = "INJURED OPPONENT"
         self.end_round = "END ROUND"
         self.end_turn = "END TURN"
         self.start_turn = "START TURN"
         self.draw = "DRAW"
+        self.exile = "EXILE"
         self.goal_scored = "GOAL SCORED"
         self.tactic_played = "TACTIC PLAYED"
         self.gear_played = "GEAR PLAYED"
@@ -196,6 +196,7 @@ def summon(game, player, card, position = pos.none):
     return card
 
 def injure(game, card):
+    card.position = pos.none
     card.attack = card.init_attack
     card.defense = card.init_defense
     target_hospital = game.friendly_hospital if friendly(game, card) else game.opposing_hospital
@@ -211,9 +212,13 @@ def injure_step(game, array_cards):
         card.effect(step.injury, card, game)
         card.remove_gear()
         card.keywords = card.init_keywords
-    for card in game.opposing_field.cards:
+    for card_opp in game.opposing_field.cards:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
-            card.effect(step.injured_friend, card, game)
-    for card in game.friendly_field.cards:
+            card_opp.effect(step.injured_friend, card, game)
         for n in range(len([card for card in array_cards if friendly(game, card)])):
-            card.effect(step.injured_friend, card, game)
+            card_opp.effect(step.injured_opponent, card, game)
+    for card_friend in game.friendly_field.cards:
+        for n in range(len([card for card in array_cards if friendly(game, card)])):
+            card_friend.effect(step.injured_friend, card, game)
+        for n in range(len([card for card in array_cards if not friendly(game, card)])):
+            card_friend.effect(step.injured_opponent, card, game)

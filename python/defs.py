@@ -140,14 +140,12 @@ class Player:
         cancel_button.grid(row=0, column=1, padx=5, pady=5, sticky=(N, S, E, W))        
 
     def change_button_effect(self):
+            self.tired = True
+            self.game.changed_pos_free = True
             if (self.position == pos.attack) and not (key.stuck_attack in self.all_keywords()):
                 self.change_position(pos.defense)
-                self.tired = True
-                self.game.changed_pos_free = True
             elif (self.position == pos.defense) and not (key.stuck_defense in self.all_keywords()):
                 self.change_position(pos.attack)
-                self.tired = True
-                self.game.changed_pos_free = True
             self.game.info.popup.destroy()
 
     def name_button_effect(self):
@@ -544,9 +542,13 @@ class Deck:
                     card_field.effect(step.draw, card_field, self.game)
             else:
                 card.move_to(target_exiled)
+                for card_field in target_field.cards:
+                    card_field.effect(step.exile, card_field, self.game)
 
     def shuffle(self):
         np.random.shuffle(self.cards)
+        for i, card in enumerate(self.cards):
+            card.number = i
 
     def add_card(self, card):
         self.cards = np.append(self.cards, card)
@@ -585,9 +587,9 @@ class Deck:
         text_deck.grid(column=0, row=0)
         ncards = ttk.Label(self.graphic, textvariable=self.display_size, style=text_style)
         ncards.grid(column=0, row=1)
-        draw_button = ttk.Button(self.graphic, text="Draw", style=button_style, command=self.draw)
-        if self.owner == self.game.friendly_player:
-            draw_button.grid(column=0, row=2, padx=5, pady=5)
+        # draw_button = ttk.Button(self.graphic, text="Draw", style=button_style, command=self.draw)
+        # if self.owner == self.game.friendly_player:
+        #     draw_button.grid(column=0, row=2, padx=5, pady=5)
         self.graphic.columnconfigure(0, weight=1)
         self.graphic.rowconfigure(0, weight=1)
         self.graphic.rowconfigure(1, weight=1)
@@ -605,8 +607,6 @@ class Hand:
         card.place = self
         self.size += 1
         card.number = self.size - 1
-        if self.size == 1:
-            self.empty_card.destroy()
         if self.owner == self.game.friendly_player:
             self.add_card_to_frame(card)
 
@@ -635,11 +635,8 @@ class Hand:
         self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="lavender", width=self.game.hand_width, height=self.game.hand_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=0, row=2, sticky=(N, S, E, W), columnspan=5, padx=5, pady=5)
-        if self.size == 0:
-            self.add_empty_card()
-        else:
-            for card in self.cards:
-                self.add_card_to_frame(card)
+        for card in self.cards:
+            self.add_card_to_frame(card)
 
     def add_card_to_frame(self, card):
         card.tkinter_display(self.graphic)
@@ -648,12 +645,15 @@ class Hand:
     def exile(self):
         if self.size > 0:
             target_exiled = self.game.friendly_exiled if self.owner == self.game.friendly_player else self.game.opposing_exiled
+            target_field = self.game.friendly_field if self.owner == self.game.friendly_player else self.game.opposing_field
             cancel_status = self.game.no_cancel
             self.game.no_cancel = True
             to_exile = until_target_in(self.game, [self], self.owner, "Choose card to exile")
             self.game.no_cancel = cancel_status
             if not to_exile == None:
                 to_exile.move_to(target_exiled)
+                for card_field in target_field.cards:
+                    card_field.effect(step.exile, card_field, self.game)
 
 class Field:
     def __init__(self, Game, Owner):
@@ -667,8 +667,6 @@ class Field:
         self.size += 1
         card.place = self
         card.number = self.size - 1
-        if self.size == 1:
-            self.empty_card.destroy()
         self.add_card_to_frame(card)
     
     def remove_card(self, cardindex):
@@ -681,8 +679,6 @@ class Field:
             for i in range(self.size):
                 self.cards[i].number = i
                 self.cards[i].redisplay()
-            if self.size == 0:
-                self.add_empty_card()
 
     def add_empty_card(self):
         color_empty_card = "honeydew" if self.owner == self.game.friendly_player else "mistyrose"
@@ -713,11 +709,8 @@ class Field:
         self.graphic.columnconfigure(3, weight=1)
         self.graphic.columnconfigure(4, weight=1)
         self.graphic.rowconfigure(0, weight=1)
-        if self.size == 0:
-            self.add_empty_card()
-        else:
-            for card in self.cards:
-                self.add_card_to_frame(card)
+        for card in self.cards:
+            self.add_card_to_frame(card)
 
     def add_card_to_frame(self, card):
         card.tkinter_display(self.graphic)
@@ -736,6 +729,8 @@ class Bench:
         self.owner = Owner
         self.cards = np.array([])
         self.size = 0
+        self.chose = IntVar()
+        self.chose.set(0)
 
     def add_card(self, card):
         self.cards = np.append(self.cards, card)
@@ -775,17 +770,26 @@ class Bench:
         self.graphic.bind('<Enter>', lambda e: friendly_bench_button.configure(text="Click to see"))
         self.graphic.bind('<Leave>', lambda e: friendly_bench_button.configure(text=button_text))
 
-    def show(self):
+    def show(self, to_choose=False):
         self.popup = Toplevel(self.game.root)
-        list_of_cards = [card.name for card in self.cards]
-        list_var = StringVar(value=list_of_cards)
-        l = Listbox(self.popup, height=10, listvariable=list_var)
-        l.grid(row=0, column=0)
-        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
-        ok_button.grid(row=1, column=0)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        list_of_cards = [f"{card.name} ({card.attack};{card.defense})" for card in self.cards]
+        self.list_var = StringVar(value=list_of_cards)
+        if list_of_cards == []:
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var)
+        else:
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)))
+        self.listbox.grid(row=0, column=0)
+        if to_choose:
+            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+            ok_button.grid(row=1, column=0)
+        else:
+            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
+            close_button.grid(row=1, column=0)
     
     def OK_button_effect(self):
-        self.popup.destroy()
+        self.chose.set(1)
+        self.chose.set(0)
 
 class Hospital:
     def __init__(self, Game, Owner):
@@ -793,6 +797,8 @@ class Hospital:
         self.owner = Owner
         self.cards = np.array([])
         self.size = 0
+        self.chose = IntVar()
+        self.chose.set(0)
 
     def add_card(self, card):
         self.cards = np.append(self.cards, card)
@@ -832,17 +838,26 @@ class Hospital:
         self.graphic.bind('<Enter>', lambda e: hospital_button.configure(text="Click to see"))
         self.graphic.bind('<Leave>', lambda e: hospital_button.configure(text=button_text))
 
-    def show(self):
+    def show(self, to_choose=False):
         self.popup = Toplevel(self.game.root)
-        list_of_cards = [card.name for card in self.cards]
-        list_var = StringVar(value=list_of_cards)
-        l = Listbox(self.popup, height=10, listvariable=list_var)
-        l.grid(row=0, column=0)
-        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
-        ok_button.grid(row=1, column=0)
-    
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        list_of_cards = [f"{card.name} ({card.attack};{card.defense})" for card in self.cards]
+        self.list_var = StringVar(value=list_of_cards)
+        if list_of_cards == []:
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var)
+        else:
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)))
+        self.listbox.grid(row=0, column=0)
+        if to_choose:
+            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+            ok_button.grid(row=1, column=0)
+        else:
+            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
+            close_button.grid(row=1, column=0)
+
     def OK_button_effect(self):
-        self.popup.destroy()
+        self.chose.set(1)
+        self.chose.set(0)
 
 class Exiled:
     def __init__(self, Game, Owner):
@@ -850,6 +865,8 @@ class Exiled:
         self.owner = Owner
         self.cards = np.array([])
         self.size = 0
+        self.chose = IntVar()
+        self.chose.set(0)
     
     def add_card(self, card):
         self.cards = np.append(self.cards, card)
@@ -887,17 +904,26 @@ class Exiled:
         self.graphic.bind('<Enter>', lambda e: exiled_button.configure(text="Click to see"))
         self.graphic.bind('<Leave>', lambda e: exiled_button.configure(text=button_text))
 
-    def show(self):
+    def show(self, to_choose=False):
         self.popup = Toplevel(self.game.root)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         list_of_cards = [card.name for card in self.cards]
-        list_var = StringVar(value=list_of_cards)
-        l = Listbox(self.popup, height=10, listvariable=list_var)
-        l.grid(row=0, column=0)
-        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
-        ok_button.grid(row=1, column=0)
+        self.list_var = StringVar(value=list_of_cards)
+        if list_of_cards == []:
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var)
+        else:
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)))
+        self.listbox.grid(row=0, column=0)
+        if to_choose:
+            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+            ok_button.grid(row=1, column=0)
+        else:
+            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
+            close_button.grid(row=1, column=0)
     
     def OK_button_effect(self):
-        self.popup.destroy()
+        self.chose.set(1)
+        self.chose.set(0)
 
 class Info:
     def __init__(self, Game):
@@ -908,7 +934,7 @@ class Info:
         self.P2_score = 0
         self.P2_display_score = IntVar()
         self.P2_display_score.set(0)
-        self.P1_thinking = [10, 10]
+        self.P1_thinking = [1, 1]
         self.P1_display_thinking = StringVar()
         self.P1_display_thinking.set("{}/{}".format(self.P1_thinking[0], self.P1_thinking[1]))
         self.P2_thinking = [1, 1]
@@ -974,8 +1000,9 @@ class Info:
             self.confirm_end_turn()
         elif (self.game.state == state.playing) and (self.game.no_cancel == False):
             for card in self.game.friendly_hand.cards:
-                card.attack_button.state(["disabled"])
-                card.defense_button.state(["disabled"])
+                if not __class__.__name__ == "Tactic":
+                    card.attack_button.state(["disabled"])
+                    card.defense_button.state(["disabled"])
             self.game.state = state.base
             self.game.info.instructions.set("Try to play a card")
         elif (self.game.state == state.targeting) and (self.game.no_cancel == False):
@@ -1010,7 +1037,7 @@ class Opposing_box:
         self.popup.destroy()
 
 class Game:
-    def __init__(self, root, frame):
+    def __init__(self, root, frame, deck_P1, deck_P2):
         self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
         self.card_width = 150/1536*self.screen_width
         self.card_height = 220/864*self.screen_height
@@ -1045,9 +1072,6 @@ class Game:
         self.info.display()
         self.opposing_box = Opposing_box(self)
         self.opposing_box.display()
-        for i in range(3):
-            self.friendly_deck.draw()
-            self.opposing_deck.draw()
         self.state = state.base
         self.bin = ttk.Frame(self.frame)
         self.n_cards_played_this_turn = 0
@@ -1067,6 +1091,44 @@ class Game:
         self.target = None
         self.indicator_target = IntVar()
         self.indicator_target.set(0)
+        for card in deck_P1:
+            self.add_card_in_holder(card, self.friendly_player)
+            self.friendly_deck.add_card(card)
+        for card in deck_P2:
+            self.add_card_in_holder(card, self.opposing_player)
+            self.opposing_deck.add_card(card)
+        self.friendly_deck.shuffle()
+        self.opposing_deck.shuffle()
+        for n in range(3):
+            self.friendly_deck.draw()
+            self.opposing_deck.draw()
+        self.mulligan()
+        self.switch_display()
+        self.mulligan()
+        self.switch_display()
+        self.friendly_deck.draw()
+
+    def mulligan(self):
+        done = False
+        to_mulligan = []
+        while not done:
+            target_card = until_target_in(self, [self.friendly_hand], self.friendly_player, "Mulligan")
+            if target_card != None:
+                if not target_card in to_mulligan:
+                    target_card.change_position(pos.highlighted)
+                    to_mulligan.append(target_card)
+                else:
+                    target_card.change_position(pos.none)
+                    to_mulligan.remove(target_card)
+            else:
+                done = True
+        n_mulligan = len(to_mulligan)
+        for card in to_mulligan:
+            card.change_position(pos.none)
+            card.move_to(self.friendly_deck)
+        self.friendly_deck.shuffle()
+        for n in range(n_mulligan):
+            self.friendly_deck.draw()
 
     def add_card_in_holder(self, card, owner):
         card.owner = owner
@@ -1106,6 +1168,7 @@ class Game:
                 card.defense_button.state(["disabled"])
         self.switch_display()
         self.n_cards_played_this_turn = 0
+        self.changed_pos_free = False
         if (self.first_playing) & (not self.last_chance):
             self.first_playing = False
             self.friendly_deck.draw()
@@ -1129,25 +1192,53 @@ class Game:
             self.no_cancel = True
             if self.friendly_player == "P1":
                 if not self.card_last_chance_P1 == None:
-                    self.card_last_chance_P1.play_effect(pos.attack)
+                    if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
+                        position_to_play = pos.none
+                    else:
+                        if self.card_last_chance_P1.attack > self.card_last_chance_P1.defense:
+                            position_to_play = pos.attack
+                        else:
+                            position_to_play = pos.defense
+                    self.card_last_chance_P1.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
                 self.switch_display()
                 if not self.card_last_chance_P2 == None:
-                    self.card_last_chance_P2.play_effect(pos.attack)
+                    if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
+                        position_to_play = pos.none
+                    else:
+                        if self.card_last_chance_P2.attack > self.card_last_chance_P2.defense:
+                            position_to_play = pos.attack
+                        else:
+                            position_to_play = pos.defense
+                    self.card_last_chance_P2.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
             else:
                 if not self.card_last_chance_P2 == None:
-                    self.card_last_chance_P2.play_effect(pos.attack)
+                    if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
+                        position_to_play = pos.none
+                    else:
+                        if self.card_last_chance_P2.attack > self.card_last_chance_P2.defense:
+                            position_to_play = pos.attack
+                        else:
+                            position_to_play = pos.defense
+                    self.card_last_chance_P2.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.card_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
                 self.switch_display()
                 if not self.card_last_chance_P1 == None:
-                    self.card_last_chance_P1.play_effect(pos.attack)
+                    if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
+                        position_to_play = pos.none
+                    else:
+                        if self.card_last_chance_P1.attack > self.card_last_chance_P1.defense:
+                            position_to_play = pos.attack
+                        else:
+                            position_to_play = pos.defense
+                    self.card_last_chance_P1.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
@@ -1176,8 +1267,8 @@ class Game:
                 total_defense_P2 = sum([card.defense for card in self.friendly_field.cards if card.position == pos.defense])
             P1_field = self.friendly_field if self.friendly_player == "P1" else self.opposing_field
             P2_field = self.friendly_field if self.friendly_player == "P2" else self.opposing_field
-            P1_no_goals = (len(card for card in P2_field.cards if key.no_opposing_goals in card.all_keywords()) > 0)
-            P2_no_goals = (len(card for card in P1_field.cards if key.no_opposing_goals in card.all_keywords()) > 0)
+            P1_no_goals = (len([card for card in P2_field.cards if key.no_opposing_goals in card.all_keywords()]) > 0)
+            P2_no_goals = (len([card for card in P1_field.cards if key.no_opposing_goals in card.all_keywords()]) > 0)
             if total_attack_P1 > total_defense_P2 and (not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack)) and (not P1_no_goals):
                 if not self.two_goals_P1:
                     self.info.P1_score += 1
@@ -1207,10 +1298,20 @@ class Game:
             if not no_leaving_bench:
                 for n in range(5 - self.opposing_field.size):
                     if self.opposing_bench.size > 0:
-                        self.opposing_bench.cards[0].move_to(self.opposing_field)
+                        card = self.opposing_bench.cards[0]
+                        if card.attack > card.defense:
+                            card.position = pos.attack
+                        else:
+                            card.position = pos.defense
+                        card.move_to(self.opposing_field)
                 for n in range(5 - self.friendly_field.size):
                     if self.friendly_bench.size > 0:
-                        self.friendly_bench.cards[0].move_to(self.friendly_field)
+                        card = self.friendly_bench.cards[0]
+                        if card.attack > card.defense:
+                            card.position = pos.attack
+                        else:
+                            card.position = pos.defense
+                        card.move_to(self.friendly_field)
             self.friendly_deck.draw()
             for card in self.friendly_field.cards:
                 if card.position == pos.attack:
