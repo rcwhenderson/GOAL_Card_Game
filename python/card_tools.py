@@ -92,6 +92,23 @@ class Step:
 
 step = Step()
 
+def get_curr_screen_geometry():
+    """
+    Workaround to get the size of the current screen in a multi-screen setup.
+
+    Returns:
+        geometry (str): The standard Tk geometry string.
+            [width]x[height]+[left]+[top]
+    """
+    rootgeo = Tk()
+    rootgeo.update_idletasks()
+    rootgeo.attributes('-fullscreen', True)
+    rootgeo.state('iconic')
+    geometry = rootgeo.winfo_geometry()
+    rootgeo.destroy()
+    width, height, x_offset, y_offset = map(int, geometry.replace('x', '+').split('+'))
+    return width, height, x_offset, y_offset
+
 def apply_bold_to_word(word, text_widget):
     # Define a tag for bold text
     text_widget.tag_configure("bold", font=("Helvetica", 10, "bold"))

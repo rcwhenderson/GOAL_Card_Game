@@ -251,7 +251,7 @@ class Player:
         self.place = new_place
 
     def tkinter_display(self, frame):
-        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=150, height=220)
+        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -360,7 +360,7 @@ class Tactic:
                 self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
 
     def tkinter_display(self, frame):
-        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=150, height=220)
+        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -424,7 +424,7 @@ class Gear:
         self.game = game
 
     def tkinter_display(self, frame):
-        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=150, height=220)
+        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -575,7 +575,7 @@ class Deck:
             place_column = 3
             place_row = 0
         deck_background = "darkslateblue" if self.owner == self.game.friendly_player else "mistyrose"
-        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=deck_background, width=150, height=220)
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=deck_background, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
         text_content = "Deck" if self.owner == self.game.friendly_player else "Opposing deck"
@@ -623,7 +623,7 @@ class Hand:
                 self.cards[i].redisplay()
 
     def add_empty_card(self):
-        self.empty_card = Frame(self.graphic, bg="lavender", width=150, height=220)
+        self.empty_card = Frame(self.graphic, bg="lavender", width=self.game.card_width, height=self.game.card_height)
         self.empty_card.grid_propagate(False)
         self.empty_card.grid_rowconfigure(0, weight=1)
         self.empty_card.grid_columnconfigure(0, weight=1)
@@ -632,7 +632,7 @@ class Hand:
         text_friendly_empty_card.grid(column=0, row=0)
 
     def display(self):
-        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="lavender", width=1150, height=240)
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="lavender", width=self.game.hand_width, height=self.game.hand_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=0, row=2, sticky=(N, S, E, W), columnspan=5, padx=5, pady=5)
         if self.size == 0:
@@ -686,7 +686,7 @@ class Field:
 
     def add_empty_card(self):
         color_empty_card = "honeydew" if self.owner == self.game.friendly_player else "mistyrose"
-        self.empty_card = Frame(self.graphic, bg=color_empty_card, width=150, height=220)
+        self.empty_card = Frame(self.graphic, bg=color_empty_card, width=self.game.card_width, height=self.game.card_height)
         self.empty_card.grid_propagate(False)
         self.empty_card.grid_rowconfigure(0, weight=1)
         self.empty_card.grid_columnconfigure(0, weight=1)
@@ -763,7 +763,7 @@ class Bench:
             place_column = 0
             place_row = 0
             background_bench = "mistyrose"
-        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_bench, width=150, height=220)
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_bench, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -820,7 +820,7 @@ class Hospital:
             place_column = 1
             place_row = 0
             background_hospital = "mistyrose"
-        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_hospital, width=150, height=220)
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_hospital, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -875,7 +875,7 @@ class Exiled:
             parent_frame = self.game.opposing_box.popup
             place_column = 2
             place_row = 0
-        self.graphic = ttk.Frame(parent_frame, borderwidth=5, relief="ridge", style="Exiled.TFrame", width=150, height=220)
+        self.graphic = ttk.Frame(parent_frame, borderwidth=5, relief="ridge", style="Exiled.TFrame", width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -935,7 +935,7 @@ class Info:
             self.P2_display_thinking.set("{}/{}".format(self.P2_thinking[0], self.P2_thinking[1]))
 
     def display(self):
-        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="khaki", width=150, height=220)
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="khaki", width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_rowconfigure(1, weight=1)
@@ -958,7 +958,7 @@ class Info:
         turn_number.grid(column=1, row=3)
 
     def confirm_end_turn(self):
-        self.popup = Toplevel(self.game.root, width=1500, height=1000)
+        self.popup = Toplevel(self.game.root, width=self.game.screen_width, height=self.game.screen_height)
         self.popup.grid_propagate(False)
         end_button = ttk.Button(self.popup, text="End turn", command=self.end_button_effect)
         end_button.grid(row=0, column=0, padx=5, pady=5, sticky=(N, S, E, W))
@@ -987,7 +987,7 @@ class Opposing_box:
         self.game = Game
     
     def display(self):
-        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="mistyrose", width=150, height=220)
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="mistyrose", width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -1011,6 +1011,11 @@ class Opposing_box:
 
 class Game:
     def __init__(self, root, frame):
+        self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
+        self.card_width = 150/1536*self.screen_width
+        self.card_height = 220/864*self.screen_height
+        self.hand_width = 1150/1536*self.screen_width
+        self.hand_height = 240/864*self.screen_height
         self.root = root
         self.frame = frame
         self.card_holder = []
