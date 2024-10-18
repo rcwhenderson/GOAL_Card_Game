@@ -199,6 +199,8 @@ def injure(game, card):
     card.position = pos.none
     card.attack = card.init_attack
     card.defense = card.init_defense
+    card.attack_button.state(["disabled"])
+    card.defense_button.state(["disabled"])
     target_hospital = game.friendly_hospital if friendly(game, card) else game.opposing_hospital
     card.move_to(target_hospital)
 

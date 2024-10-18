@@ -535,6 +535,7 @@ class Deck:
         target_exiled = self.game.friendly_exiled if self.owner == self.game.friendly_player else self.game.opposing_exiled
         target_field = self.game.friendly_field if self.owner == self.game.friendly_player else self.game.opposing_field
         if self.size > 0:
+            print("Player {} draws {}".format(self.owner, self.cards[0].name))
             card = self.cards[0]
             if target_hand.size < 7:
                 card.move_to(target_hand)
@@ -1000,7 +1001,7 @@ class Info:
             self.confirm_end_turn()
         elif (self.game.state == state.playing) and (self.game.no_cancel == False):
             for card in self.game.friendly_hand.cards:
-                if not __class__.__name__ == "Tactic":
+                if not card.__class__.__name__ == "Tactic":
                     card.attack_button.state(["disabled"])
                     card.defense_button.state(["disabled"])
             self.game.state = state.base
@@ -1166,10 +1167,10 @@ class Game:
                 card.effect(step.end_turn, card, self)
                 card.attack_button.state(["disabled"])
                 card.defense_button.state(["disabled"])
-        self.switch_display()
         self.n_cards_played_this_turn = 0
         self.changed_pos_free = False
         if (self.first_playing) & (not self.last_chance):
+            self.switch_display()
             self.first_playing = False
             self.friendly_deck.draw()
             for card in self.friendly_field.cards:
@@ -1182,13 +1183,24 @@ class Game:
                 card.effect(step.start_turn, card, self)
             self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
         elif (self.first_playing) & (self.last_chance):
+            opponent_has_LC = len([card for card in self.opposing_hand.cards if key.last_chance in card.keywords]) > 0
             self.first_playing = False
             self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+            if opponent_has_LC:
+                self.switch_display()
+            else:
+                self.end_turn()
         elif (not self.first_playing) and (not self.last_chance):
+            opponent_has_LC = len([card for card in self.opposing_hand.cards if key.last_chance in card.keywords]) > 0
             self.last_chance = True
             self.first_playing = True
             self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+            if opponent_has_LC:
+                self.switch_display()
+            else:
+                self.end_turn()
         elif (not self.first_playing) and (self.last_chance):
+            self.switch_display()
             self.no_cancel = True
             if self.friendly_player == "P1":
                 if not self.card_last_chance_P1 == None:

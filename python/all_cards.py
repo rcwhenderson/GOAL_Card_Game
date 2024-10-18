@@ -172,9 +172,13 @@ def Maternal_Scream():
 
 def effect_ambush(step_given, itself, game):
     target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    to_remove = []
     for card in target_field.cards:
         if (card.position == pos.attack) and not (key.stuck_attack in card.all_keywords()):
             card.change_position(pos.defense)
+            if card.should_die():
+                to_remove.append(card)
+    injure_step(game, to_remove)
 def Ambush():
     return Tactic(ID.wildlife, "Ambush", rare.starter, 3, "Change all opposing players to defending position", effect_ambush, [key.last_chance])
 
@@ -223,6 +227,8 @@ def effect_yoga_ninja(step_given, itself, game):
                     target.change_position(pos.defense)
                 elif target.position == pos.defense:
                     target.change_position(pos.attack)
+                if target.should_die():
+                    injure_step(game, [target])
     check_keywords(step_given, itself, game)
 def Yoga_Ninja():
     return Player(ID.historical, "Yoga Ninja", rare.substitute, 2, 2, 2, "Entrance: Change target player's position", effect_yoga_ninja, [])
@@ -233,6 +239,8 @@ def effect_undecided_caveman(step_given, itself, game):
             itself.change_position(pos.defense)
         elif itself.position == pos.defense:
             itself.change_position(pos.attack)
+        if itself.should_die():
+            injure_step(game, [itself])
     check_keywords(step_given, itself, game)
 def Undecided_Caveman():
     return Player(ID.historical, "Undecided Caveman", rare.substitute, 3, 3, 3, "Changes position at the end of each turn, cannot change position otherwise", effect_undecided_caveman, [key.stuck_attack, key.stuck_defense])
@@ -339,16 +347,22 @@ def Boarding_Corsair():
 # TACTICS #################################################################################
 
 def effect_bad_reveal(step_given, itself, game):
+    to_remove = []
     for card in game.opposing_field.cards:
         if ((card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())) and card.attack > card.defense):
             card.change_position(pos.defense)
         if ((card.position == pos.defense) and (not (key.stuck_defense in card.all_keywords())) and card.defense > card.attack):
             card.change_position(pos.attack)
+        if card.should_die():
+            to_remove.append(card)
     for card in game.friendly_field.cards:
         if ((card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())) and card.attack > card.defense):
             card.change_position(pos.defense)
         if ((card.position == pos.defense) and (not (key.stuck_defense in card.all_keywords())) and card.defense > card.attack):
             card.change_position(pos.attack)
+        if card.should_die():
+            to_remove.append(card)
+    injure_step(game, to_remove)
 def Bad_Reveal():
     return Tactic(ID.historical, "Bad Reveal", rare.starter, 3, "Change all players to their worst position (no change if ATK = DEF)", effect_bad_reveal, [])
 
@@ -416,6 +430,8 @@ def effect_stance_change(step_given, itself, game):
                 target.change_position(pos.defense)
             elif (target.position == pos.defense) and (not (key.stuck_defense in target.all_keywords())):
                 target.change_position(pos.attack)
+            if target.should_die():
+                injure_step(game, [target])
 def Stance_Change():
     return Tactic(ID.historical, "Stance Change", rare.starter, 1, "Last chance, Change a friendly player's position", effect_stance_change, [key.last_chance])
 
@@ -503,6 +519,8 @@ def effect_elven_archer(step_given, itself, game):
     if step_given == step.attacked:
         if itself.position == pos.defense:
             itself.change_position(pos.attack)
+            if itself.should_die():
+                injure_step(game, [itself])
     check_keywords(step_given, itself, game)
 def Elven_Archer():
     return Player(ID.fantasy, "Elven Archer", rare.substitute, 3, 1, 4, "Distance, Can attack in defending position (with its DEF) and then switches to attack position", effect_elven_archer, [key.distance, key.defender_attack])
@@ -585,12 +603,18 @@ def Mistic_Danse():
     return Tactic(ID.fantasy, "Mistic Danse", rare.substitute, 2, "Gain 3 thinking this turn", effect_mistic_danse, [])
 
 def effect_witch_glare(step_given, itself, game):
+    to_remove = []
     for card in game.friendly_field.cards:
         if (card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())):
             card.change_position(pos.defense)
+        if card.should_die():
+            to_remove.append(card)
     for card in game.opposing_field.cards:
         if (card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())):
             card.change_position(pos.defense)
+        if card.should_die():
+            to_remove.append(card)
+    injure_step(game, to_remove)
 def Witch_Glare():
     return Tactic(ID.fantasy, "Witch Glare", rare.starter, 4, "Last chance, Change all players to defense position", effect_witch_glare, [key.last_chance])
 
@@ -720,6 +744,8 @@ def effect_napping_martian(step_given, itself, game):
         game.no_cancel = cancel_status
         if not target == None:
             if target.cost <=2:
+                target.attack_button.state(["disabled"])
+                target.defense_button.state(["disabled"])
                 target.attack = target.init_attack
                 target.defense = target.init_defense
                 target.change_position(pos.none)
@@ -893,6 +919,8 @@ def effect_alien_abduction(step_given, itself, game):
     if not target == None:
         target.attack = target.init_attack
         target.defense = target.init_defense
+        target.attack_button.state(["disabled"])
+        target.defense_button.state(["disabled"])
         target.change_position(pos.none)
         target.remove_gear()
         if target_hand.size < 7:
