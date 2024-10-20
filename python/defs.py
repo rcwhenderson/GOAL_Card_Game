@@ -162,17 +162,35 @@ class Player:
             self.game.indicator_target.set(1)
         elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
             if self.owner == "P1":
-                if self.game.card_last_chance_P1 != None:
+                if self.game.card_last_chance_P1 == None:
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P1 = self
+                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                elif self.game.card_last_chance_P1 == self:
                     self.game.card_last_chance_P1.change_position(pos.none)
-                self.change_position(pos.highlighted)
-                self.game.card_last_chance_P1 = self
-                self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                    self.game.card_last_chance_P1 = None
+                    self.game.advanced_thinking_P1 = 0
+                elif self.game.card_last_chance_P1 != None:
+                    self.game.card_last_chance_P1.change_position(pos.none)
+                    self.game.card_last_chance_P1 = None
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P1 = self
+                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
             else:
-                if self.game.card_last_chance_P2 != None:
+                if self.game.card_last_chance_P2 == None:
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P2 = self
+                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                elif self.game.card_last_chance_P2 == self:
                     self.game.card_last_chance_P2.change_position(pos.none)
-                self.change_position(pos.highlighted)
-                self.game.card_last_chance_P2 = self
-                self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                    self.game.card_last_chance_P2 = None
+                    self.game.advanced_thinking_P2 = 0
+                elif self.game.card_last_chance_P2 != None:
+                    self.game.card_last_chance_P2.change_position(pos.none)
+                    self.game.card_last_chance_P2 = None
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P2 = self
+                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
 
     def play_effect(self, position):
         from_hand = (self.place == self.game.friendly_hand)
@@ -345,17 +363,35 @@ class Tactic:
             self.game.indicator_target.set(1)
         elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
             if self.owner == "P1":
-                if self.game.card_last_chance_P1 != None:
+                if self.game.card_last_chance_P1 == None:
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P1 = self
+                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                elif self.game.card_last_chance_P1 == self:
                     self.game.card_last_chance_P1.change_position(pos.none)
-                self.change_position(pos.highlighted)
-                self.game.card_last_chance_P1 = self
-                self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                    self.game.card_last_chance_P1 = None
+                    self.game.advanced_thinking_P1 = 0
+                elif self.game.card_last_chance_P1 != None:
+                    self.game.card_last_chance_P1.change_position(pos.none)
+                    self.game.card_last_chance_P1 = None
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P1 = self
+                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
             else:
-                if self.game.card_last_chance_P2 != None:
+                if self.game.card_last_chance_P2 == None:
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P2 = self
+                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                elif self.game.card_last_chance_P2 == self:
                     self.game.card_last_chance_P2.change_position(pos.none)
-                self.change_position(pos.highlighted)
-                self.game.card_last_chance_P2 = self
-                self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                    self.game.card_last_chance_P2 = None
+                    self.game.advanced_thinking_P2 = 0
+                elif self.game.card_last_chance_P2 != None:
+                    self.game.card_last_chance_P2.change_position(pos.none)
+                    self.game.card_last_chance_P2 = None
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P2 = self
+                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
 
     def tkinter_display(self, frame):
         self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.game.card_width, height=self.game.card_height)
@@ -503,17 +539,35 @@ class Gear:
             self.game.indicator_target.set(1)
         elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (real_cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
             if self.owner == "P1":
-                if self.game.card_last_chance_P1 != None:
+                if self.game.card_last_chance_P1 == None:
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P1 = self
+                    self.game.advanced_thinking_P1 = max(real_cost - thinking, 0)
+                elif self.game.card_last_chance_P1 == self:
                     self.game.card_last_chance_P1.change_position(pos.none)
-                self.change_position(pos.highlighted)
-                self.game.card_last_chance_P1 = self
-                self.game.advanced_thinking_P1 = max(real_cost - thinking, 0)
+                    self.game.card_last_chance_P1 = None
+                    self.game.advanced_thinking_P1 = 0
+                elif self.game.card_last_chance_P1 != None:
+                    self.game.card_last_chance_P1.change_position(pos.none)
+                    self.game.card_last_chance_P1 = None
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P1 = self
+                    self.game.advanced_thinking_P1 = max(real_cost - thinking, 0)
             else:
-                if self.game.card_last_chance_P2 != None:
+                if self.game.card_last_chance_P2 == None:
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P2 = self
+                    self.game.advanced_thinking_P2 = max(real_cost - thinking, 0)
+                elif self.game.card_last_chance_P2 == self:
                     self.game.card_last_chance_P2.change_position(pos.none)
-                self.change_position(pos.highlighted)
-                self.game.card_last_chance_P2 = self
-                self.game.advanced_thinking_P2 = max(real_cost - thinking, 0)
+                    self.game.card_last_chance_P2 = None
+                    self.game.advanced_thinking_P2 = 0
+                elif self.game.card_last_chance_P2 != None:
+                    self.game.card_last_chance_P2.change_position(pos.none)
+                    self.game.card_last_chance_P2 = None
+                    self.change_position(pos.highlighted)
+                    self.game.card_last_chance_P2 = self
+                    self.game.advanced_thinking_P2 = max(real_cost - thinking, 0)
 
     def move_to(self, new_place):
         if not self.place == None:
@@ -993,7 +1047,6 @@ class Info:
         cancel_button.grid(row=0, column=1, padx=5, pady=5, sticky=(N, S, E, W))
 
     def end_button_effect(self):
-        self.popup.destroy()
         self.game.end_turn()
 
     def info_button_effect(self):
@@ -1130,6 +1183,7 @@ class Game:
         self.friendly_deck.shuffle()
         for n in range(n_mulligan):
             self.friendly_deck.draw()
+        print("End of mulligan")
 
     def add_card_in_holder(self, card, owner):
         card.owner = owner
@@ -1159,7 +1213,19 @@ class Game:
         self.info.P2_display_thinking.set("{}/{}".format(self.info.P2_thinking[0], self.info.P2_thinking[1]))
         self.info.display()
         self.opposing_box.display()
+        print("New friendly player is", self.friendly_player)
 
+    def switch_display_silent(self):
+        self.friendly_player, self.opposing_player = self.opposing_player, self.friendly_player
+        self.friendly_deck, self.opposing_deck = self.opposing_deck, self.friendly_deck
+        self.friendly_hand, self.opposing_hand = self.opposing_hand, self.friendly_hand
+        self.friendly_field, self.opposing_field = self.opposing_field, self.friendly_field
+        self.friendly_bench, self.opposing_bench = self.opposing_bench, self.friendly_bench
+        self.friendly_hospital, self.opposing_hospital = self.opposing_hospital, self.friendly_hospital
+        self.friendly_exiled, self.opposing_exiled = self.opposing_exiled, self.friendly_exiled
+        self.info.P1_display_thinking.set("{}/{}".format(self.info.P1_thinking[0], self.info.P1_thinking[1]))
+        self.info.P2_display_thinking.set("{}/{}".format(self.info.P2_thinking[0], self.info.P2_thinking[1]))
+        print("New friendly player is", self.friendly_player, "(silent)")
 
     def end_turn(self):
         if not self.last_chance:
@@ -1183,27 +1249,32 @@ class Game:
                 card.effect(step.start_turn, card, self)
             self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
         elif (self.first_playing) & (self.last_chance):
-            opponent_has_LC = len([card for card in self.opposing_hand.cards if key.last_chance in card.keywords]) > 0
-            self.first_playing = False
-            self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+            opponent_thinking = self.info.P2_thinking[0] if self.friendly_player == "P1" else self.info.P1_thinking[0]
+            opponent_has_LC = len([card for card in self.opposing_hand.cards if (key.last_chance in card.keywords) & (card.cost <= opponent_thinking + int(self.info.turn/2))]) > 0
             if opponent_has_LC:
                 self.switch_display()
-            else:
+            self.first_playing = False
+            self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+            if not opponent_has_LC:
+                self.switch_display_silent()
                 self.end_turn()
         elif (not self.first_playing) and (not self.last_chance):
-            opponent_has_LC = len([card for card in self.opposing_hand.cards if key.last_chance in card.keywords]) > 0
+            opponent_thinking = self.info.P2_thinking[0] if self.friendly_player == "P1" else self.info.P1_thinking[0]
+            opponent_has_LC = len([card for card in self.opposing_hand.cards if (key.last_chance in card.keywords) & (card.cost <= opponent_thinking + int(self.info.turn/2))]) > 0
+            if opponent_has_LC:
+                self.switch_display()
             self.last_chance = True
             self.first_playing = True
             self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
-            if opponent_has_LC:
-                self.switch_display()
-            else:
+            if not opponent_has_LC:
+                self.switch_display_silent()
                 self.end_turn()
         elif (not self.first_playing) and (self.last_chance):
-            self.switch_display()
             self.no_cancel = True
-            if self.friendly_player == "P1":
+            if self.friendly_player == "P2":
                 if not self.card_last_chance_P1 == None:
+                    self.switch_display()
+                    self.info.popup.destroy()
                     if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
@@ -1215,8 +1286,12 @@ class Game:
                     card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
-                self.switch_display()
+                    self.info.confirm_end_turn()
+                else:
+                    self.switch_display_silent()
                 if not self.card_last_chance_P2 == None:
+                    self.switch_display()
+                    self.info.popup.destroy()
                     if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
@@ -1228,8 +1303,13 @@ class Game:
                     card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
+                    self.info.confirm_end_turn()
+                else:
+                    self.switch_display_silent()
             else:
                 if not self.card_last_chance_P2 == None:
+                    self.switch_display()
+                    self.info.popup.destroy()
                     if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
@@ -1241,8 +1321,12 @@ class Game:
                     card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.card_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
-                self.switch_display()
+                    self.info.confirm_end_turn()
+                else:
+                    self.switch_display_silent()
                 if not self.card_last_chance_P1 == None:
+                    self.switch_display()
+                    self.info.popup.destroy()
                     if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
@@ -1254,6 +1338,9 @@ class Game:
                     card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
                     for card in self.friendly_field.cards:
                         card.effect(card_step, card, self)
+                    self.info.confirm_end_turn()
+                else:
+                    self.switch_display_silent()
             self.no_cancel = False
             self.last_chance = False
             self.first_playing = True
@@ -1333,3 +1420,4 @@ class Game:
                     card.tired = False
                     card.defense_button.state(["!disabled"])
                 card.effect(step.start_turn, card, self)
+        self.info.popup.destroy()

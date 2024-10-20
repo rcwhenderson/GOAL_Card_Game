@@ -197,6 +197,7 @@ def summon(game, player, card, position = pos.none):
 
 def injure(game, card):
     card.position = pos.none
+    card.tired = True
     card.attack = card.init_attack
     card.defense = card.init_defense
     card.attack_button.state(["disabled"])
@@ -216,11 +217,11 @@ def injure_step(game, array_cards):
         card.keywords = card.init_keywords
     for card_opp in game.opposing_field.cards:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
-            card_opp.effect(step.injured_friend, card, game)
+            card_opp.effect(step.injured_friend, card_opp, game)
         for n in range(len([card for card in array_cards if friendly(game, card)])):
-            card_opp.effect(step.injured_opponent, card, game)
+            card_opp.effect(step.injured_opponent, card_opp, game)
     for card_friend in game.friendly_field.cards:
         for n in range(len([card for card in array_cards if friendly(game, card)])):
-            card_friend.effect(step.injured_friend, card, game)
+            card_friend.effect(step.injured_friend, card_friend, game)
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
-            card_friend.effect(step.injured_opponent, card, game)
+            card_friend.effect(step.injured_opponent, card_friend, game)

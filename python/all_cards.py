@@ -3,6 +3,12 @@ import numpy as np
 from card_tools import *
 import random
 
+dict_wildlife = {}
+dict_historical = {}
+dict_fantasy = {}
+dict_futuristic = {}
+dict_monstruous = {}
+
 ############################################################################################
 # WILDLIFE
 ############################################################################################
@@ -248,7 +254,7 @@ def Undecided_Caveman():
 def effect_nepolaon(step_given, itself, game):
     player = game.friendly_player if friendly(game, itself) else game.opposing_player
     if step_given == step.entrance:
-        for n in range(game.n_cards_played_this_turn - 1):
+        for n in range(game.n_cards_played_this_turn):
             summon(game, player, Musketeer(), position=pos.attack)
 def Nepolaon():
     return Player(ID.historical, "Nepolaon", rare.star, 2, 1, 1, "Entrance: Summon a 1;1 Musketeer (ATK) for each other card you played this turn", effect_nepolaon, [])
@@ -1041,7 +1047,7 @@ def effect_dracola(step_given, itself, game):
             game.info.P2_display_score.set(game.info.P2_score)
     check_keywords(step_given, itself, game)
 def Dracola():
-    return Player(ID.monstruous, "Dracola", rare.substitute, 5, 2, 2, "Entrance: Injure all friendly players", effect_dracola, [])
+    return Player(ID.monstruous, "Dracola", rare.substitute, 5, 2, 2, "Entrance: Injure all friendly players, then score a goal", effect_dracola, [])
 
 def effect_hungry_vampire(step_given, itself, game):
     if step_given == step.injured_opponent:

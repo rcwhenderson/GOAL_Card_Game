@@ -9,7 +9,7 @@ def create_aggro_WMH():
         deck.append(Hungry_Vulture())
     for n in range(2):
         deck.append(Pack_Hyena())
-        deck.append(Queen_Bee())
+        deck.append(Intimidation())
     for n in range(1):
         deck.append(Final_Charge())
         deck.append(Starving_Heya())
