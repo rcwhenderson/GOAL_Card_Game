@@ -204,6 +204,29 @@ def Metal_Claw():
 def Sixth_Sense():
     return Gear(ID.wildlife, "Sixth Sense", rare.substitute, 1, 0, 1, "When you score a goal, draw a card", [key.draw_goal])
 
+dict_wildlife["Cool Ant"] = Cool_Ant()
+dict_wildlife["Wild Boar"] = Wild_Boar()
+dict_wildlife["Starving Heya"] = Starving_Heya()
+dict_wildlife["Pack Hyena"] = Pack_Hyena()
+dict_wildlife["Fast Rabbit"] = Fast_Rabbit()
+dict_wildlife["Queen Bee"] = Queen_Bee()
+dict_wildlife["Raging Badger"] = Raging_Badger()
+dict_wildlife["Angry Rhino"] = Angry_Rhino()
+dict_wildlife["Fish Out Of Water"] = Fish_Out_Of_Water()
+dict_wildlife["Quiet Cameleon"] = Quiet_Cameleon()
+dict_wildlife["Spitting Snook"] = Spitting_Snook()
+dict_wildlife["Hungry Vulture"] = Hungry_Vulture()
+dict_wildlife["Proud Lynx"] = Proud_Lynx()
+dict_wildlife["Metal Claw"] = Metal_Claw()
+dict_wildlife["Sixth Sense"] = Sixth_Sense()
+dict_wildlife["Howling"] = Howling()
+dict_wildlife["Intimidation"] = Intimidation()
+dict_wildlife["Fox Brilliance"] = Fox_Brilliance()
+dict_wildlife["Final Charge"] = Final_Charge()
+dict_wildlife["Maternal Scream"] = Maternal_Scream()
+dict_wildlife["Ambush"] = Ambush()
+dict_wildlife["Wild Hounds"] = Wild_Hounds()
+
 ############################################################################################
 # HISTORICAL
 ############################################################################################
@@ -455,6 +478,30 @@ def Pharaoh_Sceptre():
 def Wooden_Bow():
     return Gear(ID.historical, "Wooden Bow", rare.substitute, 2, 1, 0, "Distance", [key.distance])
 
+dict_historical["Greedy Pirate"] = Greedy_Pirate()
+dict_historical["Yoga Ninja"] = Yoga_Ninja()
+dict_historical["Undecided Caveman"] = Undecided_Caveman()
+dict_historical["Nepolaon"] = Nepolaon()
+dict_historical["Musketeer"] = Musketeer()
+dict_historical["Zealous Monk"] = Zealous_Monk()
+dict_historical["Philosopher"] = Philosopher()
+dict_historical["Old Archer"] = Old_Archer()
+dict_historical["Stinking Neanderthal"] = Stinking_Neanderthal()
+dict_historical["Fire Juggler"] = Fire_Juggler()
+dict_historical["Naked Mongol"] = Naked_Mongol()
+dict_historical["Last Emperor"] = Last_Emperor()
+dict_historical["Boarding Corsair"] = Boarding_Corsair()
+dict_historical["Bad Reveal"] = Bad_Reveal()
+dict_historical["Hidden Treasure"] = Hidden_Treasure()
+dict_historical["Escape Smoke"] = Escape_Smoke()
+dict_historical["Leech Treatment"] = Leech_Treatment()
+dict_historical["Backstabbing"] = Backstabbing()
+dict_historical["Stance Change"] = Stance_Change()
+dict_historical["Old Compass"] = Old_Compass()
+dict_historical["Farmer Rake"] = Farmer_Rake()
+dict_historical["Pharaoh Sceptre"] = Pharaoh_Sceptre()
+dict_historical["Wooden Bow"] = Wooden_Bow()
+
 ############################################################################################
 # FANTASY
 ############################################################################################
@@ -558,7 +605,7 @@ def effect_prof_poofdidle(step_given, itself, game):
         game.info.change_thinking_to(itself.owner, game.info.turn)
     check_keywords(step_given, itself, game)
 def Prof_Poofdidle():
-    return Player(ID.fantasy, "Prof. Poofdidle", rare.start, 8, 4, 4, "Entrance: Sets your thinking to the turn number", effect_prof_poofdidle, [])
+    return Player(ID.fantasy, "Prof. Poofdidle", rare.star, 8, 4, 4, "Entrance: Sets your thinking to the turn number", effect_prof_poofdidle, [])
 
 def effect_toy_creator(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -675,6 +722,29 @@ def Lucky_Charm():
 
 def Strange_Stone():
     return Gear(ID.fantasy, "Strange Stone", rare.substitute, 2, 1, 1, "When your position stat reaches 0, change position if it prevents your injury", [key.change_pos_if_injured])
+
+dict_fantasy["Elise, Ice Princess"] = Elise_Ice_Princess()
+dict_fantasy["Bothered Ogre"] = Bothered_Ogre()
+dict_fantasy["Wizard Apprentice"] = Wizard_Apprentice()
+dict_fantasy["Sleeping Dragon"] = Sleeping_Dragon()
+dict_fantasy["Dwarf Prince"] = Dwarf_Prince()
+dict_fantasy["Scared Fairy"] = Scared_Fairy()
+dict_fantasy["Elven Archer"] = Elven_Archer()
+dict_fantasy["Morphing Chimera"] = Morphing_Chimera()
+dict_fantasy["Studious Summoner"] = Studious_Summoner()
+dict_fantasy["Prof. Poofdidle"] = Prof_Poofdidle()
+dict_fantasy["Toy Creator"] = Toy_Creator()
+dict_fantasy["Solitary Hero"] = Solitary_Hero()
+dict_fantasy["Magic Brew"] = Magic_Brew()
+dict_fantasy["Motivation Spell"] = Motivation_Spell()
+dict_fantasy["Magic Mirror"] = Magic_Mirror()
+dict_fantasy["Mistic Danse"] = Mistic_Danse()
+dict_fantasy["Witch Glare"] = Witch_Glare()
+dict_fantasy["Aura of Light"] = Aura_of_Light()
+dict_fantasy["Goblin Swarm"] = Goblin_Swarm()
+dict_fantasy["Shining Armor"] = Shining_Armor()
+dict_fantasy["Lucky Charm"] = Lucky_Charm()
+dict_fantasy["Strange Stone"] = Strange_Stone()
 
 ############################################################################################
 # FUTURISTIC
@@ -952,6 +1022,28 @@ def Lost_Aliens():
 
 def Pocket_Zapper():
     return Gear(ID.futuristic, "Pocket Zapper", rare.substitute, 1, 0, 0, "Gives -1;-1 to an enemy player at the end of your turn", [key.give_m1_m1])
+
+dict_futuristic["Shrinker"] = Shrinker()
+dict_futuristic["Acid Blob"] = Acid_Blob()
+dict_futuristic["Friendly Robot"] = Friendly_Robot()
+dict_futuristic["Giant Metal Robot"] = Giant_Metal_Robot()
+dict_futuristic["Sentient Barrier"] = Sentient_Barrier()
+dict_futuristic["King Blobst III"] = King_Blobst_III()
+dict_futuristic["Napping Martian"] = Napping_Martian()
+dict_futuristic["Rolling Ball"] = Rolling_Ball()
+dict_futuristic["Supercomputer"] = Supercomputer()
+dict_futuristic["General Bzorg"] = General_Bzorg()
+dict_futuristic["Nuclear Bomb"] = Nuclear_Bomb()
+dict_futuristic["Time Rewind"] = Time_Rewind()
+dict_futuristic["Reprogram"] = Reprogram()
+dict_futuristic["Mini Desintegration"] = Mini_Desintegration()
+dict_futuristic["Electrotrap"] = Electrotrap()
+dict_futuristic["Laser Beam"] = Laser_Beam()
+dict_futuristic["Lightning Barrage"] = Lightning_Barrage()
+dict_futuristic["Bzzzt"] = Bzzzt()
+dict_futuristic["Alien Abduction"] = Alien_Abduction()
+dict_futuristic["Lost Aliens"] = Lost_Aliens()
+dict_futuristic["Pocket Zapper"] = Pocket_Zapper()
 
 ############################################################################################
 # MONSTRUOUS
@@ -1259,6 +1351,29 @@ def Dark_Volume():
 
 def Second_Heart():
     return Gear(ID.monstruous, "Second Heart", rare.substitute, 2, 0, 0, "Injury: Return this player to your bench as a 2;2", [key.resurect])
+
+dict_monstruous["Two-Sided Amalgam"] = Two_Sided_Amalgam()
+dict_monstruous["Tenacious Zombie"] = Tenacious_Zombie()
+dict_monstruous["Lord Demonos"] = Lord_Demonos()
+dict_monstruous["Clever Satyr"] = Clever_Satyr()
+dict_monstruous["Ritualist"] = Ritualist()
+dict_monstruous["Dracola"] = Dracola()
+dict_monstruous["Hungry Vampire"] = Hungry_Vampire()
+dict_monstruous["Blood Sucker"] = Blood_Sucker()
+dict_monstruous["Living Corpse"] = Living_Corpse()
+dict_monstruous["Bodybuilder Vampire"] = Bodybuilder_Vampire()
+dict_monstruous["Accounting Imp"] = Accounting_Imp()
+dict_monstruous["Poltergeist"] = Poltergeist()
+dict_monstruous["Unsommoner"] = Unsommoner()
+dict_monstruous["Actually Fine"] = Actually_Fine()
+dict_monstruous["Floor Is Lava"] = Floor_Is_Lava()
+dict_monstruous["Sketchy Miracle"] = Sketchy_Miracle()
+dict_monstruous["Soul Fog"] = Soul_Fog()
+dict_monstruous["Rise Of The Deads"] = Rise_of_the_Deads()
+dict_monstruous["Small Sacrifice"] = Small_Sacrifice()
+dict_monstruous["Thin Dirt"] = Thin_Dirt()
+dict_monstruous["Dark Volume"] = Dark_Volume()
+dict_monstruous["Second Heart"] = Second_Heart()
 
 ############################################################################################
 
