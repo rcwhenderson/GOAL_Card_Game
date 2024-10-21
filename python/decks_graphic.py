@@ -17,10 +17,8 @@ class DeckSelectionApp:
         self.root = root
         self.root.title("Deck Selection")
         self.selected_cards = []
-        self.selected_card_names = []
         self.deck_selection = True
         self.create_widgets(main, secondary, splash)
-
 
     def create_widgets(self, main, secondary, splash):
         self.main_cards = list(dict_dicts[main].values())
@@ -98,6 +96,7 @@ class DeckSelectionApp:
 
         self.selected_listbox = Listbox(self.root)
         self.selected_listbox.grid(row=0, column=7, rowspan=6, sticky=N+S+E+W)
+        self.selected_listbox.bind("<Double-Button-1>", self.remove_selected_card)
 
         # Configure grid weights to make the listboxes expand with the window
         for i in range(8):
@@ -107,8 +106,15 @@ class DeckSelectionApp:
 
     def update_selected_listbox(self):
         self.selected_listbox.delete(0, END)
-        for i, card in enumerate(self.selected_card_names):
-            self.selected_listbox.insert(END, card)
+        for i, card in enumerate(self.selected_cards):
+            self.selected_listbox.insert(END, card.name)
+
+    def remove_selected_card(self, event=None):
+        selected_index = self.selected_listbox.curselection()
+        if selected_index:
+            selected_index = selected_index[0]
+            del self.selected_cards[selected_index]
+            self.update_selected_listbox()
 
 if __name__ == "__main__":
     root = Tk()

@@ -153,7 +153,6 @@ class Player:
             thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
         if self.game.deck_selection:
             self.game.selected_cards.append(self)
-            self.game.selected_card_names.append(self.name)
             self.game.update_selected_listbox()
         elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.attack_button.state(["!disabled"])
@@ -364,7 +363,6 @@ class Tactic:
             thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
         if self.game.deck_selection:
             self.game.selected_cards.append(self)
-            self.game.selected_card_names.append(self.name)
             self.game.update_selected_listbox()
         elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.play_effect()
@@ -545,7 +543,6 @@ class Gear:
             real_cost = max(self.cost - reduction, 0)
         if self.game.deck_selection:
             self.game.selected_cards.append(self)
-            self.game.selected_card_names.append(self.name)
             self.game.update_selected_listbox()
         elif (self.place == self.game.friendly_hand) & (real_cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance) & (len([self.game.friendly_field.cards[i] for i in range(len(self.game.friendly_field.cards)) if self.game.friendly_field.cards[i].gear == None]) > 0):
             self.play_effect()
