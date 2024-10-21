@@ -149,8 +149,13 @@ class Player:
             self.game.info.popup.destroy()
 
     def name_button_effect(self):
-        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
-        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
+        if not self.game.deck_selection:
+            thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
+        if self.game.deck_selection:
+            self.game.selected_cards.append(self)
+            self.game.selected_card_names.append(self.name)
+            self.game.update_selected_listbox()
+        elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.attack_button.state(["!disabled"])
             self.defense_button.state(["!disabled"])
             self.game.state = state.playing
@@ -355,8 +360,13 @@ class Tactic:
                 card.effect(step.tactic_played, card, self.game)
 
     def name_button_effect(self):
-        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
-        if (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
+        if not self.game.deck_selection:
+            thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
+        if self.game.deck_selection:
+            self.game.selected_cards.append(self)
+            self.game.selected_card_names.append(self.name)
+            self.game.update_selected_listbox()
+        elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.play_effect()
         elif (self.game.state == state.targeting):
             self.game.target = self
@@ -528,11 +538,16 @@ class Gear:
             self.place.remove_card(self.number)
 
     def name_button_effect(self):
-        thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
-        target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
-        reduction = len([target_field.cards[i] for i in range(len(target_field.cards)) if key.reduce_gear_cost in target_field.cards[i].all_keywords()])
-        real_cost = max(self.cost - reduction, 0)
-        if (self.place == self.game.friendly_hand) & (real_cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance) & (len([self.game.friendly_field.cards[i] for i in range(len(self.game.friendly_field.cards)) if self.game.friendly_field.cards[i].gear == None]) > 0):
+        if not self.game.deck_selection:
+            thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
+            target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
+            reduction = len([target_field.cards[i] for i in range(len(target_field.cards)) if key.reduce_gear_cost in target_field.cards[i].all_keywords()])
+            real_cost = max(self.cost - reduction, 0)
+        if self.game.deck_selection:
+            self.game.selected_cards.append(self)
+            self.game.selected_card_names.append(self.name)
+            self.game.update_selected_listbox()
+        elif (self.place == self.game.friendly_hand) & (real_cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance) & (len([self.game.friendly_field.cards[i] for i in range(len(self.game.friendly_field.cards)) if self.game.friendly_field.cards[i].gear == None]) > 0):
             self.play_effect()
         elif (self.game.state == state.targeting):
             self.game.target = self
@@ -1097,6 +1112,7 @@ class Game:
         self.card_height = 220/864*self.screen_height
         self.hand_width = 1150/1536*self.screen_width
         self.hand_height = 240/864*self.screen_height
+        self.deck_selection = False
         self.root = root
         self.frame = frame
         self.card_holder = []
