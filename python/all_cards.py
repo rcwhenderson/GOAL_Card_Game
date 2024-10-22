@@ -1302,7 +1302,7 @@ def effect_soul_fog(step_given, itself, game):
     n_cards_exiled = len(to_exile)
     for card in to_exile:
         card.move_to(target_exiled)
-        for card_field in target_field.cards:
+        for card_field in own_field.cards:
             card_field.effect(step.exile, card_field, game)
     to_remove = []
     for card in target_field.cards:

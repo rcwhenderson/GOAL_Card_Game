@@ -229,6 +229,7 @@ class Player:
                 self.game.n_cards_played_this_turn += 1
                 for card in self.game.friendly_field.cards:
                     card.effect(step.player_played, card, self.game)
+        print("Player {} played by {}".format(self.name, self.owner))
 
     def combat_effect(self):
         position_to_return = self.position
@@ -362,6 +363,7 @@ class Tactic:
             self.game.n_cards_played_this_turn += 1
             for card in self.game.friendly_field.cards:
                 card.effect(step.tactic_played, card, self.game)
+        print("Tactic {} played by {}".format(self.name, self.owner))
 
     def name_button_effect(self):
         if not self.game.deck_selection:
@@ -544,6 +546,7 @@ class Gear:
                         card.effect(step.gear_played, card, self.game)
         else:
             self.place.remove_card(self.number)
+        print("Gear {} played by {}".format(self.name, self.owner))
 
     def name_button_effect(self):
         if not self.game.deck_selection:
@@ -1398,6 +1401,10 @@ class Game:
                 total_attack_P2 = sum([card.attack for card in self.friendly_field.cards if card.position == pos.attack])
                 total_defense_P1 = sum([card.defense for card in self.opposing_field.cards if card.position == pos.defense])
                 total_defense_P2 = sum([card.defense for card in self.friendly_field.cards if card.position == pos.defense])
+            print("Total attack P1:", total_attack_P1)
+            print("Total attack P2:", total_attack_P2)
+            print("Total defense P1:", total_defense_P1)
+            print("Total defense P2:", total_defense_P2)
             P1_field = self.friendly_field if self.friendly_player == "P1" else self.opposing_field
             P2_field = self.friendly_field if self.friendly_player == "P2" else self.opposing_field
             P1_no_goals = (len([card for card in P2_field.cards if key.no_opposing_goals in card.all_keywords()]) > 0)
@@ -1405,18 +1412,22 @@ class Game:
             if self.info.turn - 1 > 1:
                 if total_attack_P1 > total_defense_P2 and (not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack)) and (not P1_no_goals):
                     if not self.two_goals_P1:
+                        print("Goal for P1")
                         self.info.P1_score += 1
                         self.info.P1_display_score.set(self.info.P1_score)
                     else:
+                        print("Two goals for P1")
                         self.info.P1_score += 2
                         self.info.P2_display_score.set(self.info.P1_score)
                     for card in P1_field.cards:
                         card.effect(step.goal_scored, card, self)
                 if total_attack_P2 > total_defense_P1  and (not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack)) and (not P2_no_goals):
                     if not self.two_goals_P2:
+                        print("Goal for P2")
                         self.info.P2_score += 1
                         self.info.P2_display_score.set(self.info.P2_score)
                     else:
+                        print("Two goals for P2")
                         self.info.P2_score += 2
                         self.info.P2_display_score.set(self.info.P2_score)
                     for card in P2_field.cards:
