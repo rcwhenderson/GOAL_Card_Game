@@ -186,7 +186,7 @@ def effect_ambush(step_given, itself, game):
                 to_remove.append(card)
     injure_step(game, to_remove)
 def Ambush():
-    return Tactic(ID.wildlife, "Ambush", rare.starter, 3, "Change all opposing players to defending position", effect_ambush, [key.last_chance])
+    return Tactic(ID.wildlife, "Ambush", rare.starter, 3, "Last chance, Change all opposing players to defending position", effect_ambush, [key.last_chance])
 
 def effect_wild_hounds(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -217,8 +217,6 @@ dict_wildlife["Quiet Cameleon"] = Quiet_Cameleon()
 dict_wildlife["Spitting Snook"] = Spitting_Snook()
 dict_wildlife["Hungry Vulture"] = Hungry_Vulture()
 dict_wildlife["Proud Lynx"] = Proud_Lynx()
-dict_wildlife["Metal Claw"] = Metal_Claw()
-dict_wildlife["Sixth Sense"] = Sixth_Sense()
 dict_wildlife["Howling"] = Howling()
 dict_wildlife["Intimidation"] = Intimidation()
 dict_wildlife["Fox Brilliance"] = Fox_Brilliance()
@@ -226,6 +224,8 @@ dict_wildlife["Final Charge"] = Final_Charge()
 dict_wildlife["Maternal Scream"] = Maternal_Scream()
 dict_wildlife["Ambush"] = Ambush()
 dict_wildlife["Wild Hounds"] = Wild_Hounds()
+dict_wildlife["Metal Claw"] = Metal_Claw()
+dict_wildlife["Sixth Sense"] = Sixth_Sense()
 
 ############################################################################################
 # HISTORICAL
@@ -482,7 +482,6 @@ dict_historical["Greedy Pirate"] = Greedy_Pirate()
 dict_historical["Yoga Ninja"] = Yoga_Ninja()
 dict_historical["Undecided Caveman"] = Undecided_Caveman()
 dict_historical["Nepolaon"] = Nepolaon()
-dict_historical["Musketeer"] = Musketeer()
 dict_historical["Zealous Monk"] = Zealous_Monk()
 dict_historical["Philosopher"] = Philosopher()
 dict_historical["Old Archer"] = Old_Archer()
@@ -1139,7 +1138,7 @@ def effect_dracola(step_given, itself, game):
             game.info.P2_display_score.set(game.info.P2_score)
     check_keywords(step_given, itself, game)
 def Dracola():
-    return Player(ID.monstruous, "Dracola", rare.substitute, 5, 2, 2, "Entrance: Injure all friendly players, then score a goal", effect_dracola, [])
+    return Player(ID.monstruous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players, then score a goal", effect_dracola, [])
 
 def effect_hungry_vampire(step_given, itself, game):
     if step_given == step.injured_opponent:

@@ -152,8 +152,13 @@ class Player:
         if not self.game.deck_selection:
             thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
         if self.game.deck_selection:
-            self.game.selected_cards.append(self)
-            self.game.update_selected_listbox()
+            n_cards_already = len([card for card in self.game.selected_cards if card.ID == self.ID])
+            n_same_cards_already = len([card for card in self.game.selected_cards if card.name == self.name])
+            limit_cards = 3 if self.rare == rare.substitute else (2 if self.rare == rare.starter else 1)
+            limit_ID = 15 if self.importance == "main" else (9 if self.importance == "secondary" else 6)
+            if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
+                self.game.selected_cards.append(self)
+            self.game.update_selected_treeview()
         elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.attack_button.state(["!disabled"])
             self.defense_button.state(["!disabled"])
@@ -362,8 +367,13 @@ class Tactic:
         if not self.game.deck_selection:
             thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
         if self.game.deck_selection:
-            self.game.selected_cards.append(self)
-            self.game.update_selected_listbox()
+            n_cards_already = len([card for card in self.game.selected_cards if card.ID == self.ID])
+            n_same_cards_already = len([card for card in self.game.selected_cards if card.name == self.name])
+            limit_cards = 3 if self.rare == rare.substitute else (2 if self.rare == rare.starter else 1)
+            limit_ID = 15 if self.importance == "main" else (9 if self.importance == "secondary" else 6)
+            if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
+                self.game.selected_cards.append(self)
+            self.game.update_selected_treeview()
         elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.play_effect()
         elif (self.game.state == state.targeting):
@@ -542,8 +552,13 @@ class Gear:
             reduction = len([target_field.cards[i] for i in range(len(target_field.cards)) if key.reduce_gear_cost in target_field.cards[i].all_keywords()])
             real_cost = max(self.cost - reduction, 0)
         if self.game.deck_selection:
-            self.game.selected_cards.append(self)
-            self.game.update_selected_listbox()
+            n_cards_already = len([card for card in self.game.selected_cards if card.ID == self.ID])
+            n_same_cards_already = len([card for card in self.game.selected_cards if card.name == self.name])
+            limit_cards = 3 if self.rare == rare.substitute else (2 if self.rare == rare.starter else 1)
+            limit_ID = 15 if self.importance == "main" else (9 if self.importance == "secondary" else 6)
+            if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
+                self.game.selected_cards.append(self)
+            self.game.update_selected_treeview()
         elif (self.place == self.game.friendly_hand) & (real_cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance) & (len([self.game.friendly_field.cards[i] for i in range(len(self.game.friendly_field.cards)) if self.game.friendly_field.cards[i].gear == None]) > 0):
             self.play_effect()
         elif (self.game.state == state.targeting):
