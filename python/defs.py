@@ -203,7 +203,8 @@ class Player:
 
     def play_effect(self, position):
         from_hand = (self.place == self.game.friendly_hand)
-        self.change_position(pos.highlighted)
+        if from_hand:
+            self.change_position(pos.highlighted)
         target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
         target_bench = self.game.friendly_bench if self.game.friendly_hand.owner == self.owner else self.game.opposing_bench
         if target_field.size < 5:
@@ -215,9 +216,10 @@ class Player:
                 to_bench.move_to(target_bench)
                 self.move_to(target_field)
             else:
-                self.change_position(pos.none)
-                self.defense_button.state(["disabled"])
-                self.attack_button.state(["disabled"])
+                if from_hand:
+                    self.change_position(pos.none)
+                    self.defense_button.state(["disabled"])
+                    self.attack_button.state(["disabled"])
         if self.place == target_field:
             if (key.speed in self.all_keywords()) and (not self.game.last_chance):
                 self.tired = False
@@ -531,9 +533,11 @@ class Gear:
         real_cost = max(self.cost - reduction, 0)
         if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
             from_hand = (self.place == self.game.friendly_hand)
-            self.change_position(pos.highlighted)
+            if from_hand:
+                self.change_position(pos.highlighted)
             gear_target = until_target_in(self.game, [target_field], self.owner, "Choose receiver {}".format(self.name), for_gear=True)
-            self.change_position(pos.none)
+            if from_hand:
+                self.change_position(pos.none)
             if gear_target != None:
                 self.place.remove_card(self.number)
                 gear_target.add_gear(self)
