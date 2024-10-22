@@ -1,6 +1,6 @@
 [
     {
-        "name": "Aggro_WIHIMO",
+        "name": "Aggro_WIMOHI",
         "cards": [
             [
                 "WILDLIFE",
@@ -13,18 +13,6 @@
             [
                 "WILDLIFE",
                 "Cool Ant"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
             ],
             [
                 "WILDLIFE",
@@ -104,6 +92,18 @@
             ],
             [
                 "MONSTRUOUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTRUOUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTRUOUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTRUOUS",
                 "Thin Dirt"
             ],
             [
@@ -121,6 +121,256 @@
             [
                 "MONSTRUOUS",
                 "Dracola"
+            ]
+        ]
+    },
+    {
+        "name": "Control_FUFAMO",
+        "cards": [
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FANTASY",
+                "Solitary Hero"
+            ],
+            [
+                "FANTASY",
+                "Solitary Hero"
+            ],
+            [
+                "FANTASY",
+                "Solitary Hero"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FANTASY",
+                "Witch Glare"
+            ],
+            [
+                "FANTASY",
+                "Witch Glare"
+            ],
+            [
+                "MONSTRUOUS",
+                "Dracola"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
+            ],
+            [
+                "MONSTRUOUS",
+                "Rise Of The Deads"
+            ]
+        ]
+    },
+    {
+        "name": "Exile_MOHIWI",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "MONSTRUOUS",
+                "Clever Satyr"
+            ],
+            [
+                "MONSTRUOUS",
+                "Clever Satyr"
+            ],
+            [
+                "MONSTRUOUS",
+                "Clever Satyr"
+            ],
+            [
+                "MONSTRUOUS",
+                "Dark Volume"
+            ],
+            [
+                "MONSTRUOUS",
+                "Dark Volume"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "HISTORICAL",
+                "Yoga Ninja"
+            ],
+            [
+                "HISTORICAL",
+                "Yoga Ninja"
+            ],
+            [
+                "HISTORICAL",
+                "Yoga Ninja"
+            ],
+            [
+                "MONSTRUOUS",
+                "Accounting Imp"
+            ],
+            [
+                "MONSTRUOUS",
+                "Accounting Imp"
+            ],
+            [
+                "MONSTRUOUS",
+                "Accounting Imp"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "MONSTRUOUS",
+                "Ritualist"
+            ],
+            [
+                "MONSTRUOUS",
+                "Ritualist"
+            ],
+            [
+                "MONSTRUOUS",
+                "Lord Demonos"
+            ],
+            [
+                "WILDLIFE",
+                "Starving Heya"
             ]
         ]
     }

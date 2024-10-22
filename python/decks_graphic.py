@@ -26,11 +26,14 @@ class DeckSelectionApp:
         self.splash = splash
 
     def create_widgets(self, main, secondary, splash):
-        self.main_cards = list(dict_dicts[main].values())
+        main_cards_tocall = list(dict_dicts[main].values())
+        self.main_cards = [card() for card in main_cards_tocall]
         self.main_cards.sort(key=lambda card: (card.cost, card.name))
-        self.secondary_cards = list(dict_dicts[secondary].values())
+        secondary_cards_tocall = list(dict_dicts[secondary].values())
+        self.secondary_cards = [card() for card in secondary_cards_tocall]
         self.secondary_cards.sort(key=lambda card: (card.cost, card.name))
-        self.splash_cards = list(dict_dicts[splash].values())
+        splash_cards_tocall = list(dict_dicts[splash].values())
+        self.splash_cards = [card() for card in splash_cards_tocall]
         self.splash_cards.sort(key=lambda card: (card.cost, card.name))
 
         for card in self.main_cards:
@@ -171,8 +174,7 @@ class DeckSelectionApp:
             # Check if a deck with the same name already exists
             for existing_deck in all_decks:
                 if existing_deck["name"] == deck_data["name"]:
-                    print("A deck with this name already exists")
-                    return  # Do nothing if a deck with the same name exists
+                    all_decks.remove(existing_deck)
 
             all_decks.append(deck_data)
 
@@ -189,5 +191,6 @@ class DeckSelectionApp:
 if __name__ == "__main__":
     root = Tk()
     configure_style(ttk.Style())
-    app = DeckSelectionApp(root, ID.wildlife, ID.historical, ID.monstruous)
+    # app = DeckSelectionApp(root, ID.wildlife, ID.monstruous, ID.historical)
+    app = DeckSelectionApp(root, ID.monstruous, ID.historical, ID.wildlife)
     root.mainloop()

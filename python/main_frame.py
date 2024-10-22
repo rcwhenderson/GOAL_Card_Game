@@ -4,6 +4,8 @@ import numpy as np
 from defs import Player, Tactic, Gear, rare, pos, ID, configure_style, Game
 from all_cards import *
 from decks import *
+import json
+from decks_graphic import dict_dicts
 
 root = Tk()
 root.columnconfigure(0, weight=1)
@@ -18,7 +20,20 @@ content.columnconfigure(0, weight=1)
 content.rowconfigure(0, weight=1)
 content.rowconfigure(1, weight=1)
 content.rowconfigure(2, weight=1)
-GOAL_game = Game(root, content, aggro_WMH, mid_FMF)
+with open("/home/henderson/Documents/GOAL_Card_Game/decks.json", "r") as file:
+    all_decks = json.load(file)
+name_deck_P1 = "Aggro_WIMOHI"
+# name_deck_P2 = "Control_FUFAMO"
+name_deck_P2 = "Exile_MOHIWI"
+deck_names_P1 = [deck for deck in all_decks if deck["name"] == name_deck_P1][0]
+deck_names_P2 = [deck for deck in all_decks if deck["name"] == name_deck_P2][0]
+deck_P1 = []
+deck_P2 = []
+for card_name in deck_names_P1["cards"]:
+    deck_P1.append(dict_dicts[card_name[0]][card_name[1]]())
+for card_name in deck_names_P2["cards"]:
+    deck_P2.append(dict_dicts[card_name[0]][card_name[1]]())
+GOAL_game = Game(root, content, deck_P1, deck_P2)
 
 # GOAL_game.add_card_in_holder(Two_Sided_Amalgam(), "P1")
 # GOAL_game.friendly_deck.add_card(GOAL_game.card_holder[-1])
