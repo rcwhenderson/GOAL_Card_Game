@@ -5,32 +5,109 @@ import numpy as np
 from defs import Player, Tactic, Gear, rare, pos, ID, step, configure_style, Game, summon, friendly, dict_ID_color, dict_pos_color, dict_rare_color
 from card_tools import get_curr_screen_geometry
 import json
+import gc
 
 dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy, ID.futuristic: dict_futuristic, ID.monstruous: dict_monstruous}
-
+dict_abrev = {"WI": ID.wildlife, "HI": ID.historical, "FA": ID.fantasy, "FU": ID.futuristic, "MO": ID.monstruous}
 
 class DeckSelectionApp:
-    def __init__(self, root, main, secondary, splash, loaded_deck = None):
+    def __init__(self, root, loaded_deck=None):
         self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
-        self.card_width = 150/1536*self.screen_width
-        self.card_height = 220/864*self.screen_height
-        self.hand_width = 1150/1536*self.screen_width
-        self.hand_height = 240/864*self.screen_height
+        self.card_width = 150 / 1536 * self.screen_width
+        self.card_height = 220 / 864 * self.screen_height
+        self.hand_width = 1150 / 1536 * self.screen_width
+        self.hand_height = 240 / 864 * self.screen_height
         self.root = root
         self.root.title("Deck Selection")
         self.selected_cards = []
         self.deck_selection = True
-        self.create_widgets(main, secondary, splash)
-        self.main = main
-        self.secondary = secondary
-        self.splash = splash
-        self.suffix = "_" + self.main[0:2] + self.secondary[0:2] + self.splash[0:2]
-        if not loaded_deck == None:
-            if loaded_deck.endswith(self.suffix):
-                self.load_deck(loaded_deck)
+        self.main = None
+        self.secondary = None
+        self.splash = None
+        self.create_initial_widgets()
+        self.loaded_deck = loaded_deck
+
+    def create_initial_widgets(self):
+        self.main_button = Button(self.root, text="Select Main Deck", command=self.select_main_deck)
+        self.main_button.grid(row=0, column=0, padx=5, pady=5)
+
+        self.secondary_button = Button(self.root, text="Select Secondary Deck", command=self.select_secondary_deck)
+        self.secondary_button.grid(row=0, column=1, padx=5, pady=5)
+
+        self.splash_button = Button(self.root, text="Select Splash Deck", command=self.select_splash_deck)
+        self.splash_button.grid(row=0, column=2, padx=5, pady=5)
+
+        self.main_label = Label(self.root, text="Main: NONE")
+        self.main_label.grid(row=1, column=0, padx=5, pady=5)
+
+        self.secondary_label = Label(self.root, text="Secondary: NONE")
+        self.secondary_label.grid(row=1, column=1, padx=5, pady=5)
+
+        self.splash_label = Label(self.root, text="Splash: NONE")
+        self.splash_label.grid(row=1, column=2, padx=5, pady=5)
+
+        self.load_deck_entry = Entry(self.root)
+        self.load_deck_entry.grid(row=2, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
+
+        self.load_deck_button = Button(self.root, text="Load Deck", command=self.load_deck_from_entry)
+        self.load_deck_button.grid(row=2, column=2, padx=5, pady=5, sticky=N + S + E + W)
+
+    def select_main_deck(self):
+        self.main = self.choose_ID("Select Main ID")
+        self.main_label.config(text=f"Main: {self.main}")
+        self.check_all_decks_selected()
+
+    def select_secondary_deck(self):
+        self.secondary = self.choose_ID("Select Secondary ID")
+        self.secondary_label.config(text=f"Secondary: {self.secondary}")
+        self.check_all_decks_selected()
+
+    def select_splash_deck(self):
+        self.splash = self.choose_ID("Select Splash ID")
+        self.splash_label.config(text=f"Splash: {self.splash}")
+        self.check_all_decks_selected()
+
+    def choose_ID(self, title):
+        self.deck_selection_window = Toplevel(self.root)
+        self.deck_selection_window.title(title)
+
+        self.deck_treeview = ttk.Treeview(self.deck_selection_window, columns=("ID"), show="headings")
+        self.deck_treeview.heading("ID", text="ID")
+        self.deck_treeview.column("ID", width=150)
+
+        for id in dict_dicts.keys():
+            self.deck_treeview.insert("", "end", values=id)
+            self.deck_treeview.tag_configure(dict_ID_color[id], background=dict_ID_color[id])
+            self.deck_treeview.item(self.deck_treeview.get_children()[-1], tags=(dict_ID_color[id],))
+
+        self.deck_treeview.grid(row=0, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
+
+        select_button = Button(self.deck_selection_window, text="Select", command=self.confirm_deck_selection)
+        select_button.grid(row=1, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
+
+        self.deck_treeview.bind("<Double-1>", lambda event: self.confirm_deck_selection())
+
+        self.deck_selection_window.transient(self.root)
+        self.deck_selection_window.grab_set()
+        self.root.wait_window(self.deck_selection_window)
+
+        return self.selected_ID
+
+    def confirm_deck_selection(self):
+        selected_item = self.deck_treeview.selection()
+        if selected_item:
+            self.selected_ID = self.deck_treeview.item(selected_item, "values")[0]
+            self.deck_selection_window.destroy()
+
+    def check_all_decks_selected(self):
+        if self.main and self.secondary and self.splash:
+            self.suffix = "_" + self.main[0:2] + self.secondary[0:2] + self.splash[0:2]
+            self.create_widgets(self.main, self.secondary, self.splash)
+            self.selected_cards.clear()
+            self.update_selected_treeview()
 
     def load_deck(self, deck_name):
-        with open("/home/henderson/Documents/GOAL_Card_Game/decks.json", "r") as file:
+        with open("decks.json", "r") as file:
             all_decks = json.load(file)
         if not any(deck["name"] == deck_name for deck in all_decks):
             print("Deck not found")
@@ -41,6 +118,16 @@ class DeckSelectionApp:
             self.selected_cards.append(card)
         self.update_selected_treeview()
         self.deck_name_entry.insert(0, deck_name[:-len(self.suffix)])
+
+    def load_deck_from_entry(self):
+        deck_name = self.load_deck_entry.get().strip()
+        deck_name_suffix = deck_name[-7:]
+        self.main = dict_abrev[deck_name_suffix[1:3]]
+        self.secondary = dict_abrev[deck_name_suffix[3:5]]
+        self.splash = dict_abrev[deck_name_suffix[5:7]]
+        self.check_all_decks_selected()
+        if deck_name != "":
+            self.load_deck(deck_name)
 
     def create_widgets(self, main, secondary, splash):
         main_cards_tocall = list(dict_dicts[main].values())
@@ -64,7 +151,7 @@ class DeckSelectionApp:
             card.importance = "splash"
 
         self.card_display_frame = Frame(self.root, borderwidth=2, relief="groove")
-        self.card_display_frame.grid(row=0, column=0, columnspan=7, padx=10, pady=10, sticky=N+S+E+W)
+        self.card_display_frame.grid(row=1, column=0, columnspan=7, padx=5, pady=5, sticky=N + S + E + W)
 
         self.canvas_main = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
         self.scrollbar_main = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_main.xview)
@@ -73,15 +160,15 @@ class DeckSelectionApp:
         self.scrollable_frame_main.bind(
             "<Configure>",
             lambda e: self.canvas_main.configure(
-            scrollregion=self.canvas_main.bbox("all")
+                scrollregion=self.canvas_main.bbox("all")
             )
         )
 
         self.canvas_main.create_window((0, 0), window=self.scrollable_frame_main, anchor="nw")
         self.canvas_main.configure(xscrollcommand=self.scrollbar_main.set)
 
-        self.canvas_main.grid(row=0, column=0, sticky=N+S+E+W)
-        self.scrollbar_main.grid(row=1, column=0, sticky=N+S+E+W)
+        self.canvas_main.grid(row=0, column=0, sticky=N + S + E + W)
+        self.scrollbar_main.grid(row=1, column=0, sticky=N + S + E + W)
 
         for i, card in enumerate(self.main_cards):
             card.tkinter_display(self.scrollable_frame_main)
@@ -94,15 +181,15 @@ class DeckSelectionApp:
         self.scrollable_frame_secondary.bind(
             "<Configure>",
             lambda e: self.canvas_secondary.configure(
-            scrollregion=self.canvas_secondary.bbox("all")
+                scrollregion=self.canvas_secondary.bbox("all")
             )
         )
 
         self.canvas_secondary.create_window((0, 0), window=self.scrollable_frame_secondary, anchor="nw")
         self.canvas_secondary.configure(xscrollcommand=self.scrollbar_secondary.set)
 
-        self.canvas_secondary.grid(row=2, column=0, sticky=N+S+E+W)
-        self.scrollbar_secondary.grid(row=3, column=0, sticky=N+S+E+W)
+        self.canvas_secondary.grid(row=2, column=0, sticky=N + S + E + W)
+        self.scrollbar_secondary.grid(row=3, column=0, sticky=N + S + E + W)
 
         for i, card in enumerate(self.secondary_cards):
             card.tkinter_display(self.scrollable_frame_secondary)
@@ -115,15 +202,15 @@ class DeckSelectionApp:
         self.scrollable_frame_splash.bind(
             "<Configure>",
             lambda e: self.canvas_splash.configure(
-            scrollregion=self.canvas_splash.bbox("all")
+                scrollregion=self.canvas_splash.bbox("all")
             )
         )
 
         self.canvas_splash.create_window((0, 0), window=self.scrollable_frame_splash, anchor="nw")
         self.canvas_splash.configure(xscrollcommand=self.scrollbar_splash.set)
 
-        self.canvas_splash.grid(row=4, column=0, sticky=N+S+E+W)
-        self.scrollbar_splash.grid(row=5, column=0, sticky=N+S+E+W)
+        self.canvas_splash.grid(row=4, column=0, sticky=N + S + E + W)
+        self.scrollbar_splash.grid(row=5, column=0, sticky=N + S + E + W)
 
         for i, card in enumerate(self.splash_cards):
             card.tkinter_display(self.scrollable_frame_splash)
@@ -133,21 +220,21 @@ class DeckSelectionApp:
         self.selected_treeview.heading("Name", text="Name")
         self.selected_treeview.heading("Cost", text="Cost")
         self.selected_treeview.column("Cost", anchor=CENTER)
-        self.selected_treeview.grid(row=0, column=7, rowspan=6, sticky=N+S+E+W)
+        self.selected_treeview.grid(row=1, column=7, rowspan=6, sticky=N + S + E + W)
         self.selected_treeview.bind("<Double-Button-1>", self.remove_selected_card)
 
         # Add text entry for deck name
         self.deck_name_entry = Entry(self.root)
-        self.deck_name_entry.grid(row=6, column=0, columnspan=6, sticky=N+S+E+W)
+        self.deck_name_entry.grid(row=7, column=0, columnspan=6, sticky=N + S + E + W)
 
         # Add button to save deck
         self.save_deck_button = Button(self.root, text="Save Deck", command=self.save_deck)
-        self.save_deck_button.grid(row=6, column=6, columnspan=2, sticky=N+S+E+W)
+        self.save_deck_button.grid(row=7, column=6, columnspan=2, sticky=N + S + E + W)
 
         # Configure grid weights to make the listboxes expand with the window
         for i in range(8):
             self.root.grid_columnconfigure(i, weight=1)
-        for i in range(7):
+        for i in range(8):
             self.root.grid_rowconfigure(i, weight=1)
 
     def update_selected_treeview(self):
@@ -183,7 +270,7 @@ class DeckSelectionApp:
             }
 
             try:
-                with open("/home/henderson/Documents/GOAL_Card_Game/decks.json", "r") as file:
+                with open("decks.json", "r") as file:
                     all_decks = json.load(file)
             except FileNotFoundError:
                 all_decks = []
@@ -195,7 +282,7 @@ class DeckSelectionApp:
 
             all_decks.append(deck_data)
 
-            with open("/home/henderson/Documents/GOAL_Card_Game/decks.json", "w") as file:
+            with open("decks.json", "w") as file:
                 json.dump(all_decks, file, indent=4)
 
             self.selected_cards.clear()
@@ -206,9 +293,20 @@ class DeckSelectionApp:
             print("Deck must contain 30 cards")
 
 if __name__ == "__main__":
+
+    def on_closing():
+        for widget in root.winfo_children():
+            for subwidget in widget.winfo_children():
+                subwidget.destroy()
+            widget.destroy()
+        root.destroy()
+        gc.collect()
+    
     root = Tk()
+    root.columnconfigure(0, weight=1)
+    root.rowconfigure(0, weight=1)
+    root.title("GOAL: Deck creation")
+    root.protocol("WM_DELETE_WINDOW", on_closing)
     configure_style(ttk.Style())
-    # app = DeckSelectionApp(root, ID.wildlife, ID.monstruous, ID.historical)
-    # app = DeckSelectionApp(root, ID.monstruous, ID.historical, ID.wildlife)
-    app = DeckSelectionApp(root, ID.futuristic, ID.fantasy, ID.monstruous, loaded_deck="Control_FUFAMO")
+    app = DeckSelectionApp(root)
     root.mainloop()

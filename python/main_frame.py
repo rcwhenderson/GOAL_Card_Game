@@ -7,32 +7,33 @@ from decks import *
 import json
 from decks_graphic import dict_dicts
 
-root = Tk()
-root.columnconfigure(0, weight=1)
-root.rowconfigure(0, weight=1)
-root.title("GOAL: The Card Game")
-style = ttk.Style()
-configure_style(style)
+if __name__ == "__main__":
+    root = Tk()
+    root.columnconfigure(0, weight=1)
+    root.rowconfigure(0, weight=1)
+    root.title("GOAL: The Card Game")
+    style = ttk.Style()
+    configure_style(style)
 
-content = ttk.Frame(root)
-content.grid(column=0, row=0, sticky=(N, S, E, W))
-content.columnconfigure(0, weight=1)
-content.rowconfigure(0, weight=1)
-content.rowconfigure(1, weight=1)
-content.rowconfigure(2, weight=1)
-with open("/home/henderson/Documents/GOAL_Card_Game/decks.json", "r") as file:
-    all_decks = json.load(file)
-# name_deck_P1 = "Aggro_WIMOHI"
-name_deck_P1 = "Control_FUFAMO"
-name_deck_P2 = "Exile_MOHIWI"
-deck_names_P1 = [deck for deck in all_decks if deck["name"] == name_deck_P1][0]
-deck_names_P2 = [deck for deck in all_decks if deck["name"] == name_deck_P2][0]
-deck_P1 = []
-deck_P2 = []
-for card_name in deck_names_P1["cards"]:
-    deck_P1.append(dict_dicts[card_name[0]][card_name[1]]())
-for card_name in deck_names_P2["cards"]:
-    deck_P2.append(dict_dicts[card_name[0]][card_name[1]]())
-GOAL_game = Game(root, content, deck_P1, deck_P2)
+    content = ttk.Frame(root)
+    content.grid(column=0, row=0, sticky=(N, S, E, W))
+    content.columnconfigure(0, weight=1)
+    content.rowconfigure(0, weight=1)
+    content.rowconfigure(1, weight=1)
+    content.rowconfigure(2, weight=1)
+    with open("decks.json", "r") as file:
+        all_decks = json.load(file)
+    # name_deck_P1 = "Aggro_WIMOHI"
+    name_deck_P1 = "Control_FUFAMO"
+    name_deck_P2 = "Exile_MOHIWI"
+    deck_names_P1 = [deck for deck in all_decks if deck["name"] == name_deck_P1][0]
+    deck_names_P2 = [deck for deck in all_decks if deck["name"] == name_deck_P2][0]
+    deck_P1 = []
+    deck_P2 = []
+    for card_name in deck_names_P1["cards"]:
+        deck_P1.append(dict_dicts[card_name[0]][card_name[1]]())
+    for card_name in deck_names_P2["cards"]:
+        deck_P2.append(dict_dicts[card_name[0]][card_name[1]]())
+    GOAL_game = Game(root, content, deck_P1, deck_P2)
 
-root.mainloop()
+    root.mainloop()
