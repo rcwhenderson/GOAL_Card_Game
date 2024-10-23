@@ -6,6 +6,9 @@ from defs import Player, Tactic, Gear, rare, pos, ID, step, configure_style, Gam
 from card_tools import get_curr_screen_geometry
 import json
 import gc
+import psutil
+import threading
+import time
 
 dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy, ID.futuristic: dict_futuristic, ID.monstruous: dict_monstruous}
 dict_abrev = {"WI": ID.wildlife, "HI": ID.historical, "FA": ID.fantasy, "FU": ID.futuristic, "MO": ID.monstruous}
@@ -76,9 +79,10 @@ class DeckSelectionApp:
         self.deck_treeview.column("ID", width=150)
 
         for id in dict_dicts.keys():
-            self.deck_treeview.insert("", "end", values=id)
-            self.deck_treeview.tag_configure(dict_ID_color[id], background=dict_ID_color[id])
-            self.deck_treeview.item(self.deck_treeview.get_children()[-1], tags=(dict_ID_color[id],))
+            if id not in {self.main, self.secondary, self.splash}:
+                self.deck_treeview.insert("", "end", values=id)
+                self.deck_treeview.tag_configure(dict_ID_color[id], background=dict_ID_color[id])
+                self.deck_treeview.item(self.deck_treeview.get_children()[-1], tags=(dict_ID_color[id],))
 
         self.deck_treeview.grid(row=0, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
 
@@ -294,18 +298,33 @@ class DeckSelectionApp:
 
 if __name__ == "__main__":
 
+    def monitor_resources():
+        while True:
+            cpu_usage = psutil.cpu_percent(interval=1)
+            memory_info = psutil.virtual_memory()
+            print(f"CPU Usage: {cpu_usage}%")
+            print(f"Memory Usage: {memory_info.percent}%")
+            time.sleep(1)
+
+    monitor_thread = threading.Thread(target=monitor_resources, daemon=True)
+    monitor_thread.start()
+
     def on_closing():
-        for widget in root.winfo_children():
-            for subwidget in widget.winfo_children():
-                subwidget.destroy()
-            widget.destroy()
+        try:
+            for card_graphic in app.scrollable_frame_main.winfo_children():
+                card_graphic.destroy()
+            for card_graphic in app.scrollable_frame_secondary.winfo_children():
+                card_graphic.destroy()
+            for card_graphic in app.scrollable_frame_splash.winfo_children():
+                card_graphic.destroy()
+        except AttributeError:
+            pass
         root.destroy()
         gc.collect()
     
     root = Tk()
     root.columnconfigure(0, weight=1)
     root.rowconfigure(0, weight=1)
-    root.title("GOAL: Deck creation")
     root.protocol("WM_DELETE_WINDOW", on_closing)
     configure_style(ttk.Style())
     app = DeckSelectionApp(root)
