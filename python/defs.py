@@ -42,6 +42,8 @@ def configure_style(style):
     style.configure("Instructions.TLabel", background="khaki", font=("Arial", 10))
     style.configure("FriendlyScore.TLabel", background="khaki", foreground="darkgreen", font=("Arial", 12, "bold"))
     style.configure("OpposingScore.TLabel", background="khaki", foreground="darkred", font=("Arial", 12, "bold"))
+    style.configure("End.TLabel", background="khaki", font=("Arial", 24, "bold"))
+    style.configure("End.TButton", background="khaki", font=("Arial", 24, "bold"))
 
 class Player:
     def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Effect, Keywords, Position=pos.none):
@@ -163,7 +165,7 @@ class Player:
             self.attack_button.state(["!disabled"])
             self.defense_button.state(["!disabled"])
             self.game.state = state.playing
-            self.game.info.instructions.set("Choose the position")
+            self.game.info.update_instructions("Choose the position")
         elif (self.place == self.game.friendly_field) & (self.game.state == state.base) & (not self.tired) & (not self.game.changed_pos_free) & (not self.game.last_chance):
             self.ask_change_position()
         elif (self.game.state == state.targeting):
@@ -435,7 +437,7 @@ class Tactic:
         type_wdg = ttk.Label(inner_card, text="Tactic", style="Tactic."+self.ID+".TLabel")
         type_wdg.grid(column=0, row=1, columnspan=2)
         type_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
-        description_wdg = Text(inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 9))
+        description_wdg = Text(inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 10))
         description_wdg.insert(1.0, self.descript)
         apply_bold_to_all_words(description_wdg)
         description_wdg['state'] = 'disabled'
@@ -499,7 +501,7 @@ class Gear:
         type_wdg = ttk.Label(inner_card, text="Gear", style="Gear."+self.ID+".TLabel")
         type_wdg.grid(column=0, row=1, columnspan=2)
         type_wdg.bind("<Button-1>", lambda e: self.name_button_effect())
-        description_wdg = Text(inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 9))
+        description_wdg = Text(inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 10))
         description_wdg.insert(1.0, self.descript)
         apply_bold_to_all_words(description_wdg)
         description_wdg['state'] = 'disabled'
@@ -1026,8 +1028,6 @@ class Info:
         self.turn = 1
         self.display_turn = StringVar()
         self.display_turn.set("T{} {}".format(self.turn, self.game.friendly_player))
-        self.instructions = StringVar()
-        self.instructions.set("Try to play a card")
 
     def change_thinking_to(self, player, value, diff = False):
         if player == "P1":
@@ -1043,6 +1043,11 @@ class Info:
                 self.P2_thinking[0] = value
             self.P2_display_thinking.set("{}/{}".format(self.P2_thinking[0], self.P2_thinking[1]))
 
+    def update_instructions(self, new_instructions):
+        self.text_instructions.delete(1.0, END)
+        self.text_instructions.insert(END, new_instructions)
+        self.display()
+
     def display(self):
         self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="khaki", width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
@@ -1050,10 +1055,12 @@ class Info:
         self.graphic.grid_rowconfigure(1, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
         self.graphic.grid(column=7, row=0, padx=5, pady=5)
-        text_instructions = ttk.Label(self.graphic, textvariable=self.instructions, style="Instructions.TLabel")
-        text_instructions.grid(column=0, row=1, columnspan=2)
         general_info_button = ttk.Button(self.graphic, text="End turn/Cancel", style="General.TButton", command=self.info_button_effect)
         general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2)
+        self.text_instructions = Text(self.graphic, background="khaki", height=7, width=40, wrap="word", font=("Arial", 10))
+        self.text_instructions.insert(1.0, "Try to play a card")
+        self.text_instructions['state'] = 'disabled'
+        self.text_instructions.grid(column=0, row=1, columnspan=2)
         text_friendly_score = self.P1_display_score if "P1" == self.game.friendly_player else self.P2_display_score
         friendly_score = ttk.Label(self.graphic, textvariable=text_friendly_score, style="FriendlyScore.TLabel", padding=20)
         friendly_score.grid(column=0, row=2, sticky=(W))
@@ -1068,11 +1075,23 @@ class Info:
 
     def confirm_end_turn(self):
         self.popup = Toplevel(self.game.root, width=self.game.screen_width, height=self.game.screen_height)
+        self.popup.title("End Turn Confirmation")
         self.popup.grid_propagate(False)
-        end_button = ttk.Button(self.popup, text="End turn", command=self.end_button_effect)
-        end_button.grid(row=0, column=0, padx=5, pady=5, sticky=(N, S, E, W))
-        cancel_button = ttk.Button(self.popup, text="Cancel", command=self.popup.destroy)
-        cancel_button.grid(row=0, column=1, padx=5, pady=5, sticky=(N, S, E, W))
+        # self.popup.geometry(f"{self.game.screen_width//4}x{self.game.screen_height//6}+{self.game.screen_width//3}+{self.game.screen_height//3}")
+        self.popup.configure(bg="khaki")
+        
+        message_label = ttk.Label(self.popup, text="Are you sure you want to end your turn?", style="End.TLabel", background="khaki")
+        message_label.grid(row=0, column=0, columnspan=2, padx=10, pady=10)
+        
+        end_button = ttk.Button(self.popup, text="End Turn", command=self.end_button_effect, style="End.TButton")
+        end_button.grid(row=1, column=0, padx=300, pady=300, sticky=(N, S, E, W))
+        
+        cancel_button = ttk.Button(self.popup, text="Cancel", command=self.popup.destroy, style="End.TButton")
+        cancel_button.grid(row=1, column=1, padx=300, pady=300, sticky=(N, S, E, W))
+        
+        for i in range(2):
+            self.popup.grid_columnconfigure(i, weight=1)
+        self.popup.grid_rowconfigure(1, weight=1)
 
     def end_button_effect(self):
         self.game.end_turn()
@@ -1086,7 +1105,7 @@ class Info:
                     card.attack_button.state(["disabled"])
                     card.defense_button.state(["disabled"])
             self.game.state = state.base
-            self.game.info.instructions.set("Try to play a card")
+            self.game.info.update_instructions("Try to play a card")
         elif (self.game.state == state.targeting) and (self.game.no_cancel == False):
             self.game.indicator_target.set(1)
             self.game.indicator_target.set(0)
@@ -1440,6 +1459,17 @@ class Game:
                 card.effect(step.end_round, card, self)
             for card in self.friendly_field.cards:
                 card.effect(step.end_round, card, self)
+            if self.info.P1_score >= self.info.P2_score + 3:
+                winning_screen("P1")
+            elif self.info.P2_score >= self.info.P1_score + 3:
+                winning_screen("P2")
+            elif self.info.turn > 10:
+                if self.info.P1_score > self.info.P2_score:
+                    winning_screen("P1")
+                elif self.info.P2_score > self.info.P1_score:
+                    winning_screen("P2")
+                else:
+                    tie_screen()
             self.only_highest_attack = False
             self.two_goals_P1 = False
             self.two_goals_P2 = False
@@ -1471,3 +1501,27 @@ class Game:
                     card.defense_button.state(["!disabled"])
                 card.effect(step.start_turn, card, self)
         self.info.popup.destroy()
+
+        def winning_screen(player):
+            self.popup = Toplevel(self.root)
+            self.popup.title("Game Over")
+            self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
+            self.popup.configure(bg="khaki")
+            win_label = ttk.Label(self.popup, text="{} Wins!".format(player), style="End.TLabel")
+            win_label.pack(expand=True)
+            ok_button = ttk.Button(self.popup, text="OK", command=end_game, style="General.TButton")
+            ok_button.pack(pady=20)
+
+        def tie_screen():
+            self.popup = Toplevel(self.root)
+            self.popup.title("Game Over")
+            self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
+            self.popup.configure(bg="khaki")
+            win_label = ttk.Label(self.popup, text="It's a tie!", style="End.TLabel")
+            win_label.pack(expand=True)
+            ok_button = ttk.Button(self.popup, text="OK", command=end_game, style="End.TButton")
+            ok_button.pack(pady=20)
+
+        def end_game():
+            self.popup.destroy()
+            self.root.destroy()

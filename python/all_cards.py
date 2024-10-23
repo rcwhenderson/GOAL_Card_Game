@@ -821,13 +821,9 @@ def effect_napping_martian(step_given, itself, game):
         game.no_cancel = cancel_status
         if not target == None:
             if target.cost <=2:
-                target.attack_button.state(["disabled"])
-                target.defense_button.state(["disabled"])
-                target.attack = target.init_attack
-                target.defense = target.init_defense
-                target.tired = True
-                target.change_position(pos.none)
                 target.remove_gear()
+                target.keywords = target.init_keywords
+                reset_card(target)
                 if target_hand.size < 7:
                     target.move_to(target_hand)
                 else:
@@ -995,13 +991,9 @@ def effect_alien_abduction(step_given, itself, game):
     target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
     game.no_cancel = cancel_status
     if not target == None:
-        target.attack = target.init_attack
-        target.defense = target.init_defense
-        target.attack_button.state(["disabled"])
-        target.defense_button.state(["disabled"])
-        target.tired = True
-        target.change_position(pos.none)
         target.remove_gear()
+        target.keywords = target.init_keywords
+        reset_card(target)
         if target_hand.size < 7:
             target.move_to(target_hand)
         else:

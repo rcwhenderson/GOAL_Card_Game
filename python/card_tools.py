@@ -134,11 +134,11 @@ def apply_bold_to_all_words(text_widget):
 
 def base_sentence(game):
     if game.friendly_thinking[0] >= min([card.cost for card in game.friendly_hand.cards]):
-        game.info.instructions.set("Try to play a card")
+        game.info.update_instructions("Try to play a card")
     elif not np.all([(card.attack_button.state == "disabled" and card.defense_button.state == "disabled") for card in game.friendly_field.cards]):
-        game.info.instructions.set("Don't forget to attack")
+        game.info.update_instructions("Don't forget to attack")
     else:
-        game.info.instructions.set("This looks done")
+        game.info.update_instructions("This looks done")
 
 def friendly(game, card):
     yes = card.owner == game.friendly_player
@@ -158,7 +158,7 @@ def get_target(game):
         return chosen_target
 
 def until_target_in(game, target_place_array, player, message = "Choose target", for_gear = False, for_combat = False):
-    game.info.instructions.set(message)
+    game.info.update_instructions(message)
     n_targets = 0
     for target_place in target_place_array:
         if for_combat:
@@ -179,12 +179,12 @@ def until_target_in(game, target_place_array, player, message = "Choose target",
             target_number = random.randint(0, target_place.size - 1)
             target = target_place.cards[target_number]
         if target == None:
-            game.info.instructions.set("Try to play a card")
+            game.info.update_instructions("Try to play a card")
             return None
         if target.place in target_place_array:
             if ((not for_gear) or (for_gear and target.gear == None)) and ((not for_combat) or (for_combat and not key.untargetable_combat in target.all_keywords())):
                 resolved = True
-    game.info.instructions.set("Try to play a card")
+    game.info.update_instructions("Try to play a card")
     return target
 
 def summon(game, player, card, position = pos.none):
@@ -196,12 +196,6 @@ def summon(game, player, card, position = pos.none):
     return card
 
 def injure(game, card):
-    card.position = pos.none
-    card.tired = True
-    card.attack = card.init_attack
-    card.defense = card.init_defense
-    card.attack_button.state(["disabled"])
-    card.defense_button.state(["disabled"])
     target_hospital = game.friendly_hospital if friendly(game, card) else game.opposing_hospital
     card.move_to(target_hospital)
 
@@ -215,6 +209,7 @@ def injure_step(game, array_cards):
         card.effect(step.injury, card, game)
         card.remove_gear()
         card.keywords = card.init_keywords
+        reset_card(card)
     for card_opp in game.opposing_field.cards:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
             card_opp.effect(step.injured_friend, card_opp, game)
@@ -225,3 +220,11 @@ def injure_step(game, array_cards):
             card_friend.effect(step.injured_friend, card_friend, game)
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
             card_friend.effect(step.injured_opponent, card_friend, game)
+
+def reset_card(card):
+    card.position = pos.none
+    card.tired = True
+    card.attack = card.init_attack
+    card.defense = card.init_defense
+    card.attack_button.state(["disabled"])
+    card.defense_button.state(["disabled"])

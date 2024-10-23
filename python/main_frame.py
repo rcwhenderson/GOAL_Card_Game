@@ -22,8 +22,8 @@ content.rowconfigure(1, weight=1)
 content.rowconfigure(2, weight=1)
 with open("/home/henderson/Documents/GOAL_Card_Game/decks.json", "r") as file:
     all_decks = json.load(file)
-name_deck_P1 = "Aggro_WIMOHI"
-# name_deck_P2 = "Control_FUFAMO"
+# name_deck_P1 = "Aggro_WIMOHI"
+name_deck_P1 = "Control_FUFAMO"
 name_deck_P2 = "Exile_MOHIWI"
 deck_names_P1 = [deck for deck in all_decks if deck["name"] == name_deck_P1][0]
 deck_names_P2 = [deck for deck in all_decks if deck["name"] == name_deck_P2][0]
