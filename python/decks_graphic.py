@@ -16,10 +16,10 @@ dict_abrev = {"WI": ID.wildlife, "HI": ID.historical, "FA": ID.fantasy, "FU": ID
 class DeckSelectionApp:
     def __init__(self, root, loaded_deck=None):
         self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
-        self.card_width = 150 / 1536 * self.screen_width
-        self.card_height = 220 / 864 * self.screen_height
-        self.hand_width = 1150 / 1536 * self.screen_width
-        self.hand_height = 240 / 864 * self.screen_height
+        self.card_width = 140 / 1536 * self.screen_width
+        self.card_height = 200 / 864 * self.screen_height
+        self.hand_width = 1100 / 1536 * self.screen_width
+        self.hand_height = 210 / 864 * self.screen_height
         self.root = root
         self.root.title("Deck Selection")
         self.selected_cards = []
