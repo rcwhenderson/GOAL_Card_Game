@@ -133,12 +133,17 @@ def apply_bold_to_all_words(text_widget):
         apply_bold_to_word(word, text_widget)
 
 def base_sentence(game):
-    if game.friendly_thinking[0] >= min([card.cost for card in game.friendly_hand.cards]):
-        game.info.update_instructions("Try to play a card")
-    elif not np.all([(card.attack_button.state == "disabled" and card.defense_button.state == "disabled") for card in game.friendly_field.cards]):
-        game.info.update_instructions("Don't forget to attack")
+    min_cost = min([card.cost for card in game.friendly_hand.cards]) if game.friendly_hand.size > 0 else 1000
+    friendly_thinking = game.info.P1_thinking if game.friendly_player == "P1" else game.info.P2_thinking
+    if game.last_chance:
+        game.info.update_instructions("Choose a Last chance card (if you want to)")
+    elif friendly_thinking[0] >= min_cost:
+        game.info.update_instructions("Want to play a card ? Click on it !")
+    elif not np.all([((card.position == pos.attack and card.tired == True) or (card.position == pos.defense and (card.tired == True or key.defender_attack not in card.all_keywords()))) for card in game.friendly_field.cards]) and game.opposing_field.size > 0:
+        # print([((card.position == pos.attack and card.tired == True) or (card.position == pos.defense and (card.tired == True or key.defender_attack not in card.all_keywords()))) for card in game.friendly_field.cards])
+        game.info.update_instructions("Don't forget to attack !")
     else:
-        game.info.update_instructions("This looks done")
+        game.info.update_instructions("Not much left to do...")
 
 def friendly(game, card):
     yes = card.owner == game.friendly_player
@@ -157,8 +162,14 @@ def get_target(game):
         game.state = state.base
         return chosen_target
 
-def until_target_in(game, target_place_array, player, message = "Choose target", for_gear = False, for_combat = False):
+def until_target_in(game, target_place_array, player, message = "Choose target", for_gear = False, for_combat = False, button_message = None):
     game.info.update_instructions(message)
+    if not button_message == None:
+        game.info.general_info_button.configure(text=button_message)
+    elif game.no_cancel:
+        game.info.general_info_button.configure(text="Cannot cancel")
+    else:
+        game.info.general_info_button.configure(text="Cancel")
     n_targets = 0
     for target_place in target_place_array:
         if for_combat:
@@ -196,6 +207,7 @@ def summon(game, player, card, position = pos.none):
     return card
 
 def injure(game, card):
+    reset_card(card)
     target_hospital = game.friendly_hospital if friendly(game, card) else game.opposing_hospital
     card.move_to(target_hospital)
 
@@ -209,7 +221,6 @@ def injure_step(game, array_cards):
         card.effect(step.injury, card, game)
         card.remove_gear()
         card.keywords = card.init_keywords
-        reset_card(card)
     for card_opp in game.opposing_field.cards:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
             card_opp.effect(step.injured_friend, card_opp, game)
@@ -226,5 +237,5 @@ def reset_card(card):
     card.tired = True
     card.attack = card.init_attack
     card.defense = card.init_defense
-    card.attack_button.state(["disabled"])
-    card.defense_button.state(["disabled"])
+    # card.attack_button.state(["disabled"])
+    # card.defense_button.state(["disabled"])

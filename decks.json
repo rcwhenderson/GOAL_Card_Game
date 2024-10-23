@@ -125,131 +125,6 @@
         ]
     },
     {
-        "name": "Control_FUFAMO",
-        "cards": [
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FANTASY",
-                "Solitary Hero"
-            ],
-            [
-                "FANTASY",
-                "Solitary Hero"
-            ],
-            [
-                "FANTASY",
-                "Solitary Hero"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FUTURISTIC",
-                "Electrotrap"
-            ],
-            [
-                "FUTURISTIC",
-                "Electrotrap"
-            ],
-            [
-                "MONSTRUOUS",
-                "Soul Fog"
-            ],
-            [
-                "MONSTRUOUS",
-                "Soul Fog"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FANTASY",
-                "Witch Glare"
-            ],
-            [
-                "FANTASY",
-                "Witch Glare"
-            ],
-            [
-                "MONSTRUOUS",
-                "Dracola"
-            ],
-            [
-                "FUTURISTIC",
-                "King Blobst III"
-            ],
-            [
-                "FANTASY",
-                "Magic Mirror"
-            ],
-            [
-                "FUTURISTIC",
-                "Giant Metal Robot"
-            ],
-            [
-                "MONSTRUOUS",
-                "Rise Of The Deads"
-            ]
-        ]
-    },
-    {
         "name": "Exile_MOHIWI",
         "cards": [
             [
@@ -371,6 +246,131 @@
             [
                 "WILDLIFE",
                 "Starving Heya"
+            ]
+        ]
+    },
+    {
+        "name": "Control_FUFAMO",
+        "cards": [
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FANTASY",
+                "Solitary Hero"
+            ],
+            [
+                "FANTASY",
+                "Solitary Hero"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "MONSTRUOUS",
+                "Dracola"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
+            ],
+            [
+                "MONSTRUOUS",
+                "Rise Of The Deads"
             ]
         ]
     }

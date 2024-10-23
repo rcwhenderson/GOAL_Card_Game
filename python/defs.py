@@ -21,8 +21,10 @@ def configure_style(style):
         style.configure("Cost."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 10), foreground="darkblue")
         style.configure("Inner"+ID+".TFrame", background=dict_ID_color[ID])
     style.configure("Attack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 8, "bold"))
+    style.configure("BigAttack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 24, "bold"))
     style.map("Attack.TButton", background=[("disabled", "mistyrose")], foreground=[("disabled", "darkred")])
     style.configure("Defense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 8, "bold"))
+    style.configure("BigDefense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 24, "bold"))
     style.map("Defense.TButton", background=[("disabled", "mintcream")], foreground=[("disabled", "darkgreen")])
     style.configure("Friendly.TFrame", background="honeydew")
     style.configure("Opposing.TFrame", background="mistyrose")
@@ -136,10 +138,21 @@ class Player:
 
     def ask_change_position(self):
         self.game.info.popup = Toplevel(self.game.root)
-        end_button = ttk.Button(self.game.info.popup, text="Change position", command=self.change_button_effect)
-        end_button.grid(row=0, column=0, padx=5, pady=5, sticky=(N, S, E, W))
-        cancel_button = ttk.Button(self.game.info.popup, text="Cancel", command=self.game.info.popup.destroy)
-        cancel_button.grid(row=0, column=1, padx=5, pady=5, sticky=(N, S, E, W))        
+        self.game.info.popup.title("Change Position")
+        self.game.info.popup.configure(bg="khaki")
+        
+        message_label = ttk.Label(self.game.info.popup, text="Do you want to change the position?", style="End.TLabel", background="khaki")
+        message_label.grid(row=0, column=0, columnspan=2, padx=10, pady=10)
+        style_button = "BigAttack.TButton" if self.position == pos.defense else "BigDefense.TButton"
+        end_button = ttk.Button(self.game.info.popup, text="Change Position", command=self.change_button_effect, style=style_button)
+        end_button.grid(row=1, column=0, padx=10, pady=10, sticky=(N, S, E, W))
+        
+        cancel_button = ttk.Button(self.game.info.popup, text="Cancel", command=self.game.info.popup.destroy, style="End.TButton")
+        cancel_button.grid(row=1, column=1, padx=10, pady=10, sticky=(N, S, E, W))
+        
+        for i in range(2):
+            self.game.info.popup.grid_columnconfigure(i, weight=1)
+        self.game.info.popup.grid_rowconfigure(1, weight=1)
 
     def change_button_effect(self):
             self.tired = True
@@ -165,7 +178,8 @@ class Player:
             self.attack_button.state(["!disabled"])
             self.defense_button.state(["!disabled"])
             self.game.state = state.playing
-            self.game.info.update_instructions("Choose the position")
+            self.game.info.update_instructions("Choose the position to play it")
+            self.game.info.general_info_button.configure(text="I don't want to play it")
         elif (self.place == self.game.friendly_field) & (self.game.state == state.base) & (not self.tired) & (not self.game.changed_pos_free) & (not self.game.last_chance):
             self.ask_change_position()
         elif (self.game.state == state.targeting):
@@ -213,7 +227,7 @@ class Player:
             self.move_to(target_field)
             self.game.state = state.base
         else:
-            to_bench = until_target_in(self.game, [target_field], self.owner, "Send to bench {}".format(self.name))
+            to_bench = until_target_in(self.game, [target_field], self.owner, "Chose target to send to bench to play {} in its place".format(self.name))
             if not to_bench == None:
                 to_bench.move_to(target_bench)
                 self.move_to(target_field)
@@ -233,6 +247,9 @@ class Player:
                 self.game.n_cards_played_this_turn += 1
                 for card in self.game.friendly_field.cards:
                     card.effect(step.player_played, card, self.game)
+        if from_hand:
+            base_sentence(self.game)
+            self.game.info.general_info_button.configure(text="End turn")
         print("Player {} played by {}".format(self.name, self.owner))
 
     def combat_effect(self):
@@ -241,7 +258,7 @@ class Player:
         opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent {}".format(self.name), for_combat=True)
         self.change_position(position_to_return)
         if not opponent == None:
-            valid = opponent.position == pos.attack or len([card for card in self.game.opposing_field.cards if card.position == pos.attack]) == 0
+            valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
             if valid or (key.flying  in self.all_keywords()):
                 self.tired = True
                 to_remove = []
@@ -367,6 +384,9 @@ class Tactic:
             self.game.n_cards_played_this_turn += 1
             for card in self.game.friendly_field.cards:
                 card.effect(step.tactic_played, card, self.game)
+        if from_hand:
+            base_sentence(self.game)
+            self.game.info.general_info_button.configure(text="End turn")
         print("Tactic {} played by {}".format(self.name, self.owner))
 
     def name_button_effect(self):
@@ -552,6 +572,9 @@ class Gear:
                         card.effect(step.gear_played, card, self.game)
         else:
             self.place.remove_card(self.number)
+        if from_hand:
+            base_sentence(self.game)
+            self.game.info.general_info_button.configure(text="End turn")
         print("Gear {} played by {}".format(self.name, self.owner))
 
     def name_button_effect(self):
@@ -668,7 +691,7 @@ class Deck:
             place_column = 3
             place_row = 0
         deck_background = "darkslateblue" if self.owner == self.game.friendly_player else "mistyrose"
-        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=deck_background, width=self.game.card_width, height=self.game.card_height)
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="sunken", background=deck_background, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
         text_content = "Deck" if self.owner == self.game.friendly_player else "Opposing deck"
@@ -713,17 +736,8 @@ class Hand:
                 self.cards[i].number = i
                 self.cards[i].redisplay()
 
-    def add_empty_card(self):
-        self.empty_card = Frame(self.graphic, bg="lavender", width=self.game.card_width, height=self.game.card_height)
-        self.empty_card.grid_propagate(False)
-        self.empty_card.grid_rowconfigure(0, weight=1)
-        self.empty_card.grid_columnconfigure(0, weight=1)
-        self.empty_card.grid(column=0, row=0, padx=5, pady=5)
-        text_friendly_empty_card = ttk.Label(self.empty_card, text="You have no cards", style="Friendly.TLabel")
-        text_friendly_empty_card.grid(column=0, row=0)
-
     def display(self):
-        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="lavender", width=self.game.hand_width, height=self.game.hand_height)
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="sunken", background="lavender", width=self.game.hand_width, height=self.game.hand_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=0, row=2, sticky=(N, S, E, W), columnspan=5, padx=5, pady=5)
         for card in self.cards:
@@ -771,18 +785,6 @@ class Field:
                 self.cards[i].number = i
                 self.cards[i].redisplay()
 
-    def add_empty_card(self):
-        color_empty_card = "honeydew" if self.owner == self.game.friendly_player else "mistyrose"
-        self.empty_card = Frame(self.graphic, bg=color_empty_card, width=self.game.card_width, height=self.game.card_height)
-        self.empty_card.grid_propagate(False)
-        self.empty_card.grid_rowconfigure(0, weight=1)
-        self.empty_card.grid_columnconfigure(0, weight=1)
-        self.empty_card.grid(column=0, row=0, padx=5, pady=5)
-        text_content = "Friendly field empty" if self.owner == self.game.friendly_player else "Opposing field empty"
-        text_style = "Friendly.TLabel" if self.owner == self.game.friendly_player else "Opposing.TLabel"
-        text_friendly_empty_card = ttk.Label(self.empty_card, text=text_content, style=text_style)
-        text_friendly_empty_card.grid(column=0, row=0)
-
     def display(self):
         if self.owner == self.game.friendly_player:
             place_column = 0
@@ -792,7 +794,8 @@ class Field:
             place_column = 0
             place_row = 0
             style_field = "Opposing.TFrame"
-        self.graphic = ttk.Frame(self.game.frame, borderwidth=5, relief="ridge", style=style_field)
+        self.graphic = ttk.Frame(self.game.frame, borderwidth=5, relief="sunken", style=style_field, width=self.game.hand_width, height=self.game.hand_height)
+        self.graphic.grid_propagate(False)
         self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), columnspan=5, padx=5, pady=5)
         self.graphic.columnconfigure(0, weight=1)
         self.graphic.columnconfigure(1, weight=1)
@@ -843,7 +846,7 @@ class Bench:
             place_column = 0
             place_row = 0
             background_bench = "mistyrose"
-        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_bench, width=self.game.card_width, height=self.game.card_height)
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="sunken", background=background_bench, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -856,20 +859,26 @@ class Bench:
         self.graphic.bind('<Leave>', lambda e: friendly_bench_button.configure(text=button_text))
 
     def show(self, to_choose=False):
-        self.popup = Toplevel(self.game.root)
+        if self.owner == self.game.friendly_player:
+            background_bench = "honeydew"
+            style_bench = "Friendly.TButton"
+        else:
+            background_bench = "mistyrose"
+            style_bench = "Opposing.TButton"
+        self.popup = Toplevel(self.game.root, background=background_bench)
         self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         list_of_cards = [f"{card.name} ({card.attack};{card.defense})" for card in self.cards]
         self.list_var = StringVar(value=list_of_cards)
         if list_of_cards == []:
-            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var)
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, background=background_bench)
         else:
-            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)))
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)), background=background_bench)
         self.listbox.grid(row=0, column=0)
         if to_choose:
-            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect, style=style_bench)
             ok_button.grid(row=1, column=0)
         else:
-            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
+            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy, style=style_bench)
             close_button.grid(row=1, column=0)
     
     def OK_button_effect(self):
@@ -911,7 +920,7 @@ class Hospital:
             place_column = 1
             place_row = 0
             background_hospital = "mistyrose"
-        self.graphic = Frame(parent_frame, borderwidth=5, relief="ridge", background=background_hospital, width=self.game.card_width, height=self.game.card_height)
+        self.graphic = Frame(parent_frame, borderwidth=5, relief="sunken", background=background_hospital, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -924,20 +933,26 @@ class Hospital:
         self.graphic.bind('<Leave>', lambda e: hospital_button.configure(text=button_text))
 
     def show(self, to_choose=False):
-        self.popup = Toplevel(self.game.root)
+        if self.owner == self.game.friendly_player:
+            background_hospital = "honeydew"
+            style_hospital = "Friendly.TButton"
+        else:
+            background_hospital = "mistyrose"
+            style_hospital = "Opposing.TButton"
+        self.popup = Toplevel(self.game.root, background=background_hospital)
         self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         list_of_cards = [f"{card.name} ({card.attack};{card.defense})" for card in self.cards]
         self.list_var = StringVar(value=list_of_cards)
         if list_of_cards == []:
-            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var)
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, background=background_hospital)
         else:
-            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)))
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)), background=background_hospital)
         self.listbox.grid(row=0, column=0)
         if to_choose:
-            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect, style=style_hospital)
             ok_button.grid(row=1, column=0)
         else:
-            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
+            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy, style=style_hospital)
             close_button.grid(row=1, column=0)
 
     def OK_button_effect(self):
@@ -973,11 +988,13 @@ class Exiled:
             parent_frame = self.game.frame
             place_column = 7
             place_row = 2
+            style_chosen = "Exiled.TFrame"
         if self.owner == self.game.opposing_player:
             parent_frame = self.game.opposing_box.popup
             place_column = 2
             place_row = 0
-        self.graphic = ttk.Frame(parent_frame, borderwidth=5, relief="ridge", style="Exiled.TFrame", width=self.game.card_width, height=self.game.card_height)
+            style_chosen = "Opposing.TFrame"
+        self.graphic = ttk.Frame(parent_frame, borderwidth=5, relief="sunken", style=style_chosen, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -990,20 +1007,26 @@ class Exiled:
         self.graphic.bind('<Leave>', lambda e: exiled_button.configure(text=button_text))
 
     def show(self, to_choose=False):
-        self.popup = Toplevel(self.game.root)
+        if self.owner == self.game.friendly_player:
+            background_exiled = "skyblue"
+            style_exiled = "Exile.TButton"
+        else:
+            background_exiled = "mistyrose"
+            style_exiled = "Opposing.TButton"
+        self.popup = Toplevel(self.game.root, background=background_exiled)
         self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         list_of_cards = [card.name for card in self.cards]
         self.list_var = StringVar(value=list_of_cards)
         if list_of_cards == []:
-            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var)
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, background=background_exiled)
         else:
-            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)))
+            self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, width=len(max(list_of_cards, key=len)), background=background_exiled)
         self.listbox.grid(row=0, column=0)
         if to_choose:
-            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
+            ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect, style=style_exiled)
             ok_button.grid(row=1, column=0)
         else:
-            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
+            close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy, style=style_exiled)
             close_button.grid(row=1, column=0)
     
     def OK_button_effect(self):
@@ -1044,20 +1067,24 @@ class Info:
             self.P2_display_thinking.set("{}/{}".format(self.P2_thinking[0], self.P2_thinking[1]))
 
     def update_instructions(self, new_instructions):
+        self.text_instructions['state'] = 'normal'
         self.text_instructions.delete(1.0, END)
         self.text_instructions.insert(END, new_instructions)
-        self.display()
+        self.text_instructions.tag_add("center", 1.0, END)
+        self.text_instructions['state'] = 'disabled'
 
     def display(self):
-        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="khaki", width=self.game.card_width, height=self.game.card_height)
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="sunken", background="khaki", width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_rowconfigure(1, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
         self.graphic.grid(column=7, row=0, padx=5, pady=5)
-        general_info_button = ttk.Button(self.graphic, text="End turn/Cancel", style="General.TButton", command=self.info_button_effect)
-        general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2)
-        self.text_instructions = Text(self.graphic, background="khaki", height=7, width=40, wrap="word", font=("Arial", 10))
+        self.general_info_button = ttk.Button(self.graphic, text="End turn", style="General.TButton", command=self.info_button_effect)
+        self.general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2)
+        self.text_instructions = Text(self.graphic, background="khaki", height=5, width=40, wrap="word", font=("Arial", 15), padx=5, pady=5)
+        self.text_instructions.tag_configure("center", justify='center')
+        self.text_instructions.tag_add("center", 1.0, END)
         self.text_instructions.insert(1.0, "Try to play a card")
         self.text_instructions['state'] = 'disabled'
         self.text_instructions.grid(column=0, row=1, columnspan=2)
@@ -1075,6 +1102,7 @@ class Info:
 
     def confirm_end_turn(self):
         self.popup = Toplevel(self.game.root, width=self.game.screen_width, height=self.game.screen_height)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         self.popup.title("End Turn Confirmation")
         self.popup.grid_propagate(False)
         # self.popup.geometry(f"{self.game.screen_width//4}x{self.game.screen_height//6}+{self.game.screen_width//3}+{self.game.screen_height//3}")
@@ -1105,7 +1133,8 @@ class Info:
                     card.attack_button.state(["disabled"])
                     card.defense_button.state(["disabled"])
             self.game.state = state.base
-            self.game.info.update_instructions("Try to play a card")
+            base_sentence(self.game)
+            self.general_info_button.configure(text="End turn")
         elif (self.game.state == state.targeting) and (self.game.no_cancel == False):
             self.game.indicator_target.set(1)
             self.game.indicator_target.set(0)
@@ -1115,7 +1144,7 @@ class Opposing_box:
         self.game = Game
     
     def display(self):
-        self.graphic = Frame(self.game.frame, borderwidth=5, relief="ridge", background="mistyrose", width=self.game.card_width, height=self.game.card_height)
+        self.graphic = Frame(self.game.frame, borderwidth=5, relief="sunken", background="mistyrose", width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
@@ -1127,15 +1156,15 @@ class Opposing_box:
 
     def show(self):
         self.popup = Toplevel(self.game.root)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        self.popup.title("Opposing Team Infos")
+        self.popup.configure(bg="lightcoral")
         self.game.opposing_bench.display()
         self.game.opposing_hospital.display()
         self.game.opposing_exiled.display()
         self.game.opposing_deck.display()
-        ok_button = ttk.Button(self.popup, text="OK", command=self.OK_button_effect)
-        ok_button.grid(row=1, column=0, columnspan=4)
-
-    def OK_button_effect(self):
-        self.popup.destroy()
+        close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
+        close_button.grid(row=1, column=0, columnspan=4)
 
 class Game:
     def __init__(self, root, frame, deck_P1, deck_P2):
@@ -1213,8 +1242,9 @@ class Game:
     def mulligan(self):
         done = False
         to_mulligan = []
+        self.info.general_info_button.configure(text="End mulligan")
         while not done:
-            target_card = until_target_in(self, [self.friendly_hand], self.friendly_player, "Mulligan")
+            target_card = until_target_in(self, [self.friendly_hand], self.friendly_player, "Mulligan", button_message="Mulligan")
             if target_card != None:
                 if not target_card in to_mulligan:
                     target_card.change_position(pos.highlighted)
@@ -1232,6 +1262,8 @@ class Game:
         for n in range(n_mulligan):
             self.friendly_deck.draw()
         print("End of mulligan")
+        base_sentence(self)
+        self.info.general_info_button.configure(text="End turn")
 
     def add_card_in_holder(self, card, owner):
         card.owner = owner
@@ -1305,6 +1337,8 @@ class Game:
             self.last_chance = True
             self.first_playing = True
             self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+            base_sentence(self)
+            self.info.general_info_button.configure(text="End last chance")
             if not opponent_has_LC:
                 print("No last chance for opponent")
                 self.switch_display_silent()
@@ -1317,6 +1351,8 @@ class Game:
                 self.switch_display()
             self.first_playing = False
             self.info.display_turn.set("T{} {} LC".format(self.info.turn, self.friendly_player))
+            base_sentence(self)
+            self.info.general_info_button.configure(text="End last chance")
             if not opponent_has_LC:
                 print("No last chance for opponent")
                 self.switch_display_silent()
@@ -1460,19 +1496,21 @@ class Game:
             for card in self.friendly_field.cards:
                 card.effect(step.end_round, card, self)
             if self.info.P1_score >= self.info.P2_score + 3:
-                winning_screen("P1")
+                self.winning_screen("P1")
             elif self.info.P2_score >= self.info.P1_score + 3:
-                winning_screen("P2")
+                self.winning_screen("P2")
             elif self.info.turn > 10:
                 if self.info.P1_score > self.info.P2_score:
-                    winning_screen("P1")
+                    self.winning_screen("P1")
                 elif self.info.P2_score > self.info.P1_score:
-                    winning_screen("P2")
+                    self.winning_screen("P2")
                 else:
-                    tie_screen()
+                    self.tie_screen()
             self.only_highest_attack = False
             self.two_goals_P1 = False
             self.two_goals_P2 = False
+            base_sentence(self)
+            self.info.general_info_button.configure(text="End turn")
             no_leaving_bench = (len([card for card in self.opposing_field.cards if key.no_leaving_bench in card.all_keywords()]) > 0) & (len([card for card in self.friendly_field.cards if key.no_leaving_bench in card.all_keywords()]) > 0)
             if not no_leaving_bench:
                 for n in range(5 - self.opposing_field.size):
@@ -1502,26 +1540,28 @@ class Game:
                 card.effect(step.start_turn, card, self)
         self.info.popup.destroy()
 
-        def winning_screen(player):
-            self.popup = Toplevel(self.root)
-            self.popup.title("Game Over")
-            self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
-            self.popup.configure(bg="khaki")
-            win_label = ttk.Label(self.popup, text="{} Wins!".format(player), style="End.TLabel")
-            win_label.pack(expand=True)
-            ok_button = ttk.Button(self.popup, text="OK", command=end_game, style="General.TButton")
-            ok_button.pack(pady=20)
+    def winning_screen(self, player):
+        self.popup = Toplevel(self.root)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        self.popup.title("Game Over")
+        self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
+        self.popup.configure(bg="khaki")
+        win_label = ttk.Label(self.popup, text="{} Wins!".format(player), style="End.TLabel")
+        win_label.pack(expand=True)
+        ok_button = ttk.Button(self.popup, text="OK", command=self.end_game, style="General.TButton")
+        ok_button.pack(pady=20)
 
-        def tie_screen():
-            self.popup = Toplevel(self.root)
-            self.popup.title("Game Over")
-            self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
-            self.popup.configure(bg="khaki")
-            win_label = ttk.Label(self.popup, text="It's a tie!", style="End.TLabel")
-            win_label.pack(expand=True)
-            ok_button = ttk.Button(self.popup, text="OK", command=end_game, style="End.TButton")
-            ok_button.pack(pady=20)
+    def tie_screen(self):
+        self.popup = Toplevel(self.root)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        self.popup.title("Game Over")
+        self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
+        self.popup.configure(bg="khaki")
+        win_label = ttk.Label(self.popup, text="It's a tie!", style="End.TLabel")
+        win_label.pack(expand=True)
+        ok_button = ttk.Button(self.popup, text="OK", command=self.end_game, style="End.TButton")
+        ok_button.pack(pady=20)
 
-        def end_game():
-            self.popup.destroy()
-            self.root.destroy()
+    def end_game(self):
+        self.popup.destroy()
+        self.root.destroy()

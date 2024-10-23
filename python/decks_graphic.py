@@ -10,7 +10,7 @@ dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fan
 
 
 class DeckSelectionApp:
-    def __init__(self, root, main, secondary, splash):
+    def __init__(self, root, main, secondary, splash, loaded_deck = None):
         self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
         self.card_width = 150/1536*self.screen_width
         self.card_height = 220/864*self.screen_height
@@ -24,6 +24,23 @@ class DeckSelectionApp:
         self.main = main
         self.secondary = secondary
         self.splash = splash
+        self.suffix = "_" + self.main[0:2] + self.secondary[0:2] + self.splash[0:2]
+        if not loaded_deck == None:
+            if loaded_deck.endswith(self.suffix):
+                self.load_deck(loaded_deck)
+
+    def load_deck(self, deck_name):
+        with open("/home/henderson/Documents/GOAL_Card_Game/decks.json", "r") as file:
+            all_decks = json.load(file)
+        if not any(deck["name"] == deck_name for deck in all_decks):
+            print("Deck not found")
+            return
+        deck_data = [deck for deck in all_decks if deck["name"] == deck_name][0]
+        for card_name in deck_data["cards"]:
+            card = dict_dicts[card_name[0]][card_name[1]]()
+            self.selected_cards.append(card)
+        self.update_selected_treeview()
+        self.deck_name_entry.insert(0, deck_name[:-len(self.suffix)])
 
     def create_widgets(self, main, secondary, splash):
         main_cards_tocall = list(dict_dicts[main].values())
@@ -161,7 +178,7 @@ class DeckSelectionApp:
                 deck.append((card.ID, card.name))
 
             deck_data = {
-                "name": f"{deck_name}_{self.main[0:2]}{self.secondary[0:2]}{self.splash[0:2]}",
+                "name": f"{deck_name}{self.suffix}",
                 "cards": deck
             }
 
@@ -192,5 +209,6 @@ if __name__ == "__main__":
     root = Tk()
     configure_style(ttk.Style())
     # app = DeckSelectionApp(root, ID.wildlife, ID.monstruous, ID.historical)
-    app = DeckSelectionApp(root, ID.monstruous, ID.historical, ID.wildlife)
+    # app = DeckSelectionApp(root, ID.monstruous, ID.historical, ID.wildlife)
+    app = DeckSelectionApp(root, ID.futuristic, ID.fantasy, ID.monstruous, loaded_deck="Control_FUFAMO")
     root.mainloop()

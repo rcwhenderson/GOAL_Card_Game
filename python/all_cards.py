@@ -36,13 +36,13 @@ def Wild_Boar():
 
 def effect_starving_heya(step_given, itself, game):
     player = game.friendly_player if friendly(game, itself) else game.opposing_player
-    n_place_in_hand = 7 - game.friendly_hand.size if friendly(game, itself) else 7 - game.opposing_hand.size
+    n_place_until_5 = 5 - game.friendly_hand.size if friendly(game, itself) else 5 - game.opposing_hand.size
     if step_given == step.entrance:
-        for n in range(n_place_in_hand):
+        for n in range(n_place_until_5):
             summon(game, player, Hyena(), position=pos.attack)
     check_keywords(step_given, itself, game)
 def Starving_Heya():
-    return Player(ID.wildlife, "Starving Heya", rare.star, 6, 2, 2, "Entrance: Summon a 2;0 Hyena (ATK) for each empty place in hand", effect_starving_heya, [])
+    return Player(ID.wildlife, "Starving Heya", rare.star, 6, 2, 2, "Entrance: Summon (5 - the size of your hand) 2;0 Hyenas (ATK)", effect_starving_heya, [])
 
 def effect_hyena(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -56,11 +56,6 @@ def effect_pack_hyena(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Pack_Hyena():
     return Player(ID.wildlife, "Pack Hyena", rare.starter, 4, 3, 3, "Entrance: Gain +1/+0 for each of your attacking players", effect_pack_hyena, [])
-
-def effect_fast_rabbit(step_given, itself, game):
-    check_keywords(step_given, itself, game)
-def Fast_Rabbit():
-    return Player(ID.wildlife, "Fast Rabbit", rare.substitute, 1, 1, 1, "Speed", effect_fast_rabbit, [key.speed])
 
 def effect_queen_bee(step_given, itself, game):
     if step_given == step.entrance:
@@ -136,7 +131,7 @@ def effect_intimidation(step_given, itself, game):
     target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
     cancel_status = game.no_cancel
     game.no_cancel = True
-    target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+    target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to give 0;-3".format(itself.name))
     game.no_cancel = cancel_status
     if target != None:
         target.give_stats(0, -3)
@@ -196,6 +191,25 @@ def effect_wild_hounds(step_given, itself, game):
 def Wild_Hounds():
     return Tactic(ID.wildlife, "Wild Hounds", rare.starter, 2, "Summon a 1;0 Hound (ATK) with Speed for each opposing player", effect_wild_hounds, [])
 
+def effect_jump_attack(step_given, itself, game):
+    own_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    if own_field.size > 0 and other_field.size > 0:
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        own_target = until_target_in(game, [own_field], itself.owner, "Choose own player to use its ATK for {} effect".format(itself.name))
+        own_target.change_position(pos.highlighted)
+        other_target = until_target_in(game, [other_field], itself.owner, "Choose target of {} to give -ATK;-ATK".format(itself.name))
+        own_target.change_position(pos.none)
+        game.no_cancel = cancel_status
+        if not own_target == None and not other_target == None:
+            damage = own_target.attack
+            other_target.give_stats(-damage, -damage)
+            if other_target.should_die():
+                injure_step(game, [other_target])
+def Jump_Attack():
+    return Tactic(ID.wildlife, "Jump Attack", rare.substitute, 1, "Choose of of your players, with ATK=X, give -X;-X to an opposing player", effect_jump_attack, [])
+
 # GEARS ###################################################################################
 
 def Metal_Claw():
@@ -208,7 +222,6 @@ dict_wildlife["Cool Ant"] = Cool_Ant
 dict_wildlife["Wild Boar"] = Wild_Boar
 dict_wildlife["Starving Heya"] = Starving_Heya
 dict_wildlife["Pack Hyena"] = Pack_Hyena
-dict_wildlife["Fast Rabbit"] = Fast_Rabbit
 dict_wildlife["Queen Bee"] = Queen_Bee
 dict_wildlife["Raging Badger"] = Raging_Badger
 dict_wildlife["Angry Rhino"] = Angry_Rhino
@@ -224,6 +237,7 @@ dict_wildlife["Final Charge"] = Final_Charge
 dict_wildlife["Maternal Scream"] = Maternal_Scream
 dict_wildlife["Ambush"] = Ambush
 dict_wildlife["Wild Hounds"] = Wild_Hounds
+dict_wildlife["Jump Attack"] = Jump_Attack
 dict_wildlife["Metal Claw"] = Metal_Claw
 dict_wildlife["Sixth Sense"] = Sixth_Sense
 
@@ -249,7 +263,7 @@ def effect_yoga_ninja(step_given, itself, game):
         if (target_field.size > 0):
             cancel_status = game.no_cancel
             game.no_cancel = True
-            target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+            target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to change its position".format(itself.name))
             game.no_cancel = cancel_status
             if not (target == None or key.stuck_attack in target.all_keywords() or key.stuck_defense in target.all_keywords()):
                 if target.position == pos.attack:
@@ -301,7 +315,7 @@ def effect_philosopher(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Philosopher():
-    return Player(ID.historical, "Philosopher", rare.substitute, 3, 2, 2, "When you play a tactic from hand, draw a card", effect_philosopher, [])
+    return Player(ID.historical, "Philosopher", rare.substitute, 4, 3, 3, "When you play a tactic from hand, draw a card", effect_philosopher, [])
 
 def effect_old_archer(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -315,7 +329,7 @@ def effect_stinking_neanderthal(step_given, itself, game):
         if target_field.size > 0:
             cancel_status = game.no_cancel
             game.no_cancel = True
-            target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+            target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to send it to the bench".format(itself.name))
             game.no_cancel = cancel_status
             if not target == None:
                 target.move_to(target_bench)
@@ -421,7 +435,7 @@ def effect_leech_treatment(step_given, itself, game):
     target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
     cancel_status = game.no_cancel
     game.no_cancel = True
-    target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+    target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to give it 0;-1".format(itself.name))
     game.no_cancel = cancel_status
     if target != None:
         target.give_stats(0, -1)
@@ -435,7 +449,7 @@ def effect_backstabbing(step_given, itself, game):
     if (game.friendly_field.size + game.opposing_field.size) > 0:
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [game.friendly_field, game.opposing_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [game.friendly_field, game.opposing_field], itself.owner, "Choose target of {} to give -POS to its other stat".format(itself.name))
         game.no_cancel = cancel_status
         if target != None:
             if target.position == pos.attack:
@@ -452,7 +466,7 @@ def effect_stance_change(step_given, itself, game):
     if target_field.size > 0:
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to change its position".format(itself.name))
         game.no_cancel = cancel_status
         if target != None:
             if (target.position == pos.attack) and (not (key.stuck_attack in target.all_keywords())):
@@ -677,7 +691,7 @@ def effect_aura_of_light(step_given, itself, game):
     other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
     cancel_status = game.no_cancel
     game.no_cancel = True
-    target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+    target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to give it +2;+5".format(itself.name))
     game.no_cancel = cancel_status
     if target != None:
         target.give_stats(2, 5)
@@ -759,7 +773,7 @@ def effect_shrinker(step_given, itself, game):
         if target_field.size > 0:
             cancel_status = game.no_cancel
             game.no_cancel = True
-            target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+            target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to give it -1;0".format(itself.name))
             game.no_cancel = cancel_status
             if not target == None:
                 target.give_stats(-1, 0)
@@ -817,7 +831,7 @@ def effect_napping_martian(step_given, itself, game):
         target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to send it back to the hand".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
             if target.cost <=2:
@@ -901,7 +915,7 @@ def effect_reprogram(step_given, itself, game):
     if (self_field.size + other_field.size) > 0:
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [self_field, other_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [self_field, other_field], itself.owner, "Choose target of {} to switch its ATK and DEF".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
             target.give_stats(-target.attack + target.defense, -target.defense + target.attack)
@@ -916,7 +930,7 @@ def effect_mini_desintegration(step_given, itself, game):
     if target_field.size > 0:
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to exile its gear".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
             if not target.gear == None:
@@ -935,7 +949,7 @@ def effect_electrotrap(step_given, itself, game):
     if len([card for card in target_field.cards if card.position == pos.attack]) > 0:
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to destroy it if it is in attack position".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
             if target.position == pos.attack:
@@ -949,7 +963,7 @@ def effect_laser_beam(step_given, itself, game):
     if (self_field.size + other_field.size) > 0:
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [self_field, other_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [self_field, other_field], itself.owner, "Choose target of {} to give it -3;-3".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
             target.give_stats(-3, -3)
@@ -988,7 +1002,7 @@ def effect_alien_abduction(step_given, itself, game):
     target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
     cancel_status = game.no_cancel
     game.no_cancel = True
-    target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+    target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to send it back to the hand".format(itself.name))
     game.no_cancel = cancel_status
     if not target == None:
         target.remove_gear()
@@ -1111,7 +1125,7 @@ def effect_ritualist(step_given, itself, game):
         if (own_field.size + other_field.size) > 1:
             cancel_status = game.no_cancel
             game.no_cancel = True
-            target = until_target_in(game, [own_field, other_field], itself.owner, "Choose target {}".format(itself.name))
+            target = until_target_in(game, [own_field, other_field], itself.owner, "Choose target of {} to give it -X;-X, X the size of your exiled pile".format(itself.name))
             game.no_cancel = cancel_status
             if not target == None:
                 target.give_stats(-target_exiled.size, -target_exiled.size)
@@ -1119,7 +1133,7 @@ def effect_ritualist(step_given, itself, game):
                     injure_step(game, [target])
     check_keywords(step_given, itself, game)
 def Ritualist():
-    return Player(ID.monstruous, "Ritualist", rare.starter, 4, 3, 4, "Entrance: Give -1;-1 to a player for each card in your exiled", effect_ritualist, [])
+    return Player(ID.monstruous, "Ritualist", rare.starter, 4, 3, 4, "Entrance: Give -1;-1 to a player for each card in your exiled pile", effect_ritualist, [])
 
 def effect_dracola(step_given, itself, game):
     if step_given == step.entrance:
@@ -1167,7 +1181,7 @@ def effect_bodybuilder_vampire(step_given, itself, game):
         if (own_field.size + other_field.size) > 1:
             cancel_status = game.no_cancel
             game.no_cancel = True
-            target = until_target_in(game, [own_field, other_field], itself.owner, "Choose target {}".format(itself.name))
+            target = until_target_in(game, [own_field, other_field], itself.owner, "Choose target of {} to give it -X;-X, X the size of the opposing hospital".format(itself.name))
             game.no_cancel = cancel_status
             if not target == None:
                 target.give_stats(-target_hospital.size, -target_hospital.size)
@@ -1188,7 +1202,7 @@ def Accounting_Imp():
 def effect_poltergeist(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Poltergeist():
-    return Player(ID.monstruous, "Poltergeist", rare.substitute, 4, 4, 4, "Flying", effect_poltergeist, [key.flying])
+    return Player(ID.monstruous, "Poltergeist", rare.substitute, 4, 4, 4, "Speed, Flying", effect_poltergeist, [key.flying, key.speed])
 
 def effect_unsommoner(step_given, itself, game):
     target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
@@ -1196,13 +1210,12 @@ def effect_unsommoner(step_given, itself, game):
     if target_field.size > 0:
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [target_field], itself.owner, "Choose target {}".format(itself.name))
+        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to exile it".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
-            target.attack = target.init_attack
-            target.defense = target.init_defense
-            target.change_position(pos.none)
             target.remove_gear()
+            target.keywords = target.init_keywords
+            reset_card(target)
             target.move_to(target_exiled)
             for card in target_field.cards:
                 card.effect(step.exile, card, game)
@@ -1221,15 +1234,12 @@ def effect_actually_fine(step_given, itself, game):
             game.root.wait_variable(target_hospital.chose)
             n_target = target_hospital.listbox.curselection()
             target_hospital.popup.destroy()
-            target = target_hospital.cards[n_target]
-            target.move_to(target_bench)
-            target.give_stats(-1, -1)
     else:
         if target_hospital.size > 0:
             n_target = random.randint(0, target_hospital.size - 1)
-            target = target_hospital.cards[n_target]
-            target.move_to(target_bench)
-            target.give_stats(-1, -1)
+    target = target_hospital.cards[n_target]
+    target.move_to(target_bench)
+    target.give_stats(-1, -1)
 def Actually_Fine():
     return Tactic(ID.monstruous, "Actually Fine", rare.starter, 3, "Return a player from your hospital to your bench, give it -1;-1", effect_actually_fine, []) 
 
@@ -1281,7 +1291,7 @@ def effect_soul_fog(step_given, itself, game):
     to_exile = []
     done = False
     while not done:
-        target_card = until_target_in(game, [target_hand], itself.owner, "Exile for {}".format(itself.name))
+        target_card = until_target_in(game, [target_hand], itself.owner, "Exile X cards for {} to inflict -(X+1);(-X+1) to all opposing players".format(itself.name), button_message="Done selecting")
         if target_card != None:
             if not target_card in to_exile:
                 to_exile.append(target_card)
@@ -1303,13 +1313,26 @@ def effect_soul_fog(step_given, itself, game):
             to_remove.append(card)
     injure_step(game, to_remove)
 def Soul_Fog():
-    return Tactic(ID.monstruous, "Soul Fog", rare.starter, 2, "Exile X cards and deal -(X+1)/-(X+1) to all enemy players", effect_soul_fog, [])
+    return Tactic(ID.monstruous, "Soul Fog", rare.starter, 2, "Exile X cards and deal -(X+1)/-(X+1) to all opposing players", effect_soul_fog, [])
 
 def effect_rise_of_the_deads(step_given, itself, game):
     target_hospital = game.friendly_hospital if friendly(game, itself) else game.opposing_hospital
-    for n in range(min(5, target_hospital.size)):
-        target_card = target_hospital.cards[random.randint(0, target_hospital.size - 1)]
-        target_card.play_effect()
+    for n in range(5):
+        if target_hospital == game.friendly_hospital:
+            if target_hospital.size > 0:
+                target_hospital.show(to_choose=True)
+                game.root.wait_variable(target_hospital.chose)
+                n_target = target_hospital.listbox.curselection()
+                target_hospital.popup.destroy()
+
+        else:
+            if target_hospital.size > 0:
+                n_target = random.randint(0, target_hospital.size - 1)
+        target = target_hospital.cards[n_target]
+        if target.attack > target.defense:
+            target.play_effect(pos.attack)
+        else:
+            target.play_effect(pos.defense)
 def Rise_of_the_Deads():
     return Tactic(ID.monstruous, "Rise Of The Deads", rare.star, 8, "Play 5 players from your hospital", effect_rise_of_the_deads, [])
 
@@ -1320,9 +1343,9 @@ def effect_small_sacrifice(step_given, itself, game):
         to_remove = []
         cancel_status = game.no_cancel
         game.no_cancel = True
-        own_target = until_target_in(game, [own_field], itself.owner, "Choose target {}".format(itself.name))
+        own_target = until_target_in(game, [own_field], itself.owner, "Choose own player to injure for {} effect".format(itself.name))
         own_target.change_position(pos.highlighted)
-        other_target = until_target_in(game, [other_field], itself.owner, "Choose target {}".format(itself.name))
+        other_target = until_target_in(game, [other_field], itself.owner, "Choose target of {} to injure".format(itself.name))
         own_target.change_position(pos.none)
         game.no_cancel = cancel_status
         if not own_target == None:
