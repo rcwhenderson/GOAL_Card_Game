@@ -621,7 +621,7 @@ def effect_morphing_chimera(step_given, itself, game):
             injure_step(game, [itself])
     check_keywords(step_given, itself, game)
 def Morphing_Chimera():
-    return Player(ID.fantasy, "Morphing Chimera", rare.substitute, 0, 1, 1, "Entrance: Sets your thinking from X to 0 and sets its stats to X;X", effect_morphing_chimera, [])
+    return Player(ID.fantasy, "Morphing Chimera", rare.substitute, 0, 1, 1, "Entrance: Sets your thinking from X to 0 and sets this player's stats to X;X", effect_morphing_chimera, [])
 
 def effect_tiny_woodcarver(step_given, itself, game):
     if step_given == step.gear_played:
@@ -1216,21 +1216,22 @@ def Poltergeist():
     return Player(ID.monstruous, "Poltergeist", rare.substitute, 4, 4, 4, "Speed, Flying", effect_poltergeist, [key.flying, key.speed])
 
 def effect_unsommoner(step_given, itself, game):
-    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
-    target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
-    if target_field.size > 0:
-        cancel_status = game.no_cancel
-        game.no_cancel = True
-        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to exile it".format(itself.name))
-        game.no_cancel = cancel_status
-        if not target == None:
-            target.remove_gear()
-            target.keywords = target.init_keywords
-            reset_card(target)
-            target.move_to(target_exiled)
-            for card in target_field.cards:
-                card.effect(step.exile, card, game)
-    check_keywords(step_given, itself, game)
+    if step_given == step.entrance:
+        target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+        target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
+        if target_field.size > 0:
+            cancel_status = game.no_cancel
+            game.no_cancel = True
+            target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to exile it".format(itself.name))
+            game.no_cancel = cancel_status
+            if not target == None:
+                target.remove_gear()
+                target.keywords = target.init_keywords
+                reset_card(target)
+                target.move_to(target_exiled)
+                for card in target_field.cards:
+                    card.effect(step.exile, card, game)
+        check_keywords(step_given, itself, game)
 def Unsommoner():
     return Player(ID.monstruous, "Unsommoner", rare.substitute, 6, 3, 3, "Exile an opposing player", effect_unsommoner, [])
 
