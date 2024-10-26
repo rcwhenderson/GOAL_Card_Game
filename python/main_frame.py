@@ -3,7 +3,6 @@ from tkinter import ttk
 import numpy as np
 from defs import Player, Tactic, Gear, rare, pos, ID, configure_style, Game
 from all_cards import *
-from decks import *
 import json
 from decks_graphic import dict_dicts
 
@@ -24,8 +23,10 @@ if __name__ == "__main__":
     with open("decks.json", "r") as file:
         all_decks = json.load(file)
     # name_deck_P1 = "Aggro_WIMOHI"
-    name_deck_P1 = "Control_FUFAMO"
-    name_deck_P2 = "Exile_MOHIWI"
+    name_deck_P1 = "Resurect_FAMOFU"
+    name_deck_P2 = "Control_FUFAMO"
+    # name_deck_P2 = "Combo_HIWIFA"
+    # name_deck_P2 = "Exile_MOHIWI"
     deck_names_P1 = [deck for deck in all_decks if deck["name"] == name_deck_P1][0]
     deck_names_P2 = [deck for deck in all_decks if deck["name"] == name_deck_P2][0]
     deck_P1 = []
@@ -34,6 +35,6 @@ if __name__ == "__main__":
         deck_P1.append(dict_dicts[card_name[0]][card_name[1]]())
     for card_name in deck_names_P2["cards"]:
         deck_P2.append(dict_dicts[card_name[0]][card_name[1]]())
-    GOAL_game = Game(root, content, deck_P1, deck_P2)
+    GOAL_game = Game(root, content, deck_P1, deck_P2, name_deck_P1, name_deck_P2)
 
     root.mainloop()

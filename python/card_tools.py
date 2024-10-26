@@ -182,7 +182,7 @@ def until_target_in(game, target_place_array, player, message = "Choose target",
         return None
     resolved = False
     while not resolved:
-        if player == game.friendly_player:
+        if player == game.friendly_player and not game.force_random:
             target = get_target(game)
         else:
             target_place_number = random.randint(0, len(target_place_array) - 1)
@@ -237,5 +237,6 @@ def reset_card(card):
     card.tired = True
     card.attack = card.init_attack
     card.defense = card.init_defense
+    card.cost = card.init_cost
     # card.attack_button.state(["disabled"])
     # card.defense_button.state(["disabled"])

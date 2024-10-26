@@ -3,6 +3,7 @@ from tkinter import ttk
 import numpy as np
 from card_tools import *
 import random
+import json
 
 dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
 dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
@@ -63,6 +64,7 @@ class Player:
         self.init_defense = DEF
         self.init_descript = Description
         self.init_effect = Effect
+        self.init_cost = Cost
         self.graphic = None
         self.tired = True
         self.number = -999
@@ -246,7 +248,8 @@ class Player:
             if from_hand and (not self.game.last_chance):
                 self.game.n_cards_played_this_turn += 1
                 for card in self.game.friendly_field.cards:
-                    card.effect(step.player_played, card, self.game)
+                    if card in self.game.friendly_field.cards:
+                        card.effect(step.player_played, card, self.game)
         if from_hand:
             base_sentence(self.game)
             self.game.info.general_info_button.configure(text="End turn")
@@ -255,7 +258,7 @@ class Player:
     def combat_effect(self):
         position_to_return = self.position
         self.change_position(pos.highlighted)
-        opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent {}".format(self.name), for_combat=True)
+        opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent of {}".format(self.name), for_combat=True)
         self.change_position(position_to_return)
         if not opponent == None:
             valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
@@ -278,6 +281,7 @@ class Player:
                 else:
                     self.effect(step.attacked, self, self.game)
                 injure_step(self.game, to_remove)
+        self.game.info.general_info_button.configure(text="End turn")
 
     def attack_effect(self):
         if (self.place == self.game.friendly_hand and self.game.state == state.playing) and (self.attack > 0):
@@ -383,7 +387,8 @@ class Tactic:
         if from_hand and (not self.game.last_chance):
             self.game.n_cards_played_this_turn += 1
             for card in self.game.friendly_field.cards:
-                card.effect(step.tactic_played, card, self.game)
+                if card in self.game.friendly_field.cards:
+                    card.effect(step.tactic_played, card, self.game)
         if from_hand:
             base_sentence(self.game)
             self.game.info.general_info_button.configure(text="End turn")
@@ -569,7 +574,8 @@ class Gear:
                     self.game.n_cards_played_this_turn += 1
                     self.game.info.change_thinking_to(self.owner, -real_cost, diff=True)
                     for card in self.game.friendly_field.cards:
-                        card.effect(step.gear_played, card, self.game)
+                        if card in self.game.friendly_field.cards:
+                            card.effect(step.gear_played, card, self.game)
         else:
             self.place.remove_card(self.number)
         if from_hand:
@@ -653,11 +659,13 @@ class Deck:
             if target_hand.size < 7:
                 card.move_to(target_hand)
                 for card_field in target_field.cards:
-                    card_field.effect(step.draw, card_field, self.game)
+                    if card_field in target_field.cards:
+                        card_field.effect(step.draw, card_field, self.game)
             else:
                 card.move_to(target_exiled)
                 for card_field in target_field.cards:
-                    card_field.effect(step.exile, card_field, self.game)
+                    if card_field in target_field.cards:
+                        card_field.effect(step.exile, card_field, self.game)
 
     def shuffle(self):
         np.random.shuffle(self.cards)
@@ -758,7 +766,8 @@ class Hand:
             if not to_exile == None:
                 to_exile.move_to(target_exiled)
                 for card_field in target_field.cards:
-                    card_field.effect(step.exile, card_field, self.game)
+                    if card_field in target_field.cards:
+                        card_field.effect(step.exile, card_field, self.game)
 
 class Field:
     def __init__(self, Game, Owner):
@@ -1167,7 +1176,7 @@ class Opposing_box:
         close_button.grid(row=1, column=0, columnspan=4)
 
 class Game:
-    def __init__(self, root, frame, deck_P1, deck_P2):
+    def __init__(self, root, frame, deck_P1, deck_P2, name_deck_P1, name_deck_P2):
         self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
         self.card_width = 150/1536*self.screen_width
         self.card_height = 220/864*self.screen_height
@@ -1180,6 +1189,8 @@ class Game:
         self.card_holder_index = 0
         self.friendly_player = "P1"
         self.opposing_player = "P2"
+        self.P1_deck = name_deck_P1
+        self.P2_deck = name_deck_P2
         self.friendly_deck = Deck(self, self.friendly_player)
         self.friendly_deck.display()
         self.opposing_deck = Deck(self, self.opposing_player)
@@ -1207,6 +1218,7 @@ class Game:
         self.bin = ttk.Frame(self.frame)
         self.n_cards_played_this_turn = 0
         self.no_cancel = False
+        self.force_random = False
         self.first_playing = True
         self.last_chance = False
         self.card_last_chance_P1 = None
@@ -1308,17 +1320,24 @@ class Game:
         print("New friendly player is", self.friendly_player, "(silent)")
 
     def end_turn(self):
+        self.force_random = True
         if not self.last_chance:
             for card in self.friendly_field.cards:
-                card.effect(step.end_turn, card, self)
+                if card in self.friendly_field.cards:
+                    card.effect(step.end_turn, card, self)
+            for card in self.friendly_field.cards:
                 card.attack_button.state(["disabled"])
                 card.defense_button.state(["disabled"])
+        self.force_random = False
         self.n_cards_played_this_turn = 0
         self.changed_pos_free = False
         if (self.first_playing) & (not self.last_chance):
             self.switch_display()
             self.first_playing = False
-            self.friendly_deck.draw()
+            if self.friendly_deck.size > 0:
+                self.friendly_deck.draw()
+            else:
+                self.remove_goal(self.friendly_player)
             for card in self.friendly_field.cards:
                 if card.position == pos.attack:
                     card.tired = False
@@ -1326,7 +1345,9 @@ class Game:
                 if card.position == pos.defense:
                     card.tired = False
                     card.defense_button.state(["!disabled"])
-                card.effect(step.start_turn, card, self)
+            for card in self.friendly_field.cards:
+                if card in self.friendly_field.cards:
+                    card.effect(step.start_turn, card, self)
             self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
         elif (not self.first_playing) and (not self.last_chance):
             opponent_thinking = self.info.P2_thinking[0] if self.friendly_player == "P1" else self.info.P1_thinking[0]
@@ -1374,7 +1395,8 @@ class Game:
                     self.card_last_chance_P1.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
-                        card.effect(card_step, card, self)
+                        if card in self.friendly_field.cards:
+                            card.effect(card_step, card, self)
                     self.info.confirm_end_turn()
                 else:
                     print("Passing last chance P1")
@@ -1393,7 +1415,8 @@ class Game:
                     self.card_last_chance_P2.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.player_played)
                     for card in self.friendly_field.cards:
-                        card.effect(card_step, card, self)
+                        if card in self.friendly_field.cards:
+                            card.effect(card_step, card, self)
                     self.info.confirm_end_turn()
                 else:
                     print("Passing last chance P2")
@@ -1413,7 +1436,8 @@ class Game:
                     self.card_last_chance_P2.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.card_played)
                     for card in self.friendly_field.cards:
-                        card.effect(card_step, card, self)
+                        if card in self.friendly_field.cards:
+                            card.effect(card_step, card, self)
                     self.info.confirm_end_turn()
                 else:
                     print("Passing last chance P2")
@@ -1431,7 +1455,8 @@ class Game:
                     self.card_last_chance_P1.play_effect(position_to_play)
                     card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
                     for card in self.friendly_field.cards:
-                        card.effect(card_step, card, self)
+                        if card in self.friendly_field.cards:
+                            card.effect(card_step, card, self)
                     self.info.confirm_end_turn()
                 else:
                     print("Passing last chance P1")
@@ -1464,37 +1489,19 @@ class Game:
             print("Total attack P2:", total_attack_P2)
             print("Total defense P1:", total_defense_P1)
             print("Total defense P2:", total_defense_P2)
-            P1_field = self.friendly_field if self.friendly_player == "P1" else self.opposing_field
-            P2_field = self.friendly_field if self.friendly_player == "P2" else self.opposing_field
-            P1_no_goals = (len([card for card in P2_field.cards if key.no_opposing_goals in card.all_keywords()]) > 0)
-            P2_no_goals = (len([card for card in P1_field.cards if key.no_opposing_goals in card.all_keywords()]) > 0)
             if self.info.turn - 1 > 1:
-                if total_attack_P1 > total_defense_P2 and (not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack)) and (not P1_no_goals):
-                    if not self.two_goals_P1:
-                        print("Goal for P1")
-                        self.info.P1_score += 1
-                        self.info.P1_display_score.set(self.info.P1_score)
-                    else:
-                        print("Two goals for P1")
-                        self.info.P1_score += 2
-                        self.info.P2_display_score.set(self.info.P1_score)
-                    for card in P1_field.cards:
-                        card.effect(step.goal_scored, card, self)
-                if total_attack_P2 > total_defense_P1  and (not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack)) and (not P2_no_goals):
-                    if not self.two_goals_P2:
-                        print("Goal for P2")
-                        self.info.P2_score += 1
-                        self.info.P2_display_score.set(self.info.P2_score)
-                    else:
-                        print("Two goals for P2")
-                        self.info.P2_score += 2
-                        self.info.P2_display_score.set(self.info.P2_score)
-                    for card in P2_field.cards:
-                        card.effect(step.goal_scored, card, self)
+                if total_attack_P1 > total_defense_P2 and (not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack)):
+                    self.score_goal("P1")
+                if total_attack_P2 > total_defense_P1  and (not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack)):
+                    self.score_goal("P2")
+            self.force_random = True
             for card in self.opposing_field.cards:
-                card.effect(step.end_round, card, self)
+                if card in self.opposing_field.cards:
+                    card.effect(step.end_round, card, self)
             for card in self.friendly_field.cards:
-                card.effect(step.end_round, card, self)
+                if card in self.friendly_field.cards:
+                    card.effect(step.end_round, card, self)
+            self.force_random = False
             if self.info.P1_score >= self.info.P2_score + 3:
                 self.winning_screen("P1")
             elif self.info.P2_score >= self.info.P1_score + 3:
@@ -1529,7 +1536,18 @@ class Game:
                         else:
                             card.position = pos.defense
                         card.move_to(self.friendly_field)
-            self.friendly_deck.draw()
+            if self.friendly_deck.size > 0:
+                self.friendly_deck.draw()
+            else:
+                if self.friendly_player == "P2":
+                    if self.info.P2_score > 0:
+                        self.info.P2_score -= 1
+                        self.info.P2_display_score.set(self.info.P2_score)
+                else:
+                    if self.info.P1_score > 0:
+                        self.info.P1_score -= 1
+                        self.info.P1_display_score.set(self.info.P1_score)
+            self.force_random = True
             for card in self.friendly_field.cards:
                 if card.position == pos.attack:
                     card.tired = False
@@ -1538,6 +1556,7 @@ class Game:
                     card.tired = False
                     card.defense_button.state(["!disabled"])
                 card.effect(step.start_turn, card, self)
+            self.force_random = False
         self.info.popup.destroy()
 
     def winning_screen(self, player):
@@ -1550,6 +1569,7 @@ class Game:
         win_label.pack(expand=True)
         ok_button = ttk.Button(self.popup, text="OK", command=self.end_game, style="General.TButton")
         ok_button.pack(pady=20)
+        self.save_game_result(player)
 
     def tie_screen(self):
         self.popup = Toplevel(self.root)
@@ -1561,7 +1581,60 @@ class Game:
         win_label.pack(expand=True)
         ok_button = ttk.Button(self.popup, text="OK", command=self.end_game, style="End.TButton")
         ok_button.pack(pady=20)
+        self.save_game_result("Tie")
 
     def end_game(self):
         self.popup.destroy()
         self.root.destroy()
+        
+    def score_goal(self, player):
+        player_field = self.friendly_field if player == self.friendly_player else self.opposing_field
+        other_field = self.friendly_field if player == self.opposing_player else self.opposing_field
+        no_goals = (len([card for card in other_field.cards if key.no_opposing_goals in card.all_keywords()]) > 0)
+        two_goals = self.two_goals_P1 if player == "P1" else self.two_goals_P2
+        if not no_goals:
+            if not two_goals:
+                print("Goal for {}".format(player))
+                if player == "P1":
+                    self.info.P1_score += 1
+                    self.info.P1_display_score.set(self.info.P1_score)
+                else:
+                    self.info.P2_score += 1
+                    self.info.P2_display_score.set(self.info.P2_score)
+            else:
+                print("Two goals for {}".format(player))
+                if player == "P1":
+                    self.info.P1_score += 2
+                    self.info.P1_display_score.set(self.info.P1_score)
+                else:
+                    self.info.P2_score += 2
+                    self.info.P2_display_score.set(self.info.P2_score)
+            for card in player_field.cards:
+                card.effect(step.goal_scored, card, self)
+                
+    def remove_goal(self, player):
+        if player == "P2":
+            if self.info.P2_score > 0:
+                self.info.P2_score -= 1
+                self.info.P2_display_score.set(self.info.P2_score)
+        else:
+            if self.info.P1_score > 0:
+                self.info.P1_score -= 1
+                self.info.P1_display_score.set(self.info.P1_score)
+
+    def save_game_result(self, winner):
+        result = {
+            "deck_P1": self.P1_deck,
+            "deck_P2": self.P2_deck,
+            "winner": winner
+        }
+        try:
+            with open("/home/henderson/Documents/GOAL_Card_Game/game_results.json", "r") as file:
+                results = json.load(file)
+        except FileNotFoundError:
+            results = []
+        
+        results.append(result)
+        
+        with open("/home/henderson/Documents/GOAL_Card_Game/game_results.json", "w") as file:
+            json.dump(results, file)

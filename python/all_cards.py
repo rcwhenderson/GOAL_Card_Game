@@ -146,7 +146,7 @@ def effect_fox_brilliance(step_given, itself, game):
     else:
         game.two_goals_P2 = True
 def Fox_Brilliance():
-    return Tactic(ID.wildlife, "Fox Brilliance", rare.starter, 3, "If you score this round, score 2 goals", effect_fox_brilliance, [])
+    return Tactic(ID.wildlife, "Fox Brilliance", rare.starter, 3, "When you score this round, score 2 goals", effect_fox_brilliance, [])
 
 def effect_final_charge(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -198,9 +198,10 @@ def effect_jump_attack(step_given, itself, game):
         cancel_status = game.no_cancel
         game.no_cancel = True
         own_target = until_target_in(game, [own_field], itself.owner, "Choose own player to use its ATK for {} effect".format(itself.name))
+        position_return = own_target.position
         own_target.change_position(pos.highlighted)
         other_target = until_target_in(game, [other_field], itself.owner, "Choose target of {} to give -ATK;-ATK".format(itself.name))
-        own_target.change_position(pos.none)
+        own_target.change_position(position_return)
         game.no_cancel = cancel_status
         if not own_target == None and not other_target == None:
             damage = own_target.attack
@@ -276,17 +277,13 @@ def effect_yoga_ninja(step_given, itself, game):
 def Yoga_Ninja():
     return Player(ID.historical, "Yoga Ninja", rare.substitute, 2, 2, 2, "Entrance: Change an opposing player's position", effect_yoga_ninja, [])
 
-def effect_undecided_caveman(step_given, itself, game):
+def effect_fancy_merchant(step_given, itself, game):
     if step_given == step.end_turn:
-        if itself.position == pos.attack:
-            itself.change_position(pos.defense)
-        elif itself.position == pos.defense:
-            itself.change_position(pos.attack)
-        if itself.should_die():
-            injure_step(game, [itself])
+        if not itself.gear == None:
+            itself.give_stats(1, 1)
     check_keywords(step_given, itself, game)
-def Undecided_Caveman():
-    return Player(ID.historical, "Undecided Caveman", rare.substitute, 3, 3, 3, "Changes position at the end of each turn, cannot change position otherwise", effect_undecided_caveman, [key.stuck_attack, key.stuck_defense])
+def Fancy_Merchant():
+    return Player(ID.historical, "Fancy Merchant", rare.substitute, 2, 2, 2, "At the end of your turn, if it has a gear equipped, gain 1;1", effect_fancy_merchant, [])
 
 def effect_nepolaon(step_given, itself, game):
     player = game.friendly_player if friendly(game, itself) else game.opposing_player
@@ -343,19 +340,20 @@ def effect_fire_juggler(step_given, itself, game):
         if target_field.size > 0:
             n_target = random.randint(0, target_field.size - 1)
             target = target_field.cards[n_target]
-            target.give_stats(-1, -1)
+            if target.attack > 0 and target.defense > 0:
+                if random.randint(0, 1) == 0:
+                    target.give_stats(-1, 0)
+                else:
+                    target.give_stats(0, -1)
+            elif target.attack > 0:
+                target.give_stats(-1, 0)
+            elif target.defense > 0:
+                target.give_stats(0, -1)
             if target.should_die():
                 injure_step(game, [target])
     check_keywords(step_given, itself, game)
 def Fire_Juggler():
-    return Player(ID.historical, "Fire Juggler", rare.starter, 2, 1, 2, "When you draw a card, give -1;-1 to a random opposing player", effect_fire_juggler, [])
-
-def effect_naked_mongol(step_given, itself, game):
-    if step_given == step.end_round:
-        injure_step(game, [itself])
-    check_keywords(step_given, itself, game)
-def Naked_Mongol():
-    return Player(ID.historical, "Naked Mongol", rare.substitute, 1, 2, 0, "Speed, Destroy Naked Mongol at the end of this round ", effect_naked_mongol, [key.speed])
+    return Player(ID.historical, "Fire Juggler", rare.starter, 2, 1, 2, "When you draw a card, give -1;0 or 0;-1 randomly to a random opposing player", effect_fire_juggler, [])
 
 def effect_snake(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -383,9 +381,11 @@ def Last_Emperor():
     return Player(ID.historical, "Last Emperor", rare.star, 10, 5, 5, "Entrance: If you are losing, start a new turn", effect_last_emperor, [])
 
 def effect_boarding_corsair(step_given, itself, game):
+    if step_given == step.end_round:
+        injure_step(game, [itself])
     check_keywords(step_given, itself, game)
 def Boarding_Corsair():
-    return Player(ID.historical, "Boarding Corsair", rare.substitute, 2, 1, 1, "Speed, Flying", effect_boarding_corsair, [key.speed, key.flying])            
+    return Player(ID.historical, "Boarding Corsair", rare.substitute, 1, 2, 1, "Speed, Flying, Destroy Boarding Corsair at the end of this round", effect_boarding_corsair, [key.speed, key.flying])            
                 
 # TACTICS #################################################################################
 
@@ -443,7 +443,7 @@ def effect_leech_treatment(step_given, itself, game):
             injure_step(game, [target])
         target_deck.draw()
 def Leech_Treatment():
-    return Tactic(ID.historical, "Leech Treatment", rare.substitute, 1, "Give 0;-1 to a friendly player, then draw a card", effect_leech_treatment, [])
+    return Tactic(ID.historical, "Leech Treatment", rare.substitute, 0, "Give 0;-1 to a friendly player, then draw a card", effect_leech_treatment, [])
 
 def effect_backstabbing(step_given, itself, game):
     if (game.friendly_field.size + game.opposing_field.size) > 0:
@@ -478,6 +478,29 @@ def effect_stance_change(step_given, itself, game):
 def Stance_Change():
     return Tactic(ID.historical, "Stance Change", rare.starter, 1, "Last chance, Change a friendly player's position", effect_stance_change, [key.last_chance])
 
+def effect_shadowy_steps(step_given, itself, game):
+    target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    target_hand = game.friendly_hand if friendly(game, itself) else game.opposing_hand
+    target_exiled = game.friendly_exiled if friendly(game, itself) else game.opposing_exiled
+    if target_field.size > 0:
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to send it to your hand".format(itself.name))
+        game.no_cancel = cancel_status
+        if target != None:
+            target.remove_gear()
+            target.keywords = target.init_keywords
+            reset_card(target)
+            target.cost -= 1
+            if target_hand.size < 7:
+                target.move_to(target_hand)
+            else:
+                target.move_to(target_exiled)
+                for card in target_field.cards:
+                    card.effect(step.exile, card, game)
+def Shadowy_Steps():
+    return Tactic(ID.historical, "Shadowy Steps", rare.starter, 0, "Choose a friendly player to send it to your hand, reduce its cost by 1", effect_shadowy_steps, [])
+
 # GEARS ###################################################################################
 
 def Old_Compass():
@@ -487,21 +510,20 @@ def Farmer_Rake():
     return Gear(ID.historical, "Farmer Rake", rare.substitute, 4, 2, 2, "Draw a card each time this player has its stats reduced", [key.draw_stat_reduced])
 
 def Pharaoh_Sceptre():
-    return Gear(ID.historical, "Pharaoh Sceptre", rare.star, 6, 3, 3, "At the end of your turn, draw a card, summon a 1;1 Snake (ATK), deal -1;-1 to a random opposing player, give +1;+1 to another random friendly player", [key.summon_snake, key.draw_end_turn, key.give_m1_m1, key.give_p1_p1])
+    return Gear(ID.historical, "Pharaoh Sceptre", rare.star, 6, 3, 3, "At the end of your turn, draw a card, summon a 1;1 Snake (ATK), deal -1;-1 to a random opposing player, give +1;+1 to a random friendly player", [key.summon_snake, key.draw_end_turn, key.give_m1_m1, key.give_p1_p1])
 
 def Wooden_Bow():
     return Gear(ID.historical, "Wooden Bow", rare.substitute, 2, 1, 0, "Distance", [key.distance])
 
 dict_historical["Greedy Pirate"] = Greedy_Pirate
 dict_historical["Yoga Ninja"] = Yoga_Ninja
-dict_historical["Undecided Caveman"] = Undecided_Caveman
+dict_historical["Fancy Merchant"] = Fancy_Merchant
 dict_historical["Nepolaon"] = Nepolaon
 dict_historical["Zealous Monk"] = Zealous_Monk
 dict_historical["Philosopher"] = Philosopher
 dict_historical["Old Archer"] = Old_Archer
 dict_historical["Stinking Neanderthal"] = Stinking_Neanderthal
 dict_historical["Fire Juggler"] = Fire_Juggler
-dict_historical["Naked Mongol"] = Naked_Mongol
 dict_historical["Last Emperor"] = Last_Emperor
 dict_historical["Boarding Corsair"] = Boarding_Corsair
 dict_historical["Bad Reveal"] = Bad_Reveal
@@ -510,6 +532,7 @@ dict_historical["Escape Smoke"] = Escape_Smoke
 dict_historical["Leech Treatment"] = Leech_Treatment
 dict_historical["Backstabbing"] = Backstabbing
 dict_historical["Stance Change"] = Stance_Change
+dict_historical["Shadowy Steps"] = Shadowy_Steps
 dict_historical["Old Compass"] = Old_Compass
 dict_historical["Farmer Rake"] = Farmer_Rake
 dict_historical["Pharaoh Sceptre"] = Pharaoh_Sceptre
@@ -553,16 +576,11 @@ def Sleeping_Dragon():
     return Player(ID.fantasy, "Sleeping Dragon", rare.starter, 5, 0, 8, "Can only be in defense position", effect_sleeping_dragon, [key.stuck_defense])
 
 def effect_dwarf_prince(step_given, itself, game):
-    if step_given == step.entrance:
-        if itself.owner == "P1":
-            game.info.P1_score += 1
-            game.info.P1_display_score.set(game.info.P1_score)
-        else:
-            game.info.P2_score += 1
-            game.info.P2_display_score.set(game.info.P2_score)
+    if step_given == step.injury:
+        game.score_goal(itself.owner)
     check_keywords(step_given, itself, game)
 def Dwarf_Prince():
-    return Player(ID.fantasy, "Dwarf Prince", rare.substitute, 7, 4, 5, "Entrance: Score a goal", effect_dwarf_prince, [])
+    return Player(ID.fantasy, "Dwarf Prince", rare.substitute, 6, 4, 5, "Injury: Score a goal", effect_dwarf_prince, [])
 
 def effect_reflection(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -605,15 +623,17 @@ def effect_morphing_chimera(step_given, itself, game):
 def Morphing_Chimera():
     return Player(ID.fantasy, "Morphing Chimera", rare.substitute, 0, 1, 1, "Entrance: Sets your thinking from X to 0 and sets its stats to X;X", effect_morphing_chimera, [])
 
-def effect_studious_summoner(step_given, itself, game):
-    if step_given == step.end_round:
-        if itself.owner == "P1":
-            game.bonus_thinking_P1 += 1
-        else:
-            game.bonus_thinking_P2 += 1
+def effect_tiny_woodcarver(step_given, itself, game):
+    if step_given == step.gear_played:
+        summon(game, itself.owner, Woodman(), position=pos.attack)
     check_keywords(step_given, itself, game)
-def Studious_Summoner():
-    return Player(ID.fantasy, "Studious Summoner", rare.starter, 4, 1, 1, "At the end of each round, gain 1 thinking for the rest of the game", effect_studious_summoner, [])
+def Tiny_Woodcarver():
+    return Player(ID.fantasy, "Tiny Woodcarver", rare.substitute, 1, 0, 1, "At the end of each round, gain 1 thinking for the rest of the game", effect_tiny_woodcarver, [])
+
+def effect_woodman(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Woodman():
+    return Player(ID.fantasy, "Woodman", rare.substitute, 1, 1, 1, "", effect_woodman, [])
 
 def effect_prof_poofdidle(step_given, itself, game):
     if step_given == step.entrance:
@@ -736,7 +756,7 @@ def Lucky_Charm():
     return Gear(ID.fantasy, "Lucky Charm", rare.substitute, 1, 0, 1, "After you are attacked, gain 0;+1", [key.gain_0_p1_when_defends])
 
 def Strange_Stone():
-    return Gear(ID.fantasy, "Strange Stone", rare.substitute, 2, 1, 1, "When your position stat reaches 0, change position if it prevents your injury", [key.change_pos_if_injured])
+    return Gear(ID.fantasy, "Strange Stone", rare.starter, 2, 1, 1, "When your position stat reaches 0, change position if it prevents your injury", [key.change_pos_if_injured])
 
 dict_fantasy["Elise, Ice Princess"] = Elise_Ice_Princess
 dict_fantasy["Bothered Ogre"] = Bothered_Ogre
@@ -746,7 +766,7 @@ dict_fantasy["Dwarf Prince"] = Dwarf_Prince
 dict_fantasy["Scared Fairy"] = Scared_Fairy
 dict_fantasy["Elven Archer"] = Elven_Archer
 dict_fantasy["Morphing Chimera"] = Morphing_Chimera
-dict_fantasy["Studious Summoner"] = Studious_Summoner
+dict_fantasy["Tiny Woodcarver"] = Tiny_Woodcarver
 dict_fantasy["Prof. Poofdidle"] = Prof_Poofdidle
 dict_fantasy["Toy Creator"] = Toy_Creator
 dict_fantasy["Solitary Hero"] = Solitary_Hero
@@ -888,7 +908,7 @@ def effect_nuclear_bomb(step_given, itself, game):
     all_cards = np.append(game.opposing_field.cards, game.friendly_field.cards)
     injure_step(game, all_cards)
 def Nuclear_Bomb():
-    return Tactic(ID.futuristic, "Nuclear Bomb", rare.starter, 6, "Injure all players (bench included)", effect_nuclear_bomb, [])
+    return Tactic(ID.futuristic, "Nuclear Bomb", rare.starter, 6, "Injure all players", effect_nuclear_bomb, [])
 
 def effect_time_rewind(step_given, itself, game):
     self_score = game.info.P1_score if itself.owner == "P1" else game.info.P2_score
@@ -899,15 +919,11 @@ def effect_time_rewind(step_given, itself, game):
     other_attack = sum([card.attack for card in other_field.cards])
     self_defense = sum([card.defense for card in self_field.cards])
     other_defense = sum([card.defense for card in other_field.cards])
-    if (self_score < other_score - 1) and (self_attack < other_attack) and (self_defense < other_defense):
-        if itself.owner == "P1":
-            game.info.P2_score -= 1
-            game.info.P2_display_score.set(game.info.P1_score)
-        else:
-            game.info.P1_score -= 1
-            game.info.P1_display_score.set(game.info.P2_score)
+    other_player = "P2" if itself.owner == "P1" else "P1"
+    if (self_score < other_score) and (self_attack < other_attack) and (self_defense < other_defense) and (game.info.turn < 8):
+        game.remove_goal(other_player)
 def Time_Rewind():
-    return Tactic(ID.futuristic, "Time Rewind", rare.star, 3, "If you are completely losing, your opponent loses a goal", effect_time_rewind, [])
+    return Tactic(ID.futuristic, "Time Rewind", rare.star, 3, "If you are completely losing (score, attack, defense) before turn 8, your opponent loses a goal", effect_time_rewind, [])
 
 def effect_reprogram(step_given, itself, game):
     self_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -1140,12 +1156,7 @@ def effect_dracola(step_given, itself, game):
         target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
         to_remove = [card for card in target_field.cards if not card == itself]
         injure_step(game, to_remove)
-        if itself.owner == "P1":
-            game.info.P1_score += 1
-            game.info.P1_display_score.set(game.info.P1_score)
-        else:
-            game.info.P2_score += 1
-            game.info.P2_display_score.set(game.info.P2_score)
+        game.score_goal(itself.owner)
     check_keywords(step_given, itself, game)
 def Dracola():
     return Player(ID.monstruous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players, then score a goal", effect_dracola, [])
@@ -1411,16 +1422,16 @@ def check_keywords(step_given, card, game):
     if key.draw_stat_reduced in card.all_keywords() and step_given == step.lost_stat:
         deck_side_card.draw()
     if key.summon_snake in card.all_keywords() and step_given == step.end_turn:
-        summon(game, card.owner, Snake())
+        summon(game, card.owner, Snake(), position=pos.attack)
     if key.give_m1_m1 in card.all_keywords() and step_given == step.end_turn:
         if field_against_card.size > 0:
-            target = field_against_card[random.randint(0, field_against_card.size - 1)]
+            target = field_against_card.cards[random.randint(0, field_against_card.size - 1)]
             target.give_stats(-1, -1)
             if target.should_die():
                 injure_step(game, [target])
     if key.give_p1_p1 in card.all_keywords() and step_given == step.end_turn:
         if field_side_card.size > 0:
-            target = field_side_card[random.randint(0, field_side_card.size - 1)]
+            target = field_side_card.cards[random.randint(0, field_side_card.size - 1)]
             target.give_stats(1, 1)
     if key.gain_0_p1_when_defends in card.all_keywords() and step_given == step.defended:
         card.give_stats(0, 1)
