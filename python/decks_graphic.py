@@ -2,7 +2,7 @@ from tkinter import *
 from tkinter import ttk
 from all_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstruous
 import numpy as np
-from defs import Player, Tactic, Gear, rare, pos, ID, step, configure_style, Game, summon, friendly, dict_ID_color, dict_pos_color, dict_rare_color
+from defs import rare, pos, ID, step, configure_style, friendly, dict_ID_color, dict_pos_color, dict_rare_color
 from card_tools import get_curr_screen_geometry
 import json
 import gc

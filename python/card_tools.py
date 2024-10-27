@@ -2,6 +2,49 @@ import numpy as np
 import random
 from tkinter import *
 
+dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
+dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
+dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "chocolate"}
+
+def configure_style(style):
+    style.theme_use("alt")
+    for ID in dict_ID_color:
+        for rare in dict_rare_color:
+            style.configure("Name."+ID+"."+rare+".TButton", background=dict_ID_color[ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[rare])
+            style.configure("Name."+ID+"."+rare+".TLabel", background=dict_ID_color[ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[rare])
+        style.configure("Player."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkred")
+        style.configure("Tactic."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkgreen")
+        style.configure("Gear."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 8, "bold"), anchor="center", foreground="darkblue")
+        style.configure("Descr."+ID+".TLabel", background=dict_ID_color[ID], anchor="center", font=("Arial", 9, "bold"))
+        style.configure("Cost."+ID+".TLabel", background=dict_ID_color[ID], font=("Arial", 10), foreground="darkblue")
+        style.configure("Inner"+ID+".TFrame", background=dict_ID_color[ID])
+    style.configure("Attack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 8, "bold"))
+    style.configure("BigAttack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 24, "bold"))
+    style.map("Attack.TButton", background=[("disabled", "mistyrose")], foreground=[("disabled", "darkred")])
+    style.configure("Defense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 8, "bold"))
+    style.configure("BigDefense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 24, "bold"))
+    style.map("Defense.TButton", background=[("disabled", "mintcream")], foreground=[("disabled", "darkgreen")])
+    style.configure("Friendly.TFrame", background="honeydew")
+    style.configure("Opposing.TFrame", background="mistyrose")
+    style.configure("Friendly.TLabel", background="honeydew")
+    style.configure("Opposing.TLabel", background="mistyrose")
+    style.configure("Friendly.TButton", background="honeydew")
+    style.configure("Opposing.TButton", background="mistyrose")
+    style.configure("Deck.TFrame", background="darkslateblue")
+    style.configure("Deck.TButton", background="darkslateblue", foreground="white")
+    style.configure("Deck.TLabel", background="darkslateblue", foreground="white")
+    style.configure("Exile.TFrame", background="skyblue")
+    style.configure("Exile.TButton", background="skyblue")
+    style.configure("Hand.TFrame", background="lavender")
+    style.configure("General.TButton", background="khaki")
+    style.configure("General.TLabel", background="khaki")
+    style.configure("Thinking.TLabel", background="khaki", foreground="darkblue", font=("Arial", 12, "bold"))
+    style.configure("Instructions.TLabel", background="khaki", font=("Arial", 10))
+    style.configure("FriendlyScore.TLabel", background="khaki", foreground="darkgreen", font=("Arial", 12, "bold"))
+    style.configure("OpposingScore.TLabel", background="khaki", foreground="darkred", font=("Arial", 12, "bold"))
+    style.configure("End.TLabel", background="khaki", font=("Arial", 24, "bold"))
+    style.configure("End.TButton", background="khaki", font=("Arial", 24, "bold"))
+
 class State:
     def __init__(self):
         self.base = "BASE"

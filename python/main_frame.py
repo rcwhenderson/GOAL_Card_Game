@@ -1,7 +1,8 @@
 from tkinter import *
 from tkinter import ttk
 import numpy as np
-from defs import Player, Tactic, Gear, rare, pos, ID, configure_style, Game
+from defs import Game
+from card_tools import configure_style
 from all_cards import *
 import json
 from decks_graphic import dict_dicts
@@ -13,7 +14,6 @@ if __name__ == "__main__":
     root.title("GOAL: The Card Game")
     style = ttk.Style()
     configure_style(style)
-
     content = ttk.Frame(root)
     content.grid(column=0, row=0, sticky=(N, S, E, W))
     content.columnconfigure(0, weight=1)

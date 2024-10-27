@@ -1,4 +1,5 @@
-from defs import Player, Tactic, Gear, rare, pos, ID, key
+from defs import rare, pos, ID, key
+from card_classes import Player, Tactic, Gear
 import numpy as np
 from card_tools import *
 import random
@@ -676,7 +677,7 @@ def effect_motivation_spell(step_given, itself, game):
     for card in target_field.cards:
         card.keywords.append(key.defender_attack)
 def Motivation_Spell():
-    return Tactic(ID.fantasy, "Motivation Spell", rare.starter, 1, "Your defending player can attack (with their DEF)", effect_motivation_spell, [])
+    return Tactic(ID.fantasy, "Motivation Spell", rare.starter, 1, "Your players can attack in defense position (with their DEF)", effect_motivation_spell, [])
 
 def effect_magic_mirror(step_given, itself, game):
     other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
