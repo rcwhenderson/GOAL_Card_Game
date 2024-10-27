@@ -702,7 +702,8 @@ class Deck:
         self.graphic = Frame(parent_frame, borderwidth=5, relief="sunken", background=deck_background, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
-        text_content = "Deck" if self.owner == self.game.friendly_player else "Opposing deck"
+        name_deck = self.game.P1_deck if self.owner == "P1" else self.game.P2_deck
+        text_content = "Deck: {}".format(name_deck) if self.owner == self.game.friendly_player else "Opposing deck"
         text_style = "Deck.TLabel" if self.owner == self.game.friendly_player else "Opposing.TLabel"
         button_style = "Deck.TButton" if self.owner == self.game.friendly_player else "Opposing.TButton"
         text_deck = ttk.Label(self.graphic, text=text_content, style=text_style)
@@ -1255,6 +1256,9 @@ class Game:
         done = False
         to_mulligan = []
         self.info.general_info_button.configure(text="End mulligan")
+        random_cards = random.sample(list(self.opposing_deck.cards), 7)
+        for card in random_cards:
+            card.move_to(self.opposing_field)
         while not done:
             target_card = until_target_in(self, [self.friendly_hand], self.friendly_player, "Mulligan", button_message="Mulligan")
             if target_card != None:
@@ -1273,6 +1277,9 @@ class Game:
         self.friendly_deck.shuffle()
         for n in range(n_mulligan):
             self.friendly_deck.draw()
+        for card in self.opposing_field.cards:
+            card.move_to(self.opposing_deck)
+        self.opposing_deck.shuffle()
         print("End of mulligan")
         base_sentence(self)
         self.info.general_info_button.configure(text="End turn")

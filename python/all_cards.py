@@ -669,14 +669,14 @@ def effect_magic_brew(step_given, itself, game):
     else:
         game.bonus_thinking_P2 += 1
 def Magic_Brew():
-    return Tactic(ID.fantasy, "Magic Brew", rare.substitute, 3, "Gain 1 for the rest of the game", effect_magic_brew, [])
+    return Tactic(ID.fantasy, "Magic Brew", rare.substitute, 3, "Gain 1 thinking for the rest of the game (starting next turn)", effect_magic_brew, [])
 
 def effect_motivation_spell(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
     for card in target_field.cards:
         card.keywords.append(key.defender_attack)
 def Motivation_Spell():
-    return Tactic(ID.fantasy, "Motivation Spell", rare.starter, 2, "Your defending player can attack (with their DEF)", effect_motivation_spell, [])
+    return Tactic(ID.fantasy, "Motivation Spell", rare.starter, 1, "Your defending player can attack (with their DEF)", effect_motivation_spell, [])
 
 def effect_magic_mirror(step_given, itself, game):
     other_field = game.opposing_field if friendly(game, itself) else game.friendly_field

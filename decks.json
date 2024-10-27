@@ -375,131 +375,6 @@
         ]
     },
     {
-        "name": "Resurect_FAMOFU",
-        "cards": [
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "MONSTRUOUS",
-                "Second Heart"
-            ],
-            [
-                "MONSTRUOUS",
-                "Second Heart"
-            ],
-            [
-                "MONSTRUOUS",
-                "Second Heart"
-            ],
-            [
-                "MONSTRUOUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "MONSTRUOUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "MONSTRUOUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "MONSTRUOUS",
-                "Actually Fine"
-            ],
-            [
-                "MONSTRUOUS",
-                "Actually Fine"
-            ],
-            [
-                "FANTASY",
-                "Magic Brew"
-            ],
-            [
-                "FANTASY",
-                "Magic Brew"
-            ],
-            [
-                "FANTASY",
-                "Magic Brew"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FANTASY",
-                "Dwarf Prince"
-            ],
-            [
-                "FANTASY",
-                "Dwarf Prince"
-            ],
-            [
-                "FANTASY",
-                "Dwarf Prince"
-            ],
-            [
-                "FUTURISTIC",
-                "King Blobst III"
-            ],
-            [
-                "FANTASY",
-                "Magic Mirror"
-            ],
-            [
-                "MONSTRUOUS",
-                "Rise Of The Deads"
-            ]
-        ]
-    },
-    {
         "name": "Control_FUFAMO",
         "cards": [
             [
@@ -621,6 +496,131 @@
             [
                 "FUTURISTIC",
                 "Giant Metal Robot"
+            ]
+        ]
+    },
+    {
+        "name": "Resurect_FAMOFU",
+        "cards": [
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Motivation Spell"
+            ],
+            [
+                "FANTASY",
+                "Motivation Spell"
+            ],
+            [
+                "MONSTRUOUS",
+                "Second Heart"
+            ],
+            [
+                "MONSTRUOUS",
+                "Second Heart"
+            ],
+            [
+                "MONSTRUOUS",
+                "Second Heart"
+            ],
+            [
+                "MONSTRUOUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTRUOUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTRUOUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "MONSTRUOUS",
+                "Actually Fine"
+            ],
+            [
+                "MONSTRUOUS",
+                "Actually Fine"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FANTASY",
+                "Dwarf Prince"
+            ],
+            [
+                "FANTASY",
+                "Dwarf Prince"
+            ],
+            [
+                "FANTASY",
+                "Dwarf Prince"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "MONSTRUOUS",
+                "Rise Of The Deads"
             ]
         ]
     }
