@@ -136,13 +136,6 @@ class Step:
 step = Step()
 
 def get_curr_screen_geometry():
-    """
-    Workaround to get the size of the current screen in a multi-screen setup.
-
-    Returns:
-        geometry (str): The standard Tk geometry string.
-            [width]x[height]+[left]+[top]
-    """
     rootgeo = Tk()
     rootgeo.update_idletasks()
     rootgeo.attributes('-fullscreen', True)
@@ -176,14 +169,13 @@ def apply_bold_to_all_words(text_widget):
         apply_bold_to_word(word, text_widget)
 
 def base_sentence(game):
-    min_cost = min([card.cost for card in game.friendly_hand.cards]) if game.friendly_hand.size > 0 else 1000
+    min_cost = min([card.cost for card in game.friendly_hand]) if len(game.friendly_hand) > 0 else 1000
     friendly_thinking = game.info.P1_thinking if game.friendly_player == "P1" else game.info.P2_thinking
     if game.last_chance:
         game.info.update_instructions("Choose a Last chance card (if you want to)")
     elif friendly_thinking[0] >= min_cost:
         game.info.update_instructions("Want to play a card ? Click on it !")
-    elif not np.all([((card.position == pos.attack and card.tired == True) or (card.position == pos.defense and (card.tired == True or key.defender_attack not in card.all_keywords()))) for card in game.friendly_field.cards]) and game.opposing_field.size > 0:
-        # print([((card.position == pos.attack and card.tired == True) or (card.position == pos.defense and (card.tired == True or key.defender_attack not in card.all_keywords()))) for card in game.friendly_field.cards])
+    elif not np.all([((card.position == pos.attack and card.tired == True) or (card.position == pos.defense and (card.tired == True or key.defender_attack not in card.all_keywords()))) for card in game.friendly_field]) and len(game.opposing_field) > 0:
         game.info.update_instructions("Don't forget to attack !")
     else:
         game.info.update_instructions("Not much left to do...")
@@ -216,11 +208,11 @@ def until_target_in(game, target_place_array, player, message = "Choose target",
     n_targets = 0
     for target_place in target_place_array:
         if for_combat:
-            n_targets += len([card for card in target_place.cards if not (key.untargetable_combat in card.all_keywords())])
+            n_targets += len([card for card in target_place if not (key.untargetable_combat in card.all_keywords())])
         elif for_gear:
-            n_targets += len([card for card in target_place.cards if card.gear == None])
+            n_targets += len([card for card in target_place if card.gear == None])
         else:
-            n_targets += target_place.size
+            n_targets += len(target_place)
     if n_targets == 0:
         return None
     resolved = False
@@ -230,8 +222,8 @@ def until_target_in(game, target_place_array, player, message = "Choose target",
         else:
             target_place_number = random.randint(0, len(target_place_array) - 1)
             target_place = target_place_array[target_place_number]
-            target_number = random.randint(0, target_place.size - 1)
-            target = target_place.cards[target_number]
+            target_number = random.randint(0, len(target_place) - 1)
+            target = target_place[target_number]
         if target == None:
             game.info.update_instructions("Try to play a card")
             return None
@@ -264,12 +256,12 @@ def injure_step(game, array_cards):
         card.effect(step.injury, card, game)
         card.remove_gear()
         card.keywords = card.init_keywords
-    for card_opp in game.opposing_field.cards:
+    for card_opp in game.opposing_field:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
             card_opp.effect(step.injured_friend, card_opp, game)
         for n in range(len([card for card in array_cards if friendly(game, card)])):
             card_opp.effect(step.injured_opponent, card_opp, game)
-    for card_friend in game.friendly_field.cards:
+    for card_friend in game.friendly_field:
         for n in range(len([card for card in array_cards if friendly(game, card)])):
             card_friend.effect(step.injured_friend, card_friend, game)
         for n in range(len([card for card in array_cards if not friendly(game, card)])):

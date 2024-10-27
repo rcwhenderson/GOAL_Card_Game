@@ -21,6 +21,9 @@ class Card:
         self.init_keywords = Keywords
         self.owner = None
 
+    def __str__(self):
+        return self.name
+
     def add_to_game(self, game):
         self.game = game
 
@@ -59,7 +62,7 @@ class Card:
         cost_wdg = ttk.Label(self.inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
         cost_wdg.grid(column=1, row=0, sticky=(E))
         cost_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        type_wdg = ttk.Label(self.inner_card, text="Tactic", style="Tactic."+self.ID+".TLabel")
+        type_wdg = ttk.Label(self.inner_card, text=self.type, style=self.type_style)
         type_wdg.grid(column=0, row=1, columnspan=2)
         type_wdg.bind("<Button-1>", lambda e: self.action_effect())
         description_wdg = Text(self.inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 10))
@@ -89,6 +92,8 @@ class Player(Card):
         self.init_cost = Cost
         self.tired = True
         self.gear = None
+        self.type = "Player"
+        self.type_style = "Player."+self.ID+".TLabel"
     
     def all_keywords(self):
         if self.gear == None:
@@ -237,7 +242,7 @@ class Player(Card):
             self.change_position(pos.highlighted)
         target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
         target_bench = self.game.friendly_bench if self.game.friendly_hand.owner == self.owner else self.game.opposing_bench
-        if target_field.size < 5:
+        if len(target_field) < 5:
             self.move_to(target_field)
             self.game.state = state.base
         else:
@@ -340,6 +345,8 @@ class Tactic(Card):
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
         self.effect = Effect
         self.init_effect = Effect
+        self.type = "Tactic"
+        self.type_style = "Tactic."+self.ID+".TLabel"
 
     def play_effect(self, position=pos.none):
         from_hand = (self.place == self.game.friendly_hand)
@@ -412,6 +419,8 @@ class Gear(Card):
         self.defense = DEF
         self.init_attack = ATK
         self.init_defense = DEF
+        self.type = "Gear"
+        self.type_style = "Gear."+self.ID+".TLabel"
 
     def tkinter_display(self, frame):
         self.tkinter_display_base(frame)

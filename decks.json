@@ -125,131 +125,6 @@
         ]
     },
     {
-        "name": "Exile_MOHIWI",
-        "cards": [
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "MONSTRUOUS",
-                "Clever Satyr"
-            ],
-            [
-                "MONSTRUOUS",
-                "Clever Satyr"
-            ],
-            [
-                "MONSTRUOUS",
-                "Clever Satyr"
-            ],
-            [
-                "MONSTRUOUS",
-                "Dark Volume"
-            ],
-            [
-                "MONSTRUOUS",
-                "Dark Volume"
-            ],
-            [
-                "WILDLIFE",
-                "Maternal Scream"
-            ],
-            [
-                "WILDLIFE",
-                "Maternal Scream"
-            ],
-            [
-                "MONSTRUOUS",
-                "Soul Fog"
-            ],
-            [
-                "MONSTRUOUS",
-                "Soul Fog"
-            ],
-            [
-                "HISTORICAL",
-                "Yoga Ninja"
-            ],
-            [
-                "HISTORICAL",
-                "Yoga Ninja"
-            ],
-            [
-                "HISTORICAL",
-                "Yoga Ninja"
-            ],
-            [
-                "MONSTRUOUS",
-                "Accounting Imp"
-            ],
-            [
-                "MONSTRUOUS",
-                "Accounting Imp"
-            ],
-            [
-                "MONSTRUOUS",
-                "Accounting Imp"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "HISTORICAL",
-                "Hidden Treasure"
-            ],
-            [
-                "HISTORICAL",
-                "Hidden Treasure"
-            ],
-            [
-                "HISTORICAL",
-                "Hidden Treasure"
-            ],
-            [
-                "MONSTRUOUS",
-                "Ritualist"
-            ],
-            [
-                "MONSTRUOUS",
-                "Ritualist"
-            ],
-            [
-                "MONSTRUOUS",
-                "Lord Demonos"
-            ],
-            [
-                "WILDLIFE",
-                "Starving Heya"
-            ]
-        ]
-    },
-    {
         "name": "Combo_HIWIFA",
         "cards": [
             [
@@ -621,6 +496,131 @@
             [
                 "MONSTRUOUS",
                 "Rise Of The Deads"
+            ]
+        ]
+    },
+    {
+        "name": "Exile_MOHIWI",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "MONSTRUOUS",
+                "Sketchy Miracle"
+            ],
+            [
+                "MONSTRUOUS",
+                "Sketchy Miracle"
+            ],
+            [
+                "MONSTRUOUS",
+                "Clever Satyr"
+            ],
+            [
+                "MONSTRUOUS",
+                "Clever Satyr"
+            ],
+            [
+                "MONSTRUOUS",
+                "Clever Satyr"
+            ],
+            [
+                "MONSTRUOUS",
+                "Dark Volume"
+            ],
+            [
+                "MONSTRUOUS",
+                "Dark Volume"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "MONSTRUOUS",
+                "Soul Fog"
+            ],
+            [
+                "HISTORICAL",
+                "Yoga Ninja"
+            ],
+            [
+                "HISTORICAL",
+                "Yoga Ninja"
+            ],
+            [
+                "HISTORICAL",
+                "Yoga Ninja"
+            ],
+            [
+                "MONSTRUOUS",
+                "Accounting Imp"
+            ],
+            [
+                "MONSTRUOUS",
+                "Accounting Imp"
+            ],
+            [
+                "MONSTRUOUS",
+                "Accounting Imp"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "MONSTRUOUS",
+                "Ritualist"
+            ],
+            [
+                "MONSTRUOUS",
+                "Ritualist"
+            ],
+            [
+                "MONSTRUOUS",
+                "Lord Demonos"
+            ],
+            [
+                "WILDLIFE",
+                "Starving Heya"
             ]
         ]
     }

@@ -22,8 +22,8 @@ if __name__ == "__main__":
     content.rowconfigure(2, weight=1)
     with open("decks.json", "r") as file:
         all_decks = json.load(file)
-    # name_deck_P1 = "Aggro_WIMOHI"
-    name_deck_P1 = "Resurect_FAMOFU"
+    name_deck_P1 = "Aggro_WIMOHI"
+    # name_deck_P1 = "Resurect_FAMOFU"
     # name_deck_P2 = "Control_FUFAMO"
     # name_deck_P2 = "Combo_HIWIFA"
     name_deck_P2 = "Exile_MOHIWI"
