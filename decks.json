@@ -250,131 +250,6 @@
         ]
     },
     {
-        "name": "Control_FUFAMO",
-        "cards": [
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FANTASY",
-                "Solitary Hero"
-            ],
-            [
-                "FANTASY",
-                "Solitary Hero"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "MONSTRUOUS",
-                "Soul Fog"
-            ],
-            [
-                "MONSTRUOUS",
-                "Soul Fog"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FUTURISTIC",
-                "Electrotrap"
-            ],
-            [
-                "FUTURISTIC",
-                "Electrotrap"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "King Blobst III"
-            ],
-            [
-                "FANTASY",
-                "Magic Mirror"
-            ],
-            [
-                "MONSTRUOUS",
-                "Unsommoner"
-            ],
-            [
-                "MONSTRUOUS",
-                "Unsommoner"
-            ],
-            [
-                "FUTURISTIC",
-                "Giant Metal Robot"
-            ]
-        ]
-    },
-    {
         "name": "Resurect_FAMOFU",
         "cards": [
             [
@@ -621,6 +496,131 @@
             [
                 "WILDLIFE",
                 "Starving Heya"
+            ]
+        ]
+    },
+    {
+        "name": "Control_FUFAMO",
+        "cards": [
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FUTURISTIC",
+                "Reprogram"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTRUOUS",
+                "Hungry Vampire"
+            ],
+            [
+                "MONSTRUOUS",
+                "Hungry Vampire"
+            ],
+            [
+                "FUTURISTIC",
+                "Time Rewind"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FANTASY",
+                "Sleeping Dragon"
+            ],
+            [
+                "FANTASY",
+                "Sleeping Dragon"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "MONSTRUOUS",
+                "Unsommoner"
+            ],
+            [
+                "MONSTRUOUS",
+                "Unsommoner"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
             ]
         ]
     }

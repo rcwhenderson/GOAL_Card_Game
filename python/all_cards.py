@@ -670,7 +670,7 @@ def effect_magic_brew(step_given, itself, game):
     else:
         game.bonus_thinking_P2 += 1
 def Magic_Brew():
-    return Tactic(ID.fantasy, "Magic Brew", rare.substitute, 3, "Gain 1 thinking for the rest of the game (starting next turn)", effect_magic_brew, [])
+    return Tactic(ID.fantasy, "Magic Brew", rare.substitute, 2, "Gain 1 thinking for the rest of the game (starting next turn)", effect_magic_brew, [])
 
 def effect_motivation_spell(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -1178,7 +1178,7 @@ def effect_hungry_vampire(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Hungry_Vampire():
-    return Player(ID.monstruous, "Hungry Vampire", rare.substitute, 3, 2, 1, "When an opposing player is injured, draw a card", effect_hungry_vampire, [])
+    return Player(ID.monstruous, "Hungry Vampire", rare.substitute, 3, 2, 2, "When an opposing player is injured, draw a card", effect_hungry_vampire, [])
 
 def effect_blood_sucker(step_given, itself, game):
     if step_given == step.injured_opponent:
@@ -1211,7 +1211,7 @@ def effect_bodybuilder_vampire(step_given, itself, game):
                     injure_step(game, [target])
     check_keywords(step_given, itself, game)
 def Bodybuilder_Vampire():
-    return Player(ID.monstruous, "Bodybuilder Vampire", rare.starter, 5, 3, 3, "Entrance: Give -1;-1 to a player for each player in the opposing hospital", effect_bodybuilder_vampire, [])
+    return Player(ID.monstruous, "Bodybuilder Vampire", rare.starter, 5, 4, 4, "Entrance: Give -1;-1 to a player for each player in the opposing hospital", effect_bodybuilder_vampire, [])
 
 def effect_accounting_imp(step_given, itself, game):
     if step_given == step.exile:
