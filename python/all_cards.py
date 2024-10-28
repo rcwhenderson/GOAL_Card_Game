@@ -111,9 +111,9 @@ def Hungry_Vulture():
 
 def effect_proud_lynx(step_given, itself, game):
     if step_given == step.entrance:
-        max_cost_friendly = max([card.cost for card in game.friendly_field if not card == itself])
-        max_cost_opposing = max([card.cost for card in game.opposing_field if not card == itself])
-        if itself.cost > max(max_cost_friendly, max_cost_opposing):
+        max_cost_friendly = max([card.cost.get() for card in game.friendly_field if not card == itself])
+        max_cost_opposing = max([card.cost.get() for card in game.opposing_field if not card == itself])
+        if itself.cost.get() > max(max_cost_friendly, max_cost_opposing):
             itself.give_stats(2, 1)
     check_keywords(step_given, itself, game)
 def Proud_Lynx():
@@ -161,11 +161,11 @@ def Final_Charge():
 
 def effect_maternal_scream(step_given, itself, game):
     target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
-    n_1_drop = len([card for card in target_deck if (card.cost == 1 and card.__class__.__name__ == "Player")])
+    n_1_drop = len([card for card in target_deck if (card.cost.get() == 1 and card.__class__.__name__ == "Player")])
     n_card_drawn = 0
     while n_card_drawn < min(n_1_drop, 2):
         card = target_deck[0]
-        if (card.cost == 1 and card.__class__.__name__ == "Player"):
+        if (card.cost.get() == 1 and card.__class__.__name__ == "Player"):
             n_card_drawn += 1
             target_deck.draw()
         target_deck.shuffle()
@@ -205,7 +205,7 @@ def effect_jump_attack(step_given, itself, game):
         own_target.change_position(position_return)
         game.no_cancel = cancel_status
         if not own_target == None and not other_target == None:
-            damage = own_target.attack
+            damage = own_target.attack.get()
             other_target.give_stats(-damage, -damage)
             if other_target.should_die():
                 injure_step(game, [other_target])
@@ -341,14 +341,14 @@ def effect_fire_juggler(step_given, itself, game):
         if len(target_field) > 0:
             n_target = random.randint(0, len(target_field) - 1)
             target = target_field[n_target]
-            if target.attack > 0 and target.defense > 0:
+            if target.attack.get() > 0 and target.defense.get() > 0:
                 if random.randint(0, 1) == 0:
                     target.give_stats(-1, 0)
                 else:
                     target.give_stats(0, -1)
-            elif target.attack > 0:
+            elif target.attack.get() > 0:
                 target.give_stats(-1, 0)
-            elif target.defense > 0:
+            elif target.defense.get() > 0:
                 target.give_stats(0, -1)
             if target.should_die():
                 injure_step(game, [target])
@@ -393,16 +393,16 @@ def Boarding_Corsair():
 def effect_bad_reveal(step_given, itself, game):
     to_remove = []
     for card in game.opposing_field:
-        if ((card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())) and card.attack > card.defense):
+        if ((card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())) and card.attack.get() > card.defense.get()):
             card.change_position(pos.defense)
-        if ((card.position == pos.defense) and (not (key.stuck_defense in card.all_keywords())) and card.defense > card.attack):
+        if ((card.position == pos.defense) and (not (key.stuck_defense in card.all_keywords())) and card.defense.get() > card.attack.get()):
             card.change_position(pos.attack)
         if card.should_die():
             to_remove.append(card)
     for card in game.friendly_field:
-        if ((card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())) and card.attack > card.defense):
+        if ((card.position == pos.attack) and (not (key.stuck_attack in card.all_keywords())) and card.attack.get() > card.defense.get()):
             card.change_position(pos.defense)
-        if ((card.position == pos.defense) and (not (key.stuck_defense in card.all_keywords())) and card.defense > card.attack):
+        if ((card.position == pos.defense) and (not (key.stuck_defense in card.all_keywords())) and card.defense.get() > card.attack.get()):
             card.change_position(pos.attack)
         if card.should_die():
             to_remove.append(card)
@@ -454,9 +454,9 @@ def effect_backstabbing(step_given, itself, game):
         game.no_cancel = cancel_status
         if target != None:
             if target.position == pos.attack:
-                target.give_stats(-target.defense, 0)
+                target.give_stats(-target.defense.get(), 0)
             elif target.position == pos.defense:
-                target.give_stats(0, -target.attack)
+                target.give_stats(0, -target.attack.get())
             if target.should_die():
                 injure_step(game, [target])
 def Backstabbing():
@@ -492,7 +492,7 @@ def effect_shadowy_steps(step_given, itself, game):
             target.remove_gear()
             target.keywords = target.init_keywords
             reset_card(target)
-            target.cost -= 1
+            target.cost.set(target.cost.get() - 1)
             if len(target_hand) < 7:
                 target.move_to(target_hand)
             else:
@@ -591,11 +591,11 @@ def Reflection(X):
 def effect_scared_fairy(step_given, itself, game):
     if step_given == step.entrance:
         target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
-        n_5_def = len([card for card in target_deck if (card.__class__.__name__ == "Player" and card.defense >= 5)])
+        n_5_def = len([card for card in target_deck if (card.__class__.__name__ == "Player" and card.defense.get() >= 5)])
         n_card_drawn = 0
         while n_card_drawn < min(n_5_def, 1):
             card = target_deck[0]
-            if (card.__class__.__name__ == "Player" and card.defense >= 5):
+            if (card.__class__.__name__ == "Player" and card.defense.get() >= 5):
                 n_card_drawn += 1
                 target_deck.draw()
             target_deck.shuffle()
@@ -858,7 +858,7 @@ def effect_napping_martian(step_given, itself, game):
         target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to send it back to the hand".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
-            if target.cost <=2:
+            if target.cost.get() <= 2:
                 target.remove_gear()
                 target.keywords = target.init_keywords
                 reset_card(target)
@@ -919,10 +919,10 @@ def effect_time_rewind(step_given, itself, game):
     other_score = game.info.P2_score if itself.owner == "P1" else game.info.P1_score
     own_field = game.friendly_field if friendly(game, itself) else game.opposing_field
     other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
-    self_attack = sum([card.attack for card in own_field])
-    other_attack = sum([card.attack for card in other_field])
-    self_defense = sum([card.defense for card in own_field])
-    other_defense = sum([card.defense for card in other_field])
+    self_attack = sum([card.attack.get() for card in own_field])
+    other_attack = sum([card.attack.get() for card in other_field])
+    self_defense = sum([card.defense.get() for card in own_field])
+    other_defense = sum([card.defense.get() for card in other_field])
     other_player = "P2" if itself.owner == "P1" else "P1"
     if (self_score < other_score) and (self_attack < other_attack) and (self_defense < other_defense) and (game.info.turn < 8):
         game.remove_goal(other_player)
@@ -938,7 +938,7 @@ def effect_reprogram(step_given, itself, game):
         target = until_target_in(game, [own_field, other_field], itself.owner, "Choose target of {} to switch its ATK and DEF".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
-            target.give_stats(-target.attack + target.defense, -target.defense + target.attack)
+            target.give_stats(-target.attack.get() + target.defense.get(), -target.defense.get() + target.attack.get())
             if target.should_die():
                 injure_step(game, [target])
 def Reprogram():
@@ -1125,7 +1125,7 @@ def effect_lord_demonos(step_given, itself, game):
                     n_target = random.randint(0, len(target_exiled) - 1)
             target = target_exiled[n_target]
             if card.__class__.__name__ == "Player":
-                if target.attack > target.defense:
+                if target.attack.get() > target.defense.get():
                     target.play_effect(pos.attack)
                 else:
                     target.play_effect(pos.defense)
@@ -1272,10 +1272,10 @@ def Actually_Fine():
 def effect_floor_is_lava(step_given, itself, game):
     to_remove = []
     for card in game.friendly_field:
-        if card.attack <= 1 or card.defense <= 1:
+        if card.attack.get() <= 1 or card.defense.get() <= 1:
             to_remove.append(card)
     for card in game.opposing_field:
-        if card.attack <= 1 or card.defense <= 1:
+        if card.attack.get() <= 1 or card.defense.get() <= 1:
             to_remove.append(card)
     injure_step(game, to_remove)
 def Floor_Is_Lava():
@@ -1284,7 +1284,7 @@ def Floor_Is_Lava():
 def effect_sketchy_miracle(step_given, itself, game):
     target_hospital = game.friendly_hospital if friendly(game, itself) else game.opposing_hospital
     current_thinking = game.thinking_P1 if itself.owner == "P1" else game.thinking_P2
-    playable_target_hospital = [card for card in target_hospital if card.cost <= current_thinking]
+    playable_target_hospital = [card for card in target_hospital if card.cost.get() <= current_thinking]
     if target_hospital == game.friendly_hospital:
         if len(playable_target_hospital) > 0:
             played = False
@@ -1294,7 +1294,7 @@ def effect_sketchy_miracle(step_given, itself, game):
                 n_target = target_hospital.listbox.curselection()
                 target_hospital.popup.destroy()
                 target = target_hospital[n_target]
-                if target.cost <= current_thinking:
+                if target.cost.get() <= current_thinking:
                     played = True
     else:
         if len(playable_target_hospital) > 0:
@@ -1302,7 +1302,7 @@ def effect_sketchy_miracle(step_given, itself, game):
             while not played:
                 n_target = random.randint(0, len(target_hospital) - 1)
                 target = target_hospital[n_target]
-                if target.cost <= current_thinking:
+                if target.cost.get() <= current_thinking:
                     played = True
     target.play_effect()
     game.info.change_thinking_to(itself.owner, 0)
@@ -1354,7 +1354,7 @@ def effect_rise_of_the_deads(step_given, itself, game):
             if len(target_hospital) > 0:
                 n_target = random.randint(0, len(target_hospital) - 1)
         target = target_hospital[n_target]
-        if target.attack > target.defense:
+        if target.attack.get() > target.defense.get():
             target.play_effect(pos.attack)
         else:
             target.play_effect(pos.defense)
@@ -1455,6 +1455,6 @@ def check_keywords(step_given, card, game):
         card.move_to(bench_side_card)
         card.remove_gear()
         card.keywords = card.init_keywords
-        card.give_stats(2 - card.attack, 2 - card.defense)
+        card.give_stats(2 - card.attack.get(), 2 - card.defense.get())
     if key.gain_p1_p1_exiled in card.all_keywords() and step_given == step.exile:
         card.give_stats(1, 1)

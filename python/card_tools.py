@@ -1,10 +1,12 @@
 import numpy as np
 import random
 from tkinter import *
+from matplotlib.colors import to_rgb, to_hex
 
 dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
 dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
 dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "chocolate"}
+dict_type_color = {"TACTIC": "darkgreen", "GEAR": "darkblue", "PLAYER": "darkred"}
 
 def configure_style(style):
     style.theme_use("alt")
@@ -44,6 +46,27 @@ def configure_style(style):
     style.configure("OpposingScore.TLabel", background="khaki", foreground="darkred", font=("Arial", 12, "bold"))
     style.configure("End.TLabel", background="khaki", font=("Arial", 24, "bold"))
     style.configure("End.TButton", background="khaki", font=("Arial", 24, "bold"))
+
+def interpolate_color_round_trip(color1, color2, step, total_steps):
+    # Determine the midpoint
+    midpoint = total_steps // 2
+    # Convert hex colors to RGB tuples
+    color1_rgb = to_rgb(color1)
+    color2_rgb = to_rgb(color2)
+    # Determine the interpolation factor based on the step
+    if step <= midpoint:
+        # Interpolate from color1 to color2 up to the midpoint
+        factor = step / midpoint
+    else:
+        # Interpolate back from color2 to color1 after the midpoint
+        factor = (total_steps - step) / midpoint
+    # Calculate the interpolated RGB values
+    interpolated_rgb = [
+        color1_rgb[i] + (color2_rgb[i] - color1_rgb[i]) * factor
+        for i in range(3)
+    ]
+    # Convert the interpolated RGB color back to hex
+    return to_hex(interpolated_rgb)
 
 class State:
     def __init__(self):
@@ -169,7 +192,7 @@ def apply_bold_to_all_words(text_widget):
         apply_bold_to_word(word, text_widget)
 
 def base_sentence(game):
-    min_cost = min([card.cost for card in game.friendly_hand]) if len(game.friendly_hand) > 0 else 1000
+    min_cost = min([card.cost.get() for card in game.friendly_hand]) if len(game.friendly_hand) > 0 else 1000
     friendly_thinking = game.info.P1_thinking if game.friendly_player == "P1" else game.info.P2_thinking
     if game.last_chance:
         game.info.update_instructions("Choose a Last chance card (if you want to)")
@@ -270,8 +293,8 @@ def injure_step(game, array_cards):
 def reset_card(card):
     card.position = pos.none
     card.tired = True
-    card.attack = card.init_attack
-    card.defense = card.init_defense
-    card.cost = card.init_cost
+    card.attack.set(card.init_attack)
+    card.defense.set(card.init_defense)
+    card.cost.set(card.init_cost)
     # card.attack_button.state(["disabled"])
     # card.defense_button.state(["disabled"])

@@ -136,13 +136,13 @@ class DeckSelectionApp:
     def create_widgets(self, main, secondary, splash):
         main_cards_tocall = list(dict_dicts[main].values())
         self.main_cards = [card() for card in main_cards_tocall]
-        self.main_cards.sort(key=lambda card: (card.cost, card.name))
+        self.main_cards.sort(key=lambda card: (card.cost.get(), card.name))
         secondary_cards_tocall = list(dict_dicts[secondary].values())
         self.secondary_cards = [card() for card in secondary_cards_tocall]
-        self.secondary_cards.sort(key=lambda card: (card.cost, card.name))
+        self.secondary_cards.sort(key=lambda card: (card.cost.get(), card.name))
         splash_cards_tocall = list(dict_dicts[splash].values())
         self.splash_cards = [card() for card in splash_cards_tocall]
-        self.splash_cards.sort(key=lambda card: (card.cost, card.name))
+        self.splash_cards.sort(key=lambda card: (card.cost.get(), card.name))
 
         for card in self.main_cards:
             card.game = self
@@ -244,9 +244,9 @@ class DeckSelectionApp:
     def update_selected_treeview(self):
         for item in self.selected_treeview.get_children():
             self.selected_treeview.delete(item)
-        self.selected_cards.sort(key=lambda card: (card.cost, card.name))
+        self.selected_cards.sort(key=lambda card: (card.cost.get(), card.name))
         for card in self.selected_cards:
-            self.selected_treeview.insert("", "end", values=(card.name, card.cost))
+            self.selected_treeview.insert("", "end", values=(card.name, card.cost.get()))
             self.selected_treeview.tag_configure(dict_ID_color[card.ID], background=dict_ID_color[card.ID])
             self.selected_treeview.item(self.selected_treeview.get_children()[-1], tags=(dict_ID_color[card.ID],))
 

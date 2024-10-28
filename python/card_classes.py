@@ -8,7 +8,7 @@ class Card:
         self.ID = Identity
         self.name = Name
         self.rare = Rarity
-        self.cost = Cost
+        self.cost = IntVar(value=Cost)
         self.init_cost = Cost
         self.descript = Description
         self.init_descript = Description
@@ -20,6 +20,8 @@ class Card:
         self.keywords = Keywords
         self.init_keywords = Keywords
         self.owner = None
+        self.animation = None
+        self.time_animation = 0
 
     def __str__(self):
         return self.name
@@ -47,30 +49,31 @@ class Card:
     
     def tkinter_display_base(self, frame):
         self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.game.card_width, height=self.game.card_height)
+        background_inner = dict_ID_color[self.ID]
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
-        self.inner_card = ttk.Frame(self.graphic, style="Inner"+self.ID+".TFrame")
+        self.inner_card = Frame(self.graphic, background=background_inner)
         self.inner_card.grid_rowconfigure(2, weight=1)
         self.inner_card.grid_columnconfigure(0, weight=5)
         self.inner_card.grid_columnconfigure(1, weight=1)
         self.inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
         self.inner_card.bind("<Button-1>", lambda e: self.action_effect())
-        name_wdg = ttk.Label(self.inner_card, text=self.name, style="Name."+self.ID+"."+self.rare+".TLabel")
-        name_wdg.grid(column=0, row=0, sticky=(W))
-        name_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        cost_wdg = ttk.Label(self.inner_card, text=self.cost, style="Cost."+self.ID+".TLabel")
-        cost_wdg.grid(column=1, row=0, sticky=(E))
-        cost_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        type_wdg = ttk.Label(self.inner_card, text=self.type, style=self.type_style)
-        type_wdg.grid(column=0, row=1, columnspan=2)
-        type_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        description_wdg = Text(self.inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 10))
-        description_wdg.insert(1.0, self.descript)
-        apply_bold_to_all_words(description_wdg)
-        description_wdg['state'] = 'disabled'
-        description_wdg.grid(column=0, row=2, columnspan=2)
-        description_wdg.bind("<Button-1>", lambda e: self.action_effect())
+        self.name_wdg = Label(self.inner_card, text=self.name, background=dict_ID_color[self.ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[self.rare])
+        self.name_wdg.grid(column=0, row=0, sticky=(W))
+        self.name_wdg.bind("<Button-1>", lambda e: self.action_effect())
+        self.cost_wdg = Label(self.inner_card, textvariable=self.cost, background=dict_ID_color[self.ID], font=("Arial", 10), foreground="darkblue")
+        self.cost_wdg.grid(column=1, row=0, sticky=(E))
+        self.cost_wdg.bind("<Button-1>", lambda e: self.action_effect())
+        self.type_wdg = Label(self.inner_card, text=self.type, background=dict_ID_color[self.ID], font=("Arial", 8, "bold"), anchor="center", foreground=dict_type_color[self.type])
+        self.type_wdg.grid(column=0, row=1, columnspan=2)
+        self.type_wdg.bind("<Button-1>", lambda e: self.action_effect())
+        self.description_wdg = Text(self.inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 10))
+        self.description_wdg.insert(1.0, self.descript)
+        apply_bold_to_all_words(self.description_wdg)
+        self.description_wdg['state'] = 'disabled'
+        self.description_wdg.grid(column=0, row=2, columnspan=2)
+        self.description_wdg.bind("<Button-1>", lambda e: self.action_effect())
         return self.graphic
     
     def tkinter_display(self, frame):
@@ -85,15 +88,14 @@ class Player(Card):
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
         self.effect = Effect
         self.init_effect = Effect
-        self.attack = ATK
-        self.defense = DEF
+        self.attack = IntVar(value=ATK)
+        self.defense = IntVar(value=DEF)
         self.init_attack = ATK
         self.init_defense = DEF
         self.init_cost = Cost
         self.tired = True
         self.gear = None
-        self.type = "Player"
-        self.type_style = "Player."+self.ID+".TLabel"
+        self.type = "PLAYER"
     
     def all_keywords(self):
         if self.gear == None:
@@ -102,20 +104,18 @@ class Player(Card):
             return self.keywords + self.gear.keywords
 
     def give_stats(self, attack_number, defense_number):
-        self.attack = self.attack + attack_number
-        self.defense = self.defense + defense_number
-        if self.attack < 0:
-            self.attack = 0
-            if (self.defense > 0) and (key.change_pos_if_injured in self.all_keywords()):
+        self.attack.set(self.attack.get() + attack_number)
+        self.defense.set(self.defense.get() + defense_number)
+        if self.attack.get() < 0:
+            self.attack.set(0)
+            if (self.defense.get() > 0) and (key.change_pos_if_injured in self.all_keywords()):
                 self.change_position(pos.defense)
-        if self.defense < 0:
-            self.defense = 0
-            if (self.attack > 0) and (key.change_pos_if_injured in self.all_keywords()):
+        if self.defense.get() < 0:
+            self.defense.set(0)
+            if (self.attack.get() > 0) and (key.change_pos_if_injured in self.all_keywords()):
                 self.change_position(pos.attack)
         if (attack_number < 0) or (defense_number < 0):
             self.effect(step.lost_stat, self, self.game)
-        if self.place in [self.game.friendly_field, self.game.opposing_field, self.game.friendly_hand]:
-            self.redisplay()
 
     def give_position_stat(self, number):
         if self.position == pos.attack:
@@ -125,9 +125,9 @@ class Player(Card):
 
     def get_position_stat(self):
         if self.position == pos.attack:
-            return self.attack
+            return self.attack.get()
         if self.position == pos.defense:
-            return self.defense
+            return self.defense.get()
 
     def change_position(self, new_position):
         if new_position == pos.attack:
@@ -149,9 +149,9 @@ class Player(Card):
 
     def should_die(self):
         if self.position == pos.defense:
-            return self.defense <= 0
+            return self.defense.get() <= 0
         elif self.position == pos.attack:
-            return self.attack <= 0
+            return self.attack.get() <= 0
         else:
             return False
 
@@ -193,7 +193,7 @@ class Player(Card):
             if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
                 self.game.selected_cards.append(self)
             self.game.update_selected_treeview()
-        elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
+        elif (self.place == self.game.friendly_hand) & (self.cost.get() <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.attack_button.state(["!disabled"])
             self.defense_button.state(["!disabled"])
             self.game.state = state.playing
@@ -204,12 +204,12 @@ class Player(Card):
         elif (self.game.state == state.targeting):
             self.game.target = self
             self.game.indicator_target.set(1)
-        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
+        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost.get() <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
             if self.owner == "P1":
                 if self.game.card_last_chance_P1 == None:
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P1 = self
-                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P1 = max(self.cost.get() - thinking, 0)
                 elif self.game.card_last_chance_P1 == self:
                     self.game.card_last_chance_P1.change_position(pos.none)
                     self.game.card_last_chance_P1 = None
@@ -219,12 +219,12 @@ class Player(Card):
                     self.game.card_last_chance_P1 = None
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P1 = self
-                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P1 = max(self.cost.get() - thinking, 0)
             else:
                 if self.game.card_last_chance_P2 == None:
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P2 = self
-                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P2 = max(self.cost.get() - thinking, 0)
                 elif self.game.card_last_chance_P2 == self:
                     self.game.card_last_chance_P2.change_position(pos.none)
                     self.game.card_last_chance_P2 = None
@@ -234,7 +234,7 @@ class Player(Card):
                     self.game.card_last_chance_P2 = None
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P2 = self
-                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P2 = max(self.cost.get() - thinking, 0)
 
     def play_effect(self, position):
         from_hand = (self.place == self.game.friendly_hand)
@@ -260,7 +260,7 @@ class Player(Card):
                 self.tired = False
             self.change_position(position)
             if from_hand and (not self.game.last_chance):
-                self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
+                self.game.info.change_thinking_to(self.owner, -self.cost.get(), diff=True)
             self.effect(step.entrance, self, self.game)
             if from_hand and (not self.game.last_chance):
                 self.game.n_cards_played_this_turn += 1
@@ -278,36 +278,67 @@ class Player(Card):
         opponent = until_target_in(self.game, [self.game.opposing_field], self.owner, "Choose opponent of {}".format(self.name), for_combat=True)
         self.change_position(position_to_return)
         if not opponent == None:
-            valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
-            if valid or (key.flying  in self.all_keywords()):
-                self.tired = True
-                to_remove = []
-                own_position_stat = self.get_position_stat()
-                opponent_position_stat = opponent.get_position_stat()
-                if not key.distance in self.all_keywords():
-                    self.give_position_stat(-opponent_position_stat)
-                    opponent.give_position_stat(-own_position_stat)
+            def glow_effect(step):
+                if step < 20:
+                    color_self = interpolate_color_round_trip(dict_ID_color[self.ID], "#FFA500", step, 20)
+                    color_opponent = interpolate_color_round_trip(dict_ID_color[opponent.ID], "#FFA500", step, 20)
+                    self.inner_card.configure(bg=color_self)
+                    self.name_wdg.configure(bg=color_self)
+                    self.cost_wdg.configure(bg=color_self)
+                    self.type_wdg.configure(bg=color_self)
+                    self.description_wdg.configure(bg=color_self)
+                    opponent.inner_card.configure(bg=color_opponent)
+                    opponent.name_wdg.configure(bg=color_opponent)
+                    opponent.cost_wdg.configure(bg=color_opponent)
+                    opponent.type_wdg.configure(bg=color_opponent)
+                    opponent.description_wdg.configure(bg=color_opponent)
+                    self.game.frame.after(50, glow_effect, step + 1)
                 else:
-                    opponent.give_position_stat(-own_position_stat)
-                if opponent.should_die():
-                    to_remove.append(opponent)
-                else:
-                    opponent.effect(step.defended, opponent, self.game)
-                if self.should_die():
-                    to_remove.append(self)
-                else:
-                    self.effect(step.attacked, self, self.game)
-                injure_step(self.game, to_remove)
-        self.game.info.general_info_button.configure(text="End turn")
+                    self.inner_card.configure(bg=dict_ID_color[self.ID])
+                    self.name_wdg.configure(bg=dict_ID_color[self.ID])
+                    self.cost_wdg.configure(bg=dict_ID_color[self.ID])
+                    self.type_wdg.configure(bg=dict_ID_color[self.ID])
+                    self.description_wdg.configure(bg=dict_ID_color[self.ID])
+                    opponent.inner_card.configure(bg=dict_ID_color[opponent.ID])
+                    opponent.name_wdg.configure(bg=dict_ID_color[opponent.ID])
+                    opponent.cost_wdg.configure(bg=dict_ID_color[opponent.ID])
+                    opponent.type_wdg.configure(bg=dict_ID_color[opponent.ID])
+                    opponent.description_wdg.configure(bg=dict_ID_color[opponent.ID])
+                    perform_combat()
+
+            def perform_combat():
+                valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
+                if valid or (key.flying in self.all_keywords()):
+                    self.tired = True
+                    to_remove = []
+                    own_position_stat = self.get_position_stat()
+                    opponent_position_stat = opponent.get_position_stat()
+                    if not key.distance in self.all_keywords():
+                        self.give_position_stat(-opponent_position_stat)
+                        opponent.give_position_stat(-own_position_stat)
+                    else:
+                        opponent.give_position_stat(-own_position_stat)
+                    if opponent.should_die():
+                        to_remove.append(opponent)
+                    else:
+                        opponent.effect(step.defended, opponent, self.game)
+                    if self.should_die():
+                        to_remove.append(self)
+                    else:
+                        self.effect(step.attacked, self, self.game)
+                    injure_step(self.game, to_remove)
+                self.game.info.general_info_button.configure(text="End turn")
+
+            glow_effect(0)
 
     def attack_effect(self):
-        if (self.place == self.game.friendly_hand and self.game.state == state.playing) and (self.attack > 0):
+        if (self.place == self.game.friendly_hand and self.game.state == state.playing) and (self.attack.get() > 0):
             self.play_effect(pos.attack)
         elif (self.place == self.game.friendly_field and self.game.state == state.base and (not self.game.last_chance)):
             self.combat_effect()
             
     def defense_effect(self):
-        if (self.place == self.game.friendly_hand and self.game.state == state.playing and self.defense > 0):
+        if (self.place == self.game.friendly_hand and self.game.state == state.playing and self.defense.get() > 0):
             self.play_effect(pos.defense)
         elif (self.place == self.game.friendly_field) and (key.defender_attack in self.all_keywords()) and (self.game.state == state.base)  and (not self.game.last_chance):
             self.combat_effect()
@@ -319,11 +350,11 @@ class Player(Card):
         play_frame.grid_rowconfigure(0, weight=1)
         play_frame.grid_columnconfigure(0, weight=1)
         play_frame.grid_columnconfigure(1, weight=1)
-        self.attack_button = ttk.Button(play_frame, text=self.attack, style="Attack.TButton", command=self.attack_effect)
+        self.attack_button = ttk.Button(play_frame, textvariable=self.attack, style="Attack.TButton", command=self.attack_effect)
         self.attack_button.grid(column=0, row=0, sticky=(N, S, E, W))
         if (self.tired or self.position == pos.defense):
             self.attack_button.state(["disabled"])
-        self.defense_button = ttk.Button(play_frame, text=self.defense, style="Defense.TButton", command=self.defense_effect)
+        self.defense_button = ttk.Button(play_frame, textvariable=self.defense, style="Defense.TButton", command=self.defense_effect)
         self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
         if (self.tired or self.position == pos.attack):
             self.defense_button.state(["disabled"])
@@ -331,12 +362,12 @@ class Player(Card):
     def add_gear(self, gear):
         self.gear = gear
         self.descript += "\nGEAR: " + gear.descript
-        self.give_stats(gear.attack, gear.defense)
+        self.give_stats(gear.attack.get(), gear.defense.get())
     
     def remove_gear(self):
         if not self.gear == None:
             self.descript = self.init_descript
-            self.give_stats(-self.gear.attack, -self.gear.defense)
+            self.give_stats(-self.gear.attack.get(), -self.gear.defense.get())
             self.gear.number = -999
             self.gear = None
             
@@ -345,14 +376,13 @@ class Tactic(Card):
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
         self.effect = Effect
         self.init_effect = Effect
-        self.type = "Tactic"
-        self.type_style = "Tactic."+self.ID+".TLabel"
+        self.type = "TACTIC"
 
     def play_effect(self, position=pos.none):
         from_hand = (self.place == self.game.friendly_hand)
         self.place.remove_card(self.number)
         if from_hand and (not self.game.last_chance):
-            self.game.info.change_thinking_to(self.owner, -self.cost, diff=True)
+            self.game.info.change_thinking_to(self.owner, -self.cost.get(), diff=True)
         self.effect(step.entrance, self, self.game)
         if from_hand and (not self.game.last_chance):
             self.game.n_cards_played_this_turn += 1
@@ -375,17 +405,17 @@ class Tactic(Card):
             if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
                 self.game.selected_cards.append(self)
             self.game.update_selected_treeview()
-        elif (self.place == self.game.friendly_hand) & (self.cost <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
+        elif (self.place == self.game.friendly_hand) & (self.cost.get() <= thinking) & (self.game.state == state.base) & (not self.game.last_chance):
             self.play_effect()
         elif (self.game.state == state.targeting):
             self.game.target = self
             self.game.indicator_target.set(1)
-        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
+        elif (self.place == self.game.friendly_hand) & (self.game.state == state.base) & (self.game.last_chance) & (self.cost.get() <= thinking + int(self.game.info.turn/2)) & (key.last_chance in self.keywords):
             if self.owner == "P1":
                 if self.game.card_last_chance_P1 == None:
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P1 = self
-                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P1 = max(self.cost.get() - thinking, 0)
                 elif self.game.card_last_chance_P1 == self:
                     self.game.card_last_chance_P1.change_position(pos.none)
                     self.game.card_last_chance_P1 = None
@@ -395,12 +425,12 @@ class Tactic(Card):
                     self.game.card_last_chance_P1 = None
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P1 = self
-                    self.game.advanced_thinking_P1 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P1 = max(self.cost.get() - thinking, 0)
             else:
                 if self.game.card_last_chance_P2 == None:
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P2 = self
-                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P2 = max(self.cost.get() - thinking, 0)
                 elif self.game.card_last_chance_P2 == self:
                     self.game.card_last_chance_P2.change_position(pos.none)
                     self.game.card_last_chance_P2 = None
@@ -410,17 +440,16 @@ class Tactic(Card):
                     self.game.card_last_chance_P2 = None
                     self.change_position(pos.highlighted)
                     self.game.card_last_chance_P2 = self
-                    self.game.advanced_thinking_P2 = max(self.cost - thinking, 0)
+                    self.game.advanced_thinking_P2 = max(self.cost.get() - thinking, 0)
 
 class Gear(Card):
     def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Keywords, Position=pos.none):
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
-        self.attack = ATK
-        self.defense = DEF
+        self.attack = IntVar(value=ATK)
+        self.defense = IntVar(value=DEF)
         self.init_attack = ATK
         self.init_defense = DEF
-        self.type = "Gear"
-        self.type_style = "Gear."+self.ID+".TLabel"
+        self.type = "GEAR"
 
     def tkinter_display(self, frame):
         self.tkinter_display_base(frame)
@@ -429,17 +458,17 @@ class Gear(Card):
         play_frame.grid_rowconfigure(0, weight=1)
         play_frame.grid_columnconfigure(0, weight=1)
         play_frame.grid_columnconfigure(1, weight=1)
-        self.attack_button = ttk.Button(play_frame, text=self.attack, style="Attack.TButton")
+        self.attack_button = ttk.Button(play_frame, textvariable=self.attack, style="Attack.TButton")
         self.attack_button.grid(column=0, row=0, sticky=(N, S, E, W))
         self.attack_button.state(["disabled"])
-        self.defense_button = ttk.Button(play_frame, text=self.defense, style="Defense.TButton")
+        self.defense_button = ttk.Button(play_frame, textvariable=self.defense, style="Defense.TButton")
         self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
         self.defense_button.state(["disabled"])
 
     def play_effect(self, position=pos.none):
         target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
         reduction = len([target_field.cards[i] for i in range(len(target_field.cards)) if key.reduce_gear_cost in target_field.cards[i].all_keywords()])
-        real_cost = max(self.cost - reduction, 0)
+        real_cost = max(self.cost.get() - reduction, 0)
         if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
             from_hand = (self.place == self.game.friendly_hand)
             if from_hand:
@@ -448,16 +477,47 @@ class Gear(Card):
             if from_hand:
                 self.change_position(pos.none)
             if gear_target != None:
-                self.place.remove_card(self.number)
-                gear_target.add_gear(self)
-                self.place = target_field
-                self.number = gear_target.number
-                if from_hand and (not self.game.last_chance):
-                    self.game.n_cards_played_this_turn += 1
-                    self.game.info.change_thinking_to(self.owner, -real_cost, diff=True)
-                    for card in self.game.friendly_field.cards:
-                        if card in self.game.friendly_field.cards:
-                            card.effect(step.gear_played, card, self.game)
+                def glow_effect(step):
+                    if step < 20:
+                        color_self = interpolate_color_round_trip(dict_ID_color[self.ID], "#FFD700", step, 20)
+                        color_target = interpolate_color_round_trip(dict_ID_color[gear_target.ID], "#FFD700", step, 20)
+                        self.inner_card.configure(bg=color_self)
+                        self.name_wdg.configure(bg=color_self)
+                        self.cost_wdg.configure(bg=color_self)
+                        self.type_wdg.configure(bg=color_self)
+                        self.description_wdg.configure(bg=color_self)
+                        gear_target.inner_card.configure(bg=color_target)
+                        gear_target.name_wdg.configure(bg=color_target)
+                        gear_target.cost_wdg.configure(bg=color_target)
+                        gear_target.type_wdg.configure(bg=color_target)
+                        gear_target.description_wdg.configure(bg=color_target)
+                        self.game.frame.after(50, glow_effect, step + 1)
+                    else:
+                        self.inner_card.configure(bg=dict_ID_color[self.ID])
+                        self.name_wdg.configure(bg=dict_ID_color[self.ID])
+                        self.cost_wdg.configure(bg=dict_ID_color[self.ID])
+                        self.type_wdg.configure(bg=dict_ID_color[self.ID])
+                        self.description_wdg.configure(bg=dict_ID_color[self.ID])
+                        gear_target.inner_card.configure(bg=dict_ID_color[gear_target.ID])
+                        gear_target.name_wdg.configure(bg=dict_ID_color[gear_target.ID])
+                        gear_target.cost_wdg.configure(bg=dict_ID_color[gear_target.ID])
+                        gear_target.type_wdg.configure(bg=dict_ID_color[gear_target.ID])
+                        gear_target.description_wdg.configure(bg=dict_ID_color[gear_target.ID])
+                        perform_gear_assignment()
+
+                def perform_gear_assignment():
+                    self.place.remove_card(self.number)
+                    gear_target.add_gear(self)
+                    self.place = target_field
+                    self.number = gear_target.number
+                    if from_hand and (not self.game.last_chance):
+                        self.game.n_cards_played_this_turn += 1
+                        self.game.info.change_thinking_to(self.owner, -real_cost, diff=True)
+                        for card in self.game.friendly_field.cards:
+                            if card in self.game.friendly_field.cards:
+                                card.effect(step.gear_played, card, self.game)
+
+                glow_effect(0)
         else:
             self.place.remove_card(self.number)
         if from_hand:
@@ -470,7 +530,7 @@ class Gear(Card):
             thinking = self.game.info.P1_thinking[0] if self.game.friendly_hand.owner == "P1" else self.game.info.P2_thinking[0]
             target_field = self.game.friendly_field if self.game.friendly_hand.owner == self.owner else self.game.opposing_field
             reduction = len([target_field.cards[i] for i in range(len(target_field.cards)) if key.reduce_gear_cost in target_field.cards[i].all_keywords()])
-            real_cost = max(self.cost - reduction, 0)
+            real_cost = max(self.cost.get() - reduction, 0)
         if self.game.deck_selection:
             n_cards_already = len([card for card in self.game.selected_cards if card.ID == self.ID])
             n_same_cards_already = len([card for card in self.game.selected_cards if card.name == self.name])
