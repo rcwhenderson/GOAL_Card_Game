@@ -623,5 +623,255 @@
                 "Giant Metal Robot"
             ]
         ]
+    },
+    {
+        "name": "Aggro_WIHIMO",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "MONSTRUOUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTRUOUS",
+                "Thin Dirt"
+            ],
+            [
+                "MONSTRUOUS",
+                "Thin Dirt"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
+            ],
+            [
+                "WILDLIFE",
+                "Starving Heya"
+            ],
+            [
+                "WILDLIFE",
+                "Final Charge"
+            ]
+        ]
+    },
+    {
+        "name": "Gears_HIFAFU",
+        "cards": [
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "FANTASY",
+                "Lucky Charm"
+            ],
+            [
+                "FANTASY",
+                "Lucky Charm"
+            ],
+            [
+                "FUTURISTIC",
+                "Pocket Zapper"
+            ],
+            [
+                "FUTURISTIC",
+                "Pocket Zapper"
+            ],
+            [
+                "FUTURISTIC",
+                "Pocket Zapper"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "HISTORICAL",
+                "Old Compass"
+            ],
+            [
+                "HISTORICAL",
+                "Old Compass"
+            ],
+            [
+                "FANTASY",
+                "Strange Stone"
+            ],
+            [
+                "FANTASY",
+                "Strange Stone"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "FANTASY",
+                "Toy Creator"
+            ],
+            [
+                "FANTASY",
+                "Toy Creator"
+            ],
+            [
+                "HISTORICAL",
+                "Pharaoh Sceptre"
+            ]
+        ]
     }
 ]

@@ -514,7 +514,7 @@ def Pharaoh_Sceptre():
     return Gear(ID.historical, "Pharaoh Sceptre", rare.star, 6, 3, 3, "At the end of your turn, draw a card, summon a 1;1 Snake (ATK), deal -1;-1 to a random opposing player, give +1;+1 to a random friendly player", [key.summon_snake, key.draw_end_turn, key.give_m1_m1, key.give_p1_p1])
 
 def Wooden_Bow():
-    return Gear(ID.historical, "Wooden Bow", rare.substitute, 2, 1, 0, "Distance", [key.distance])
+    return Gear(ID.historical, "Wooden Bow", rare.substitute, 2, 2, 0, "Distance", [key.distance])
 
 dict_historical["Greedy Pirate"] = Greedy_Pirate
 dict_historical["Yoga Ninja"] = Yoga_Ninja
@@ -626,15 +626,18 @@ def Morphing_Chimera():
 
 def effect_tiny_woodcarver(step_given, itself, game):
     if step_given == step.gear_played:
-        summon(game, itself.owner, Woodman(), position=pos.attack)
+        summon(game, itself.owner, Wooden_Chest(), position=pos.defense)
     check_keywords(step_given, itself, game)
 def Tiny_Woodcarver():
-    return Player(ID.fantasy, "Tiny Woodcarver", rare.substitute, 1, 0, 1, "At the end of each round, gain 1 thinking for the rest of the game", effect_tiny_woodcarver, [])
+    return Player(ID.fantasy, "Tiny Woodcarver", rare.substitute, 2, 1, 1, "When you play a gear, summon a 0;1 Wooden Chest (DEF) that draws when injured", effect_tiny_woodcarver, [])
 
-def effect_woodman(step_given, itself, game):
+def effect_wooden_chest(step_given, itself, game):
+    if step_given == step.injury:
+        target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
+        target_deck.draw()
     check_keywords(step_given, itself, game)
-def Woodman():
-    return Player(ID.fantasy, "Woodman", rare.substitute, 1, 1, 1, "", effect_woodman, [])
+def Wooden_Chest():
+    return Player(ID.fantasy, "Wooden Chest", rare.substitute, 1, 0, 1, "", effect_wooden_chest, [])
 
 def effect_prof_poofdidle(step_given, itself, game):
     if step_given == step.entrance:
