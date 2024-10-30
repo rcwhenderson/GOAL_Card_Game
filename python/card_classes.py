@@ -174,13 +174,16 @@ class Player(Card):
         self.game.info.popup.grid_rowconfigure(1, weight=1)
 
     def change_button_effect(self):
-            self.tired = True
-            self.game.changed_pos_free = True
-            if (self.position == pos.attack) and not (key.stuck_attack in self.all_keywords()):
-                self.change_position(pos.defense)
-            elif (self.position == pos.defense) and not (key.stuck_defense in self.all_keywords()):
-                self.change_position(pos.attack)
-            self.game.info.popup.destroy()
+        self.special_position_change()
+    
+    def special_position_change(self):
+        self.tired = True
+        self.game.changed_pos_free = True
+        if (self.position == pos.attack) and not (key.stuck_attack in self.all_keywords()):
+            self.change_position(pos.defense)
+        elif (self.position == pos.defense) and not (key.stuck_defense in self.all_keywords()):
+            self.change_position(pos.attack)
+        self.game.info.popup.destroy()
 
     def action_effect(self):
         if not self.game.deck_selection:
@@ -282,54 +285,57 @@ class Player(Card):
                 if step < 20:
                     color_self = interpolate_color_round_trip(dict_ID_color[self.ID], "#FFA500", step, 20)
                     color_opponent = interpolate_color_round_trip(dict_ID_color[opponent.ID], "#FFA500", step, 20)
-                    self.inner_card.configure(bg=color_self)
-                    self.name_wdg.configure(bg=color_self)
-                    self.cost_wdg.configure(bg=color_self)
-                    self.type_wdg.configure(bg=color_self)
-                    self.description_wdg.configure(bg=color_self)
-                    opponent.inner_card.configure(bg=color_opponent)
-                    opponent.name_wdg.configure(bg=color_opponent)
-                    opponent.cost_wdg.configure(bg=color_opponent)
-                    opponent.type_wdg.configure(bg=color_opponent)
-                    opponent.description_wdg.configure(bg=color_opponent)
+                    if self.graphic != None:
+                        self.inner_card.configure(bg=color_self)
+                        self.name_wdg.configure(bg=color_self)
+                        self.cost_wdg.configure(bg=color_self)
+                        self.type_wdg.configure(bg=color_self)
+                        self.description_wdg.configure(bg=color_self)
+                    if opponent.graphic != None:
+                        opponent.inner_card.configure(bg=color_opponent)
+                        opponent.name_wdg.configure(bg=color_opponent)
+                        opponent.cost_wdg.configure(bg=color_opponent)
+                        opponent.type_wdg.configure(bg=color_opponent)
+                        opponent.description_wdg.configure(bg=color_opponent)
                     self.game.frame.after(50, glow_effect, step + 1)
                 else:
-                    self.inner_card.configure(bg=dict_ID_color[self.ID])
-                    self.name_wdg.configure(bg=dict_ID_color[self.ID])
-                    self.cost_wdg.configure(bg=dict_ID_color[self.ID])
-                    self.type_wdg.configure(bg=dict_ID_color[self.ID])
-                    self.description_wdg.configure(bg=dict_ID_color[self.ID])
-                    opponent.inner_card.configure(bg=dict_ID_color[opponent.ID])
-                    opponent.name_wdg.configure(bg=dict_ID_color[opponent.ID])
-                    opponent.cost_wdg.configure(bg=dict_ID_color[opponent.ID])
-                    opponent.type_wdg.configure(bg=dict_ID_color[opponent.ID])
-                    opponent.description_wdg.configure(bg=dict_ID_color[opponent.ID])
-                    perform_combat()
-
-            def perform_combat():
-                valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
-                if valid or (key.flying in self.all_keywords()):
-                    self.tired = True
-                    to_remove = []
-                    own_position_stat = self.get_position_stat()
-                    opponent_position_stat = opponent.get_position_stat()
-                    if not key.distance in self.all_keywords():
-                        self.give_position_stat(-opponent_position_stat)
-                        opponent.give_position_stat(-own_position_stat)
-                    else:
-                        opponent.give_position_stat(-own_position_stat)
-                    if opponent.should_die():
-                        to_remove.append(opponent)
-                    else:
-                        opponent.effect(step.defended, opponent, self.game)
-                    if self.should_die():
-                        to_remove.append(self)
-                    else:
-                        self.effect(step.attacked, self, self.game)
-                    injure_step(self.game, to_remove)
+                    if self.graphic != None:
+                        self.inner_card.configure(bg=dict_ID_color[self.ID])
+                        self.name_wdg.configure(bg=dict_ID_color[self.ID])
+                        self.cost_wdg.configure(bg=dict_ID_color[self.ID])
+                        self.type_wdg.configure(bg=dict_ID_color[self.ID])
+                        self.description_wdg.configure(bg=dict_ID_color[self.ID])
+                    if opponent.graphic != None:
+                        opponent.inner_card.configure(bg=dict_ID_color[opponent.ID])
+                        opponent.name_wdg.configure(bg=dict_ID_color[opponent.ID])
+                        opponent.cost_wdg.configure(bg=dict_ID_color[opponent.ID])
+                        opponent.type_wdg.configure(bg=dict_ID_color[opponent.ID])
+                        opponent.description_wdg.configure(bg=dict_ID_color[opponent.ID])
+                
+            valid = opponent.position == pos.defense or len([card for card in self.game.opposing_field.cards if card.position == pos.defense]) == 0
+            if valid or (key.flying in self.all_keywords()):
+                glow_effect(0)
+                self.tired = True
+                to_remove = []
+                own_position_stat = self.get_position_stat()
+                opponent_position_stat = opponent.get_position_stat()
+                self_damage = opponent_position_stat if not (key.distance in self.all_keywords()) else 0
+                self.give_position_stat(-self_damage)
+                opponent.give_position_stat(-own_position_stat)
+                self.attack_button.state(["disabled"])
+                self.defense_button.state(["disabled"])
+                if opponent.should_die():
+                    to_remove.append(opponent)
+                    opponent.attack_button.state(["disabled"])
+                    opponent.defense_button.state(["disabled"])
+                else:
+                    opponent.effect(step.defended, opponent, self.game)
+                if self.should_die():
+                    to_remove.append(self)
+                else:
+                    self.effect(step.attacked, self, self.game)
                 self.game.info.general_info_button.configure(text="End turn")
-
-            glow_effect(0)
+                injure_step(self.game, to_remove)
 
     def attack_effect(self):
         if (self.place == self.game.friendly_hand and self.game.state == state.playing) and (self.attack.get() > 0):
@@ -363,11 +369,24 @@ class Player(Card):
         self.gear = gear
         self.descript += "\nGEAR: " + gear.descript
         self.give_stats(gear.attack.get(), gear.defense.get())
+        self.description_wdg['state'] = 'normal'
+        self.description_wdg.delete(1.0, END)
+        self.description_wdg.insert(END, self.descript)
+        apply_bold_to_all_words(self.description_wdg)
+        self.description_wdg['state'] = 'disabled'
     
-    def remove_gear(self):
+    def remove_gear(self, change_stats=True):
         if not self.gear == None:
             self.descript = self.init_descript
-            self.give_stats(-self.gear.attack.get(), -self.gear.defense.get())
+            if change_stats:
+                self.give_stats(-self.gear.attack.get(), -self.gear.defense.get())
+            # if self.place == self.game.friendly_field or self.place == self.game.opposing_field or self.place == self.game.friendly_hand:
+            if self.graphic != None:
+                self.description_wdg['state'] = 'normal'
+                self.description_wdg.delete(1.0, END)
+                self.description_wdg.insert(END, self.descript)
+                apply_bold_to_all_words(self.description_wdg)
+                self.description_wdg['state'] = 'disabled'
             self.gear.number = -999
             self.gear = None
             
@@ -478,46 +497,35 @@ class Gear(Card):
                 self.change_position(pos.none)
             if gear_target != None:
                 def glow_effect(step):
-                    if step < 20:
-                        color_self = interpolate_color_round_trip(dict_ID_color[self.ID], "#FFD700", step, 20)
-                        color_target = interpolate_color_round_trip(dict_ID_color[gear_target.ID], "#FFD700", step, 20)
-                        self.inner_card.configure(bg=color_self)
-                        self.name_wdg.configure(bg=color_self)
-                        self.cost_wdg.configure(bg=color_self)
-                        self.type_wdg.configure(bg=color_self)
-                        self.description_wdg.configure(bg=color_self)
-                        gear_target.inner_card.configure(bg=color_target)
-                        gear_target.name_wdg.configure(bg=color_target)
-                        gear_target.cost_wdg.configure(bg=color_target)
-                        gear_target.type_wdg.configure(bg=color_target)
-                        gear_target.description_wdg.configure(bg=color_target)
-                        self.game.frame.after(50, glow_effect, step + 1)
-                    else:
-                        self.inner_card.configure(bg=dict_ID_color[self.ID])
-                        self.name_wdg.configure(bg=dict_ID_color[self.ID])
-                        self.cost_wdg.configure(bg=dict_ID_color[self.ID])
-                        self.type_wdg.configure(bg=dict_ID_color[self.ID])
-                        self.description_wdg.configure(bg=dict_ID_color[self.ID])
-                        gear_target.inner_card.configure(bg=dict_ID_color[gear_target.ID])
-                        gear_target.name_wdg.configure(bg=dict_ID_color[gear_target.ID])
-                        gear_target.cost_wdg.configure(bg=dict_ID_color[gear_target.ID])
-                        gear_target.type_wdg.configure(bg=dict_ID_color[gear_target.ID])
-                        gear_target.description_wdg.configure(bg=dict_ID_color[gear_target.ID])
-                        perform_gear_assignment()
-
-                def perform_gear_assignment():
-                    self.place.remove_card(self.number)
-                    gear_target.add_gear(self)
-                    self.place = target_field
-                    self.number = gear_target.number
-                    if from_hand and (not self.game.last_chance):
-                        self.game.n_cards_played_this_turn += 1
-                        self.game.info.change_thinking_to(self.owner, -real_cost, diff=True)
-                        for card in self.game.friendly_field.cards:
-                            if card in self.game.friendly_field.cards:
-                                card.effect(step.gear_played, card, self.game)
+                    if self.place == self.game.friendly_hand:
+                        if step < 20:
+                            color_target = interpolate_color_round_trip(dict_ID_color[gear_target.ID], "#FFD700", step, 20)
+                            if gear_target.graphic != None:
+                                gear_target.inner_card.configure(bg=color_target)
+                                gear_target.name_wdg.configure(bg=color_target)
+                                gear_target.cost_wdg.configure(bg=color_target)
+                                gear_target.type_wdg.configure(bg=color_target)
+                                gear_target.description_wdg.configure(bg=color_target)
+                            self.game.frame.after(50, glow_effect, step + 1)
+                        else:
+                            if gear_target.graphic != None:
+                                gear_target.inner_card.configure(bg=dict_ID_color[gear_target.ID])
+                                gear_target.name_wdg.configure(bg=dict_ID_color[gear_target.ID])
+                                gear_target.cost_wdg.configure(bg=dict_ID_color[gear_target.ID])
+                                gear_target.type_wdg.configure(bg=dict_ID_color[gear_target.ID])
+                                gear_target.description_wdg.configure(bg=dict_ID_color[gear_target.ID])
 
                 glow_effect(0)
+                self.place.remove_card(self.number)
+                gear_target.add_gear(self)
+                self.place = target_field
+                self.number = gear_target.number
+                if from_hand and (not self.game.last_chance):
+                    self.game.n_cards_played_this_turn += 1
+                    self.game.info.change_thinking_to(self.owner, -real_cost, diff=True)
+                    for card in self.game.friendly_field.cards:
+                        if card in self.game.friendly_field.cards:
+                            card.effect(step.gear_played, card, self.game)
         else:
             self.place.remove_card(self.number)
         if from_hand:

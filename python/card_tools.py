@@ -265,20 +265,22 @@ def summon(game, player, card, position = pos.none):
     return card
 
 def injure(game, card):
-    reset_card(card)
     target_hospital = game.friendly_hospital if friendly(game, card) else game.opposing_hospital
     card.move_to(target_hospital)
 
 def injure_all(game, array_cards):
     for card in array_cards:
+        reset_card(card)
         injure(game, card)
 
 def injure_step(game, array_cards):
     injure_all(game, array_cards)
     for card in array_cards:
         card.effect(step.injury, card, game)
-        card.remove_gear()
+        card.remove_gear(change_stats=False)
         card.keywords = card.init_keywords
+        print(card.init_keywords)
+        print(card.keywords)
     for card_opp in game.opposing_field:
         for n in range(len([card for card in array_cards if not friendly(game, card)])):
             card_opp.effect(step.injured_friend, card_opp, game)
@@ -291,8 +293,8 @@ def injure_step(game, array_cards):
             card_friend.effect(step.injured_opponent, card_friend, game)
 
 def reset_card(card):
-    card.position = pos.none
     card.tired = True
+    card.position = pos.none
     card.attack.set(card.init_attack)
     card.defense.set(card.init_defense)
     card.cost.set(card.init_cost)

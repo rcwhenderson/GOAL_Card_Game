@@ -162,12 +162,12 @@ def Final_Charge():
 def effect_maternal_scream(step_given, itself, game):
     target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
     n_1_drop = len([card for card in target_deck if (card.cost.get() == 1 and card.__class__.__name__ == "Player")])
-    n_card_drawn = 0
-    while n_card_drawn < min(n_1_drop, 2):
+    cards_drawn = []
+    while len(cards_drawn) < min(n_1_drop, 2):
         card = target_deck[0]
-        if (card.cost.get() == 1 and card.__class__.__name__ == "Player"):
-            n_card_drawn += 1
-            target_deck.draw()
+        if (card.cost.get() == 1 and card.__class__.__name__ == "Player" and not card in cards_drawn):
+            cards_drawn.append(card)
+            target_deck.draw(card_to_draw=card)
         target_deck.shuffle()
 def Maternal_Scream():
     return Tactic(ID.wildlife, "Maternal Scream", rare.starter, 2, "Draw 2 1-cost players", effect_maternal_scream, [])
@@ -291,6 +291,7 @@ def effect_nepolaon(step_given, itself, game):
     if step_given == step.entrance:
         for n in range(game.n_cards_played_this_turn):
             summon(game, player, Musketeer(), position=pos.attack)
+    check_keywords(step_given, itself, game)
 def Nepolaon():
     return Player(ID.historical, "Nepolaon", rare.star, 2, 1, 1, "Entrance: Summon a 1;1 Musketeer (ATK) for each other card you played this turn", effect_nepolaon, [])
 
@@ -592,12 +593,12 @@ def effect_scared_fairy(step_given, itself, game):
     if step_given == step.entrance:
         target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
         n_5_def = len([card for card in target_deck if (card.__class__.__name__ == "Player" and card.defense.get() >= 5)])
-        n_card_drawn = 0
-        while n_card_drawn < min(n_5_def, 1):
+        cards_drawn = []
+        while len(cards_drawn) < min(n_5_def, 1):
             card = target_deck[0]
-            if (card.__class__.__name__ == "Player" and card.defense.get() >= 5):
-                n_card_drawn += 1
-                target_deck.draw()
+            if (card.__class__.__name__ == "Player" and card.defense.get() >= 5 and not card in cards_drawn):
+                cards_drawn.append(card)
+                target_deck.draw(card_to_draw=card)
             target_deck.shuffle()
 def Scared_Fairy():
     return Player(ID.fantasy, "Scared Fairy", rare.substitute, 4, 3, 3, "Entrance: Draw a player with DEF 5 or more", effect_scared_fairy, [])
@@ -637,7 +638,7 @@ def effect_wooden_chest(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Wooden_Chest():
-    return Player(ID.fantasy, "Wooden Chest", rare.substitute, 1, 0, 1, "", effect_wooden_chest, [])
+    return Player(ID.fantasy, "Wooden Chest", rare.substitute, 1, 0, 1, "Injury: Draw a card", effect_wooden_chest, [])
 
 def effect_prof_poofdidle(step_given, itself, game):
     if step_given == step.entrance:
@@ -841,9 +842,8 @@ def Sentient_Barrier():
 
 def effect_king_blobst_III(step_given, itself, game):
     if step_given == step.injury:
-        summon(game, itself.owner, Acid_Blob(), position=pos.defense)
-        summon(game, itself.owner, Acid_Blob(), position=pos.defense)
-        summon(game, itself.owner, Acid_Blob(), position=pos.defense)
+        for n in range(3):
+            summon(game, itself.owner, Acid_Blob(), position=pos.defense)
     check_keywords(step_given, itself, game)
 def King_Blobst_III():
     return Player(ID.futuristic, "King Blobst III", rare.star, 6, 3, 3, "Injury: Summon three Acid Blobs (DEF)", effect_king_blobst_III, [])        
@@ -886,12 +886,12 @@ def effect_supercomputer(step_given, itself, game):
     if step_given == step.entrance:
         target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
         n_tactics = len([card for card in target_deck if (card.__class__.__name__ == "Tactic")])
-        n_card_drawn = 0
-        while n_card_drawn < min(n_tactics, 2):
+        cards_drawn = []
+        while len(cards_drawn) < min(n_tactics, 2):
             card = target_deck[0]
-            if (card.__class__.__name__ == "Tactic"):
-                n_card_drawn += 1
-                target_deck.draw()
+            if (card.__class__.__name__ == "Tactic" and not card in cards_drawn):
+                cards_drawn.append(card)
+                target_deck.draw(card_to_draw=card)
             target_deck.shuffle()
     check_keywords(step_given, itself, game)
 def Supercomputer():
@@ -1453,8 +1453,6 @@ def check_keywords(step_given, card, game):
         summon(game, card.owner, Goblin(), position=pos.defense)
     if key.resurect in card.all_keywords() and step_given == step.injury:
         card.move_to(bench_side_card)
-        card.remove_gear()
-        card.keywords = card.init_keywords
         card.give_stats(2 - card.attack.get(), 2 - card.defense.get())
     if key.gain_p1_p1_exiled in card.all_keywords() and step_given == step.exile:
         card.give_stats(1, 1)

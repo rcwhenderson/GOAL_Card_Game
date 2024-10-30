@@ -9,6 +9,7 @@ class Place:
         self.game = Game
         self.owner = Owner
         self.cards = np.array([])
+        self.graphic = None
 
     def __iter__(self):
         return self.cards.__iter__()
@@ -48,13 +49,31 @@ class Deck(Place):
         self.display_size = IntVar()
         self.display_size.set(0)
         
-    def draw(self):
+    def draw(self, noglow=False, card_to_draw=None):
+        def glow_effect(step):
+            if step < 20:
+                color_self = interpolate_color_round_trip("darkslateblue", "#FFFFFF", step, 20)
+                if self.owner == self.game.friendly_player:
+                    self.graphic.configure(bg=color_self)
+                    self.text_deck.configure(bg=color_self)
+                    self.ncards.configure(bg=color_self)
+                self.game.frame.after(50, glow_effect, step + 1)
+            else:
+                if self.owner == self.game.friendly_player:
+                    self.graphic.configure(bg="darkslateblue")
+                    self.text_deck.configure(bg="darkslateblue")
+                    self.ncards.configure(bg="darkslateblue")
+        if not noglow:
+            glow_effect(0)
         target_hand = self.game.friendly_hand if self.owner == self.game.friendly_player else self.game.opposing_hand
         target_exiled = self.game.friendly_exiled if self.owner == self.game.friendly_player else self.game.opposing_exiled
         target_field = self.game.friendly_field if self.owner == self.game.friendly_player else self.game.opposing_field
-        if len(self)> 0:
-            print("Player {} draws {}".format(self.owner, self[0].name))
-            card = self[0]
+        if len(self) > 0:
+            if card_to_draw == None:
+                card = self[0]
+            else:
+                card = card_to_draw
+            print("Player {} draws {}".format(self.owner, card.name))
             if len(target_hand) < 7:
                 card.move_to(target_hand)
                 for card_field in target_field:
@@ -65,6 +84,8 @@ class Deck(Place):
                 for card_field in target_field:
                     if card_field in target_field:
                         card_field.effect(step.exile, card_field, self.game)
+
+        glow_effect(0)
 
     def shuffle(self):
         np.random.shuffle(self.cards)
@@ -89,16 +110,16 @@ class Deck(Place):
             place_column = 3
             place_row = 0
         deck_background = "darkslateblue" if self.owner == self.game.friendly_player else "mistyrose"
+        deck_foreground = "white" if self.owner == self.game.friendly_player else "black"
         self.graphic = Frame(parent_frame, borderwidth=5, relief="sunken", background=deck_background, width=self.game.card_width, height=self.game.card_height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=place_column, row=place_row, sticky=(N, S, E, W), padx=5, pady=5)
         name_deck = self.game.P1_deck if self.owner == "P1" else self.game.P2_deck
         text_content = "Deck: {}".format(name_deck) if self.owner == self.game.friendly_player else "Opposing deck"
-        text_style = "Deck.TLabel" if self.owner == self.game.friendly_player else "Opposing.TLabel"
-        text_deck = ttk.Label(self.graphic, text=text_content, style=text_style)
-        text_deck.grid(column=0, row=0)
-        ncards = ttk.Label(self.graphic, textvariable=self.display_size, style=text_style)
-        ncards.grid(column=0, row=1)
+        self.text_deck = Label(self.graphic, text=text_content, background=deck_background, foreground=deck_foreground)
+        self.text_deck.grid(column=0, row=0)
+        self.ncards = Label(self.graphic, textvariable=self.display_size, background=deck_background, foreground=deck_foreground)
+        self.ncards.grid(column=0, row=1)
         self.graphic.columnconfigure(0, weight=1)
         self.graphic.rowconfigure(0, weight=1)
         self.graphic.rowconfigure(1, weight=1)
@@ -153,6 +174,7 @@ class Field(Place):
     def remove_card(self, cardindex):
         if cardindex >= 0 and cardindex < len(self):
             self[cardindex].graphic.destroy()
+            self[cardindex].graphic = None
             self.remove_card_base(cardindex)
             for i in range(len(self)):
                 self[i].graphic.grid(column=self[i].number, row=0, padx=5, pady=5, in_=self.graphic)

@@ -139,6 +139,29 @@ class Opposing_box:
         close_button = ttk.Button(self.popup, text="Close", command=self.popup.destroy)
         close_button.grid(row=1, column=0, columnspan=4)
 
+class Executor:
+    def __init__(self, frame):
+        self.execution_queue = []
+        self.paused = False
+        self.frame = frame
+
+    def execute(self):
+        if not self.paused:
+            if len(self.execution_queue) > 0:
+                func, args = self.execution_queue.pop(0)
+                # print("Executing", func.__name__, "with args", args)
+                func(*args)
+        self.frame.after(10, self.execute)
+
+    def add_to_queue(self, func, *args):
+        self.execution_queue.append((func, args if args else ()))
+
+    def pause(self):
+        self.paused = True
+
+    def resume(self):
+        self.paused = False
+
 class Game:
     def __init__(self, root, frame, deck_P1, deck_P2, name_deck_P1, name_deck_P2):
         self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
@@ -207,8 +230,8 @@ class Game:
         self.friendly_deck.shuffle()
         self.opposing_deck.shuffle()
         for n in range(3):
-            self.friendly_deck.draw()
-            self.opposing_deck.draw()
+            self.friendly_deck.draw(noglow=True)
+            self.opposing_deck.draw(noglow=True)
         self.mulligan()
         self.switch_display()
         self.mulligan()
@@ -239,7 +262,7 @@ class Game:
             card.move_to(self.friendly_deck)
         self.friendly_deck.shuffle()
         for n in range(n_mulligan):
-            self.friendly_deck.draw()
+            self.friendly_deck.draw(noglow=True)
         for card in self.opposing_field:
             card.move_to(self.opposing_deck)
         self.opposing_deck.shuffle()
