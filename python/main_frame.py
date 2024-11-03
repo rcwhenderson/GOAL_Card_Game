@@ -23,10 +23,10 @@ if __name__ == "__main__":
     with open("decks.json", "r") as file:
         all_decks = json.load(file)
     # name_deck_P1 = "Aggro_WIHIMO"
-    name_deck_P1 = "Resurect_FAMOFU"
+    # name_deck_P1 = "Resurect_FAMOFU"
     # name_deck_P2 = "Control_FUFAMO"
     # name_deck_P2 = "Combo_HIWIFA"
-    # name_deck_P2 = "Exile_MOHIWI"
+    name_deck_P1 = "Exile_MOHIWI"
     name_deck_P2 = "Gears_HIFAFU"
     deck_names_P1 = [deck for deck in all_decks if deck["name"] == name_deck_P1][0]
     deck_names_P2 = [deck for deck in all_decks if deck["name"] == name_deck_P2][0]

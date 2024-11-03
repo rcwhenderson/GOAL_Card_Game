@@ -547,14 +547,19 @@ dict_historical["Wooden Bow"] = Wooden_Bow
 # PLAYERS ##################################################################################
 
 def effect_elise_ice_princess(step_given, itself, game):
-    if step_given == step.entrance:
-        target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
-        for card in target_field:
-            if card.position == pos.defense:
-                card.give_stats(0, 3)
+    if step_given == step.end_turn:
+        target_thinking = game.info.P1_thinking[0] if itself.owner == "P1" else game.info.P2_thinking[0]
+        if target_thinking > 0:
+            game.info.change_thinking_to(itself.owner, 0)
+            summon(game, itself.owner, Iceman(target_thinking), position=pos.attack)
     check_keywords(step_given, itself, game)
 def Elise_Ice_Princess():
-    return Player(ID.fantasy, "Elise, Ice Princess", rare.star, 6, 5, 5, "Entrance: Give 0/+3 to your players in defence position", effect_elise_ice_princess, [])
+    return Player(ID.fantasy, "Elise, Ice Princess", rare.star, 1, 1, 1, "At the end of your turn, lose the rest of your thinking, X, and summon an Iceman X;X (ATK)", effect_elise_ice_princess, [])
+
+def effect_iceman(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Iceman(X):
+    return Player(ID.fantasy, "Iceman", rare.substitute, X, X, X, "", effect_iceman, [])
 
 def effect_bothered_ogre(step_given, itself, game):
     if step_given == step.end_round:
@@ -630,7 +635,7 @@ def effect_tiny_woodcarver(step_given, itself, game):
         summon(game, itself.owner, Wooden_Chest(), position=pos.defense)
     check_keywords(step_given, itself, game)
 def Tiny_Woodcarver():
-    return Player(ID.fantasy, "Tiny Woodcarver", rare.substitute, 2, 1, 1, "When you play a gear, summon a 0;1 Wooden Chest (DEF) that draws when injured", effect_tiny_woodcarver, [])
+    return Player(ID.fantasy, "Tiny Woodcarver", rare.substitute, 2, 2, 1, "When you play a gear, summon a 0;1 Wooden Chest (DEF) that draws when injured", effect_tiny_woodcarver, [])
 
 def effect_wooden_chest(step_given, itself, game):
     if step_given == step.injury:
@@ -872,11 +877,6 @@ def effect_napping_martian(step_given, itself, game):
 def Napping_Martian():
     return Player(ID.futuristic, "Napping Martian", rare.substitute, 2, 1, 2, "Entrance: Send an opposing player costing 2 or less to its hand", effect_napping_martian, [])
 
-def effect_rolling_ball(step_given, itself, game):
-    check_keywords(step_given, itself, game)
-def Rolling_Ball():
-    return Player(ID.futuristic, "Rolling Ball", rare.substitute, 4, 4, 4, "Speed", effect_rolling_ball, [key.speed])
-
 def effect_alien(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Alien():
@@ -1052,6 +1052,9 @@ def Lost_Aliens():
 def Pocket_Zapper():
     return Gear(ID.futuristic, "Pocket Zapper", rare.substitute, 1, 0, 0, "Gives -1;-1 to an enemy player at the end of your turn", [key.give_m1_m1])
 
+def Thundertroner():
+    return Gear(ID.futuristic, "Thundertroner", rare.substitute, 3, 1, 1, "Gives -1;-1 to all enemy players at the end of your turn", [key.give_m1_m1_all])
+
 dict_futuristic["Shrinker"] = Shrinker
 dict_futuristic["Acid Blob"] = Acid_Blob
 dict_futuristic["Friendly Robot"] = Friendly_Robot
@@ -1059,7 +1062,6 @@ dict_futuristic["Giant Metal Robot"] = Giant_Metal_Robot
 dict_futuristic["Sentient Barrier"] = Sentient_Barrier
 dict_futuristic["King Blobst III"] = King_Blobst_III
 dict_futuristic["Napping Martian"] = Napping_Martian
-dict_futuristic["Rolling Ball"] = Rolling_Ball
 dict_futuristic["Supercomputer"] = Supercomputer
 dict_futuristic["General Bzorg"] = General_Bzorg
 dict_futuristic["Nuclear Bomb"] = Nuclear_Bomb
@@ -1073,6 +1075,7 @@ dict_futuristic["Bzzzt"] = Bzzzt
 dict_futuristic["Alien Abduction"] = Alien_Abduction
 dict_futuristic["Lost Aliens"] = Lost_Aliens
 dict_futuristic["Pocket Zapper"] = Pocket_Zapper
+dict_futuristic["Thundertroner"] = Thundertroner
 
 ############################################################################################
 # MONSTRUOUS
@@ -1124,7 +1127,7 @@ def effect_lord_demonos(step_given, itself, game):
                 if len(target_exiled) > 0:
                     n_target = random.randint(0, len(target_exiled) - 1)
             target = target_exiled[n_target]
-            if card.__class__.__name__ == "Player":
+            if target.__class__.__name__ == "Player":
                 if target.attack.get() > target.defense.get():
                     target.play_effect(pos.attack)
                 else:
@@ -1283,7 +1286,7 @@ def Floor_Is_Lava():
 
 def effect_sketchy_miracle(step_given, itself, game):
     target_hospital = game.friendly_hospital if friendly(game, itself) else game.opposing_hospital
-    current_thinking = game.thinking_P1 if itself.owner == "P1" else game.thinking_P2
+    current_thinking = game.info.P1_thinking[0] if itself.owner == "P1" else game.info.P2_thinking[0]
     playable_target_hospital = [card for card in target_hospital if card.cost.get() <= current_thinking]
     if target_hospital == game.friendly_hospital:
         if len(playable_target_hospital) > 0:
@@ -1443,6 +1446,13 @@ def check_keywords(step_given, card, game):
             target.give_stats(-1, -1)
             if target.should_die():
                 injure_step(game, [target])
+    if key.give_m1_m1_all in card.all_keywords() and step_given == step.end_turn:
+        to_remove = []
+        for target in field_against_card:
+            target.give_stats(-1, -1)
+            if target.should_die():
+                to_remove.append(target)
+        injure_step(game, to_remove)
     if key.give_p1_p1 in card.all_keywords() and step_given == step.end_turn:
         if len(field_side_card) > 0:
             target = field_side_card[random.randint(0, len(field_side_card) - 1)]

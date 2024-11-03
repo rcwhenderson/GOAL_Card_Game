@@ -23,7 +23,7 @@ class Info:
         self.P2_display_thinking.set("{}/{}".format(self.P1_thinking[0], self.P1_thinking[1]))
         self.turn = 1
         self.display_turn = StringVar()
-        self.display_turn.set("T{} {}".format(self.turn, self.game.friendly_player))
+        self.display_turn.set("T{} {} (1st)".format(self.turn, self.game.friendly_player))
 
     def change_thinking_to(self, player, value, diff = False):
         if player == "P1":
@@ -341,7 +341,7 @@ class Game:
             for card in self.friendly_field:
                 if card in self.friendly_field:
                     card.effect(step.start_turn, card, self)
-            self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
+            self.info.display_turn.set("T{} {} (2nd)".format(self.info.turn, self.friendly_player))
         elif (not self.first_playing) and (not self.last_chance):
             opponent_thinking = self.info.P2_thinking[0] if self.friendly_player == "P1" else self.info.P1_thinking[0]
             opponent_has_LC = len([card for card in self.opposing_hand if (key.last_chance in card.keywords) & (card.cost.get() <= opponent_thinking + int(self.info.turn/2))]) > 0
@@ -459,7 +459,7 @@ class Game:
             self.first_playing = True
             print("End of turn", self.info.turn, "(",self.info.P1_score, self.info.P2_score, ")")
             self.info.turn += 1
-            self.info.display_turn.set("T{} {}".format(self.info.turn, self.friendly_player))
+            self.info.display_turn.set("T{} {} (1st)".format(self.info.turn, self.friendly_player))
             self.info.P1_thinking[1] = self.info.turn + self.bonus_thinking_P1        
             self.info.P2_thinking[1] = self.info.turn + self.bonus_thinking_P2
             self.info.change_thinking_to("P1", self.info.turn + self.bonus_thinking_P1 - self.advanced_thinking_P1)

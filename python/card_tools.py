@@ -96,6 +96,7 @@ class Keyword:
         self.draw_goal = "DRAW GOAL"
         self.summon_snake = "SUMMON SNAKE"
         self.give_m1_m1 = "GIVE M1 M1"
+        self.give_m1_m1_all = "GIVE M1 M1 ALL"
         self.give_p1_p1 = "GIVE P1 P1"
         self.other_stat_reduced = "OTHER STAT REDUCED"
         self.resurect = "RESURECT"
