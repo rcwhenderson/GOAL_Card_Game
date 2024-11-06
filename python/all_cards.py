@@ -430,7 +430,7 @@ def effect_escape_smoke(step_given, itself, game):
             if card != staying:
                 card.move_to(game.opposing_bench)
 def Escape_Smoke():
-    return Tactic(ID.historical, "Escape Smoke", rare.star, 3, "Last chance, Move all players to the bench except one for each team", effect_escape_smoke, [key.last_chance])
+    return Tactic(ID.historical, "Escape Smoke", rare.star, 3, "Last chance, Move all players to the bench except one for each team (randomly)", effect_escape_smoke, [key.last_chance])
 
 def effect_leech_treatment(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -605,6 +605,7 @@ def effect_scared_fairy(step_given, itself, game):
                 cards_drawn.append(card)
                 target_deck.draw(card_to_draw=card)
             target_deck.shuffle()
+    check_keywords(step_given, itself, game)
 def Scared_Fairy():
     return Player(ID.fantasy, "Scared Fairy", rare.substitute, 4, 3, 3, "Entrance: Draw a player with DEF 5 or more", effect_scared_fairy, [])
 
@@ -622,8 +623,7 @@ def effect_morphing_chimera(step_given, itself, game):
     if step_given == step.entrance:
         current_thinking = game.info.P1_thinking[0] if itself.owner == "P1" else game.info.P2_thinking[0]
         game.info.change_thinking_to(itself.owner, 0)
-        itself.give_stats(-1, -1)
-        itself.give_stats(current_thinking, current_thinking)
+        itself.give_stats(-itself.attack.get() + current_thinking, -itself.defense.get() + current_thinking)
         if itself.should_die():
             injure_step(game, [itself])
     check_keywords(step_given, itself, game)
@@ -645,12 +645,12 @@ def effect_wooden_chest(step_given, itself, game):
 def Wooden_Chest():
     return Player(ID.fantasy, "Wooden Chest", rare.substitute, 1, 0, 1, "Injury: Draw a card", effect_wooden_chest, [])
 
-def effect_prof_poofdidle(step_given, itself, game):
+def effect_ancient_professor(step_given, itself, game):
     if step_given == step.entrance:
         game.info.change_thinking_to(itself.owner, game.info.turn)
     check_keywords(step_given, itself, game)
-def Prof_Poofdidle():
-    return Player(ID.fantasy, "Prof. Poofdidle", rare.star, 8, 4, 4, "Entrance: Sets your thinking to the turn number", effect_prof_poofdidle, [])
+def Ancient_Professor():
+    return Player(ID.fantasy, "Ancient Professor", rare.substitute, 8, 4, 5, "Entrance: Sets your thinking to the turn number", effect_ancient_professor, [])
 
 def effect_toy_creator(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -670,6 +670,14 @@ def effect_goblin(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Goblin():
     return Player(ID.fantasy, "Goblin", rare.substitute, 2, 1, 2, "", effect_goblin, [])
+
+def effect_arwen_queen_of_love(step_given, itself, game):
+    if step_given == step.entrance:
+        game.bonus_thinking_P1 += 5
+        game.bonus_thinking_P2 += 5
+    check_keywords(step_given, itself, game)
+def Arwen_Queen_of_Love():
+    return Player(ID.fantasy, "Arwen, Queen of Love", rare.star, 6, 2, 5, "Entrance: Both players gain 5 thinking for the rest of the game (starting next turn)", effect_arwen_queen_of_love, [])
 
 # TACTICS #################################################################################
 
@@ -716,7 +724,7 @@ def effect_witch_glare(step_given, itself, game):
 def Witch_Glare():
     return Tactic(ID.fantasy, "Witch Glare", rare.starter, 4, "Last chance, Change all players to defense position", effect_witch_glare, [key.last_chance])
 
-def effect_aura_of_light(step_given, itself, game):
+def effect_aura_projection(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
     other_field = game.opposing_field if friendly(game, itself) else game.friendly_field
     cancel_status = game.no_cancel
@@ -724,31 +732,19 @@ def effect_aura_of_light(step_given, itself, game):
     target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to give it +2;+5".format(itself.name))
     game.no_cancel = cancel_status
     if target != None:
-        target.give_stats(2, 5)
-        do_attack = True
-        for opponent in other_field:
-            if do_attack:
-                to_remove = []
-                own_position_stat = itself.get_position_stat()
-                opponent_position_stat = opponent.get_position_stat()
-                if not key.distance in itself.all_keywords():
-                    itself.give_position_stat(-opponent_position_stat)
-                    opponent.give_position_stat(-own_position_stat)
-                else:
-                    opponent.give_position_stat(-own_position_stat)
-                if opponent.should_die():
-                    to_remove.append(opponent)
-                else:
-                    opponent.effect(step.defended, opponent, game)
-                if itself.should_die():
-                    to_remove.append(itself)
-                else:
-                    itself.effect(step.attacked,itself, game)
-                injure_step(game, to_remove)
-                if itself not in target_field:
-                    do_attack = False
-def Aura_of_Light():
-    return Tactic(ID.fantasy, "Aura of Light", rare.starter, 5, "Give +2;+5 to a friendly player, then attack all opposing players (with position stat)", effect_aura_of_light, [])
+        target.give_stats(-1, -1)
+        damage = target.get_position_stat()
+        if target.should_die():
+            injure_step(game, [target])
+        else:
+            to_remove = []
+            for card in other_field:
+                card.give_stats(-damage, -damage)
+                if card.should_die():
+                    to_remove.append(card)
+            injure_step(game, to_remove)
+def Aura_Projection():
+    return Tactic(ID.fantasy, "Aura Projection", rare.starter, 3, "Give -1;-1 to a friendly player, then give -X;-X to all opposing players, with X your selected player's position stat", effect_aura_projection, [])
 
 def effect_goblin_swarm(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -758,9 +754,6 @@ def Goblin_Swarm():
     return Tactic(ID.fantasy, "Goblin Swarm", rare.substitute, 3, "Give your player: Injury: summon a 1;2 Goblin (DEF)", effect_goblin_swarm, [])
 
 # GEARS ###################################################################################
-
-def Shining_Armor():
-    return Gear(ID.fantasy, "Shining Armor", rare.substitute, 3, 1, 4, "", [])
 
 def Lucky_Charm():
     return Gear(ID.fantasy, "Lucky Charm", rare.substitute, 1, 0, 1, "After you are attacked, gain 0;+1", [key.gain_0_p1_when_defends])
@@ -777,17 +770,17 @@ dict_fantasy["Scared Fairy"] = Scared_Fairy
 dict_fantasy["Elven Archer"] = Elven_Archer
 dict_fantasy["Morphing Chimera"] = Morphing_Chimera
 dict_fantasy["Tiny Woodcarver"] = Tiny_Woodcarver
-dict_fantasy["Prof. Poofdidle"] = Prof_Poofdidle
+dict_fantasy["Ancient Professor"] = Ancient_Professor
 dict_fantasy["Toy Creator"] = Toy_Creator
 dict_fantasy["Solitary Hero"] = Solitary_Hero
+dict_fantasy["Arwen, Queen of Love"] = Arwen_Queen_of_Love
 dict_fantasy["Magic Brew"] = Magic_Brew
 dict_fantasy["Motivation Spell"] = Motivation_Spell
 dict_fantasy["Magic Mirror"] = Magic_Mirror
 dict_fantasy["Mistic Danse"] = Mistic_Danse
 dict_fantasy["Witch Glare"] = Witch_Glare
-dict_fantasy["Aura of Light"] = Aura_of_Light
+dict_fantasy["Aura Projection"] = Aura_Projection
 dict_fantasy["Goblin Swarm"] = Goblin_Swarm
-dict_fantasy["Shining Armor"] = Shining_Armor
 dict_fantasy["Lucky Charm"] = Lucky_Charm
 dict_fantasy["Strange Stone"] = Strange_Stone
 
@@ -1128,14 +1121,15 @@ def effect_lord_demonos(step_given, itself, game):
                     n_target = random.randint(0, len(target_exiled) - 1)
             target = target_exiled[n_target]
             if target.__class__.__name__ == "Player":
-                if target.attack.get() > target.defense.get():
+                if target.attack.get() >= target.defense.get():
                     target.play_effect(pos.attack)
                 else:
                     target.play_effect(pos.defense)
             else:
                 target.play_effect()
-        for card in target_hand:
-            card.move_to(target_exiled)
+        if len(target_hand) > 0:
+            for card in target_hand:
+                card.move_to(target_exiled)
             for card_field in target_field:
                 card_field.effect(step.exile, card_field, game)
     check_keywords(step_given, itself, game)
@@ -1225,7 +1219,7 @@ def effect_accounting_imp(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Accounting_Imp():
-    return Player(ID.monstruous, "Accounting Imp", rare.substitute, 3, 2, 2, "When one of your cards is exiled, draw a card", effect_accounting_imp, [])
+    return Player(ID.monstruous, "Accounting Imp", rare.substitute, 3, 2, 2, "When one or more of your cards are exiled, draw a card", effect_accounting_imp, [])
 
 def effect_poltergeist(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -1307,7 +1301,11 @@ def effect_sketchy_miracle(step_given, itself, game):
                 target = target_hospital[n_target]
                 if target.cost.get() <= current_thinking:
                     played = True
-    target.play_effect()
+    if target != None:
+        if target.attack.get() >= target.defense.get():
+            target.play_effect(pos.attack)
+        else:
+            target.play_effect(pos.defense)
     game.info.change_thinking_to(itself.owner, 0)
 def Sketchy_Miracle():
     return Tactic(ID.monstruous, "Sketchy Miracle", rare.substitute, 1, "Lose all your thinking, then play a player from your hospital that costs less", effect_sketchy_miracle, [])
@@ -1333,6 +1331,7 @@ def effect_soul_fog(step_given, itself, game):
     n_cards_exiled = len(to_exile)
     for card in to_exile:
         card.move_to(target_exiled)
+    if n_cards_exiled > 0:
         for card_field in own_field:
             card_field.effect(step.exile, card_field, game)
     to_remove = []
@@ -1357,7 +1356,7 @@ def effect_rise_of_the_deads(step_given, itself, game):
             if len(target_hospital) > 0:
                 n_target = random.randint(0, len(target_hospital) - 1)
         target = target_hospital[n_target]
-        if target.attack.get() > target.defense.get():
+        if target.attack.get() >= target.defense.get():
             target.play_effect(pos.attack)
         else:
             target.play_effect(pos.defense)

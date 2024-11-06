@@ -52,7 +52,7 @@ class Deck(Place):
     def draw(self, noglow=False, card_to_draw=None):
         def glow_effect(step):
             if step < 20:
-                color_self = interpolate_color_round_trip("darkslateblue", "#FFFFFF", step, 20)
+                color_self = interpolate_color_round_trip("darkslateblue", "#7DF9FF", step, 20)
                 if self.owner == self.game.friendly_player:
                     self.graphic.configure(bg=color_self)
                     self.text_deck.configure(bg=color_self)

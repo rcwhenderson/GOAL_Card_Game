@@ -163,7 +163,7 @@ class Executor:
         self.paused = False
 
 class Game:
-    def __init__(self, root, frame, deck_P1, deck_P2, name_deck_P1, name_deck_P2):
+    def __init__(self, root, frame, deck_1, deck_2, name_deck_1, name_deck_2, impose_first_player = "0"):
         self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
         self.card_width = 150/1536*self.screen_width
         self.card_height = 220/864*self.screen_height
@@ -176,8 +176,18 @@ class Game:
         self.card_holder_index = 0
         self.friendly_player = "P1"
         self.opposing_player = "P2"
-        self.P1_deck = name_deck_P1
-        self.P2_deck = name_deck_P2
+        if impose_first_player == "1":
+            shuffle_fst_player = 1
+        elif impose_first_player == "2":
+            shuffle_fst_player = 0
+        else:
+            shuffle_fst_player = random.randint(0, 1)
+        if shuffle_fst_player == 1:
+            self.P1_deck = name_deck_1
+            self.P2_deck = name_deck_2
+        else:
+            self.P1_deck = name_deck_2
+            self.P2_deck = name_deck_1
         self.friendly_deck = Deck(self, self.friendly_player)
         self.friendly_deck.display()
         self.opposing_deck = Deck(self, self.opposing_player)
@@ -221,12 +231,20 @@ class Game:
         self.target = None
         self.indicator_target = IntVar()
         self.indicator_target.set(0)
-        for card in deck_P1:
-            self.add_card_in_holder(card, self.friendly_player)
-            self.friendly_deck.add_card(card)
-        for card in deck_P2:
-            self.add_card_in_holder(card, self.opposing_player)
-            self.opposing_deck.add_card(card)
+        if shuffle_fst_player == 1:
+            for card in deck_1:
+                self.add_card_in_holder(card, self.friendly_player)
+                self.friendly_deck.add_card(card)
+            for card in deck_2:
+                self.add_card_in_holder(card, self.opposing_player)
+                self.opposing_deck.add_card(card)
+        else:
+            for card in deck_1:
+                self.add_card_in_holder(card, self.opposing_player)
+                self.opposing_deck.add_card(card)
+            for card in deck_2:
+                self.add_card_in_holder(card, self.friendly_player)
+                self.friendly_deck.add_card(card)
         self.friendly_deck.shuffle()
         self.opposing_deck.shuffle()
         for n in range(3):
@@ -381,7 +399,7 @@ class Game:
                     if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
-                        if self.card_last_chance_P1.attack.get() > self.card_last_chance_P1.defense.get():
+                        if self.card_last_chance_P1.attack.get() >= self.card_last_chance_P1.defense.get():
                             position_to_play = pos.attack
                         else:
                             position_to_play = pos.defense
@@ -401,7 +419,7 @@ class Game:
                     if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
-                        if self.card_last_chance_P2.attack.get() > self.card_last_chance_P2.defense.get():
+                        if self.card_last_chance_P2.attack.get() >= self.card_last_chance_P2.defense.get():
                             position_to_play = pos.attack
                         else:
                             position_to_play = pos.defense
@@ -422,7 +440,7 @@ class Game:
                     if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
-                        if self.card_last_chance_P2.attack.get() > self.card_last_chance_P2.defense.get():
+                        if self.card_last_chance_P2.attack.get() >= self.card_last_chance_P2.defense.get():
                             position_to_play = pos.attack
                         else:
                             position_to_play = pos.defense
@@ -441,7 +459,7 @@ class Game:
                     if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
                         position_to_play = pos.none
                     else:
-                        if self.card_last_chance_P1.attack.get() > self.card_last_chance_P1.defense.get():
+                        if self.card_last_chance_P1.attack.get() >= self.card_last_chance_P1.defense.get():
                             position_to_play = pos.attack
                         else:
                             position_to_play = pos.defense
@@ -516,7 +534,7 @@ class Game:
                 for n in range(5 - len(self.opposing_field)):
                     if len(self.opposing_bench) > 0:
                         card = self.opposing_bench[0]
-                        if card.attack.get() > card.defense.get():
+                        if card.attack.get() >= card.defense.get():
                             card.position = pos.attack
                         else:
                             card.position = pos.defense
@@ -524,7 +542,7 @@ class Game:
                 for n in range(5 - len(self.friendly_field)):
                     if len(self.friendly_bench) > 0:
                         card = self.friendly_bench[0]
-                        if card.attack.get() > card.defense.get():
+                        if card.attack.get() >= card.defense.get():
                             card.position = pos.attack
                         else:
                             card.position = pos.defense
@@ -558,10 +576,25 @@ class Game:
         self.popup.title("Game Over")
         self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
         self.popup.configure(bg="khaki")
+        
         win_label = ttk.Label(self.popup, text="{} Wins!".format(player), style="End.TLabel")
-        win_label.pack(expand=True)
+        win_label.grid(row=0, column=0, padx=10, pady=10)
+        
+        score_label = ttk.Label(self.popup, text="Final Score: P1 - {}, P2 - {}".format(self.info.P1_score, self.info.P2_score), style="End.TLabel")
+        score_label.grid(row=1, column=0, padx=10, pady=10)
+        
+        turn_label = ttk.Label(self.popup, text="Turn: {}".format(self.info.turn - 1), style="End.TLabel")
+        turn_label.grid(row=2, column=0, padx=10, pady=10)
+        
         ok_button = ttk.Button(self.popup, text="OK", command=self.end_game, style="General.TButton")
-        ok_button.pack(pady=20)
+        ok_button.grid(row=3, column=0, padx=10, pady=20)
+        
+        self.popup.grid_columnconfigure(0, weight=1)
+        self.popup.grid_rowconfigure(0, weight=1)
+        self.popup.grid_rowconfigure(1, weight=1)
+        self.popup.grid_rowconfigure(2, weight=1)
+        self.popup.grid_rowconfigure(3, weight=1)
+        
         self.save_game_result(player)
 
     def tie_screen(self):
@@ -570,10 +603,25 @@ class Game:
         self.popup.title("Game Over")
         self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
         self.popup.configure(bg="khaki")
+        
         win_label = ttk.Label(self.popup, text="It's a tie!", style="End.TLabel")
-        win_label.pack(expand=True)
+        win_label.grid(row=0, column=0, padx=10, pady=10)
+        
+        score_label = ttk.Label(self.popup, text="Final Score: P1 - {}, P2 - {}".format(self.info.P1_score, self.info.P2_score), style="End.TLabel")
+        score_label.grid(row=1, column=0, padx=10, pady=10)
+
+        turn_label = ttk.Label(self.popup, text="Turn: {}".format(self.info.turn - 1), style="End.TLabel")
+        turn_label.grid(row=2, column=0, padx=10, pady=10)
+        
         ok_button = ttk.Button(self.popup, text="OK", command=self.end_game, style="End.TButton")
-        ok_button.pack(pady=20)
+        ok_button.grid(row=3, column=0, padx=10, pady=20)
+        
+        self.popup.grid_columnconfigure(0, weight=1)
+        self.popup.grid_rowconfigure(0, weight=1)
+        self.popup.grid_rowconfigure(1, weight=1)
+        self.popup.grid_rowconfigure(2, weight=1)
+        self.popup.grid_rowconfigure(3, weight=1)
+        
         self.save_game_result("Tie")
 
     def end_game(self):
@@ -619,6 +667,9 @@ class Game:
         result = {
             "deck_P1": self.P1_deck,
             "deck_P2": self.P2_deck,
+            "score_P1": self.info.P1_score,
+            "score_P2": self.info.P2_score,
+            "final_turn": self.info.turn - 1,
             "winner": winner
         }
         try:
