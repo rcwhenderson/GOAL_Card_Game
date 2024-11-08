@@ -148,6 +148,8 @@ class Player(Card):
                 self.change_position(pos.attack)
         if attack_number + defense_number < 0:
             self.effect(step.lost_stat, self, self.game)
+        else:
+            self.effect(step.gained_stat, self, self.game)
 
     def give_position_stat(self, number):
         if self.position == pos.attack:

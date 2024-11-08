@@ -87,14 +87,18 @@ def effect_quiet_cameleon(step_given, itself, game):
 def Quiet_Cameleon():
     return Player(ID.wildlife, "Quiet Cameleon", rare.substitute, 2, 2, 1, "Cannot be targeted as combat opponent", effect_quiet_cameleon, [key.untargetable_combat])
 
-def effect_spitting_snook(step_given, itself, game):
-    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
-    if step_given == step.goal_scored:
-        if len(target_field) > 0:
-            injure_step(game, [target_field[random.randint(0, len(target_field) - 1)]])
+def effect_locusa_empressa(step_given, itself, game):
+    if step_given == step.injury:
+        for n in range(4):
+            summon(game, itself.owner, Locust(), position=pos.attack)
     check_keywords(step_given, itself, game)
-def Spitting_Snook():
-    return Player(ID.wildlife, "Spitting Snook", rare.star, 5, 5, 5, "When you score a goal, injure a random opposing player", effect_spitting_snook, [])
+def Locusa_Empressa():
+    return Player(ID.wildlife, "Locusa Empressa", rare.star, 4, 3, 3, "Injury: Summon 4 1;0 Locusts (ATK) with Speed", effect_locusa_empressa, [])
+
+def effect_locust(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Locust():
+    return Player(ID.wildlife, "Locust", rare.substitute, 1, 1, 0, "Speed", effect_locust, [key.speed])
 
 def effect_hound(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -119,18 +123,17 @@ def effect_proud_lynx(step_given, itself, game):
 def Proud_Lynx():
     return Player(ID.wildlife, "Proud Lynx", rare.substitute, 3, 2, 2, "Entrance: If it is the most expansive player on the field, gains +2;+1", effect_proud_lynx, [])
 
-def effect_mother_whale(step_given, itself, game):
-    if step_given == step.entrance:
-        target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
-        to_remove = []
-        for card in target_field:
-            if not card == itself:
-                itself.give_stats(card.attack.get(), card.defense.get())
-                to_remove.append(card)
-        injure_step(game, to_remove)
+def effect_baby_orca(step_given, itself, game):
+    if step_given == step.injury:
+        summon(game, itself.owner, Mother_Orca(), position=pos.attack)
     check_keywords(step_given, itself, game)
-def Mother_Whale():
-    return Player(ID.wildlife, "Mother Whale", rare.starter, 3, 2, 2, "Entrance: Gain the stats of all friendly players, then injure them", effect_mother_whale, [])
+def Baby_Orca():
+    return Player(ID.wildlife, "Baby Orca", rare.starter, 4, 2, 2, "Injury: Summon a 4;4 Mother Orca (ATK)", effect_baby_orca, [])
+
+def effect_mother_orca(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Mother_Orca():
+    return Player(ID.wildlife, "Mother Orca", rare.substitute, 4, 4, 4, "", effect_mother_orca, [])
 
 def effect_necrophageous_swarm(step_given, itself, game):
     if step_given == step.injured_friend or step_given == step.injured_opponent:
@@ -249,10 +252,10 @@ dict_wildlife["Raging Badger"] = Raging_Badger
 dict_wildlife["Angry Rhino"] = Angry_Rhino
 dict_wildlife["Fish Out Of Water"] = Fish_Out_Of_Water
 dict_wildlife["Quiet Cameleon"] = Quiet_Cameleon
-dict_wildlife["Spitting Snook"] = Spitting_Snook
+dict_wildlife["Locusa Empressa"] = Locusa_Empressa
 dict_wildlife["Hungry Vulture"] = Hungry_Vulture
 dict_wildlife["Proud Lynx"] = Proud_Lynx
-dict_wildlife["Mother Whale"] = Mother_Whale
+dict_wildlife["Baby Orca"] = Baby_Orca
 dict_wildlife["Necrophageous Swarm"] = Necrophageous_Swarm
 dict_wildlife["Howling"] = Howling
 dict_wildlife["Intimidation"] = Intimidation
@@ -917,7 +920,7 @@ def effect_napping_martian(step_given, itself, game):
         target_exiled = game.opposing_exiled if friendly(game, itself) else game.friendly_exiled
         cancel_status = game.no_cancel
         game.no_cancel = True
-        target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to send it back to the hand".format(itself.name))
+        target = until_target_in(game, [target_field], itself.owner, "Choose target (cost <= 2) of {} to send it back to the hand".format(itself.name))
         game.no_cancel = cancel_status
         if not target == None:
             if target.cost.get() <= 2:
@@ -963,6 +966,30 @@ def effect_general_bzorg(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def General_Bzorg():
     return Player(ID.futuristic, "General Bzorg", rare.star, 5, 4, 4, "Entrance: Activate the Entrance effect of all friendly players (except General Bzorgs)", effect_general_bzorg, [])
+
+def effect_small_vaccuer(step_given, itself, game):
+    if step_given == step.entrance:
+        target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+        cancel_status = game.no_cancel
+        game.no_cancel = True
+        target = until_target_in(game, [target_field], itself.owner, "Choose target (cost <= 2) of {} to steal its stats".format(itself.name))
+        game.no_cancel = cancel_status
+        if not target == None:
+            if target.cost.get() <= 2:
+                itself.give_stats(target.attack.get(), target.defense.get())
+                injure_step(game, [target])
+    check_keywords(step_given, itself, game)
+def Small_Vaccuer():
+    return Player(ID.futuristic, "Small Vaccuer", rare.substitute, 4, 1, 1, "Entrance: Steal the stats of an opposing player costing 2 or less", effect_small_vaccuer, [])
+
+def sentient_bomb(step_given, itself, game):
+    if step_given == step.injury:
+        target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+        for card in target_field:
+            injure_step(game, [card])
+    check_keywords(step_given, itself, game)
+def Sentient_Bomb():
+    return Player(ID.futuristic, "Sentient Bomb", rare.starter, 4, 0, 1, "Injury: Injure all opposing players", sentient_bomb, [])
 
 # TACTICS #################################################################################
 
@@ -1132,6 +1159,8 @@ dict_futuristic["King Blobst III"] = King_Blobst_III
 dict_futuristic["Napping Martian"] = Napping_Martian
 dict_futuristic["Supercomputer"] = Supercomputer
 dict_futuristic["General Bzorg"] = General_Bzorg
+dict_futuristic["Small Vaccuer"] = Small_Vaccuer
+dict_futuristic["Sentient Bomb"] = Sentient_Bomb
 dict_futuristic["Nuclear Bomb"] = Nuclear_Bomb
 dict_futuristic["Time Rewind"] = Time_Rewind
 dict_futuristic["Reprogram"] = Reprogram
@@ -1322,6 +1351,32 @@ def effect_unsommoner(step_given, itself, game):
 def Unsommoner():
     return Player(ID.monstruous, "Unsommoner", rare.substitute, 6, 3, 3, "Exile an opposing player", effect_unsommoner, [])
 
+def effect_canibalous_ghoul(step_given, itself, game):
+    if step_given == step.entrance:
+        target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+        to_remove = []
+        for card in target_field:
+            if not card == itself:
+                itself.give_stats(card.attack.get(), card.defense.get())
+                to_remove.append(card)
+        injure_step(game, to_remove)
+    check_keywords(step_given, itself, game)
+def Canibalous_Ghoul():
+    return Player(ID.monstruous, "Canibalous Ghoul", rare.starter, 3, 2, 2, "Entrance: Gain the stats of all friendly players, then injure them", effect_canibalous_ghoul, [])
+
+def effect_the_soulglomeration(step_given, itself, game):
+    if step_given == step.gained_stat or step_given == step.lost_stat:
+        itself.init_attack = max(itself.init_attack, itself.attack.get())
+        itself.init_defense = max(itself.init_defense, itself.defense.get())
+    if step_given == step.injury:
+        target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+        for card in target_field:
+            if not card == itself:
+                card.give_stats(itself.init_attack, itself.init_defense)
+    check_keywords(step_given, itself, game)
+def The_Soulglomeration():
+    return Player(ID.monstruous, "The Soulglomeration", rare.star, 5, 2, 2, "Your initial stats change to the highest stats you have reached, Injury: Give your initial stats to all friendly players", effect_the_soulglomeration, [])
+
 # TACTICS #################################################################################
 
 def effect_actually_fine(step_given, itself, game):
@@ -1486,6 +1541,8 @@ dict_monstruous["Bodybuilder Vampire"] = Bodybuilder_Vampire
 dict_monstruous["Accounting Imp"] = Accounting_Imp
 dict_monstruous["Poltergeist"] = Poltergeist
 dict_monstruous["Unsommoner"] = Unsommoner
+dict_monstruous["Canibalous Ghoul"] = Canibalous_Ghoul
+dict_monstruous["The Soulglomeration"] = The_Soulglomeration
 dict_monstruous["Actually Fine"] = Actually_Fine
 dict_monstruous["Floor Is Lava"] = Floor_Is_Lava
 dict_monstruous["Sketchy Miracle"] = Sketchy_Miracle

@@ -500,131 +500,6 @@
         ]
     },
     {
-        "name": "Aggro_WIHIMO",
-        "cards": [
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "HISTORICAL",
-                "Old Archer"
-            ],
-            [
-                "HISTORICAL",
-                "Old Archer"
-            ],
-            [
-                "HISTORICAL",
-                "Old Archer"
-            ],
-            [
-                "HISTORICAL",
-                "Stinking Neanderthal"
-            ],
-            [
-                "HISTORICAL",
-                "Stinking Neanderthal"
-            ],
-            [
-                "HISTORICAL",
-                "Stinking Neanderthal"
-            ],
-            [
-                "MONSTRUOUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "MONSTRUOUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "MONSTRUOUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "HISTORICAL",
-                "Backstabbing"
-            ],
-            [
-                "HISTORICAL",
-                "Backstabbing"
-            ],
-            [
-                "WILDLIFE",
-                "Maternal Scream"
-            ],
-            [
-                "WILDLIFE",
-                "Maternal Scream"
-            ],
-            [
-                "HISTORICAL",
-                "Nepolaon"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "WILDLIFE",
-                "Mother Whale"
-            ],
-            [
-                "WILDLIFE",
-                "Mother Whale"
-            ],
-            [
-                "MONSTRUOUS",
-                "Small Sacrifice"
-            ],
-            [
-                "MONSTRUOUS",
-                "Thin Dirt"
-            ],
-            [
-                "MONSTRUOUS",
-                "Thin Dirt"
-            ],
-            [
-                "WILDLIFE",
-                "Pack Hyena"
-            ],
-            [
-                "WILDLIFE",
-                "Pack Hyena"
-            ]
-        ]
-    },
-    {
         "name": "Combo_HIWIFA",
         "cards": [
             [
@@ -996,6 +871,131 @@
             [
                 "HISTORICAL",
                 "Last Emperor"
+            ]
+        ]
+    },
+    {
+        "name": "Aggro_WIHIMO",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "MONSTRUOUS",
+                "Canibalous Ghoul"
+            ],
+            [
+                "MONSTRUOUS",
+                "Canibalous Ghoul"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Necrophageous Swarm"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "MONSTRUOUS",
+                "Thin Dirt"
+            ],
+            [
+                "WILDLIFE",
+                "Locusa Empressa"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
             ]
         ]
     }

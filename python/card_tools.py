@@ -155,6 +155,7 @@ class Step:
         self.gear_played = "GEAR PLAYED"
         self.player_played = "PLAYER PLAYED"
         self.lost_stat = "LOST STAT"
+        self.gained_stat = "GAINED STAT"
         self.attacked = "ATTACKED"
         self.defended = "DEFENDED"
 
