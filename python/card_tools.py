@@ -113,6 +113,7 @@ class Keyword:
         self.no_opposing_goals = "NO OPPOSING GOALS"
         self.no_leaving_bench = "NO LEAVING BENCH"
         self.summon_goblin = "SUMMON GOBLIN"
+        self.set_max_stats = "SET MAX STATS"
 
 key = Keyword()
 

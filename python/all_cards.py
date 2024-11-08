@@ -601,7 +601,7 @@ def effect_elise_ice_princess(step_given, itself, game):
             summon(game, itself.owner, Iceman(target_thinking), position=pos.attack)
     check_keywords(step_given, itself, game)
 def Elise_Ice_Princess():
-    return Player(ID.fantasy, "Elise, Ice Princess", rare.star, 1, 1, 1, "At the end of your turn, lose the rest of your thinking, X, and summon an Iceman X;X (ATK)", effect_elise_ice_princess, [])
+    return Player(ID.fantasy, "Elise, Ice Princess", rare.star, 1, 1, 1, "At the end of your turn, set your leftover thinking from X to 0, and summon an X;X Iceman (ATK)", effect_elise_ice_princess, [])
 
 def effect_iceman(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -697,7 +697,7 @@ def effect_ancient_professor(step_given, itself, game):
         game.info.change_thinking_to(itself.owner, game.info.turn)
     check_keywords(step_given, itself, game)
 def Ancient_Professor():
-    return Player(ID.fantasy, "Ancient Professor", rare.substitute, 8, 4, 5, "Entrance: Sets your thinking to the turn number", effect_ancient_professor, [])
+    return Player(ID.fantasy, "Ancient Professor", rare.starter, 8, 4, 5, "Entrance: Sets your thinking to the turn number", effect_ancient_professor, [])
 
 def effect_toy_creator(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -725,6 +725,18 @@ def effect_arwen_queen_of_love(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Arwen_Queen_of_Love():
     return Player(ID.fantasy, "Arwen, Queen of Love", rare.star, 6, 2, 5, "Entrance: Both players gain 3 thinking for the rest of the game (starting next turn)", effect_arwen_queen_of_love, [])
+
+def effect_guarded_princess(step_given, itself, game):
+    if step_given == step.entrance:
+        summon(game, itself.owner, Huge_Knight(), position=pos.defense)
+    check_keywords(step_given, itself, game)
+def Guarded_Princess():
+    return Player(ID.fantasy, "Guarded Princess", rare.substitute, 5, 1, 0, "Entrace: Summon a 5;5 Huge Knight (DEF)", effect_guarded_princess, [])
+    
+def effect_huge_knight(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Huge_Knight():
+    return Player(ID.fantasy, "Huge Knight", rare.substitute, 5, 5, 5, "", effect_huge_knight, [])
 
 # TACTICS #################################################################################
 
@@ -808,6 +820,9 @@ def Lucky_Charm():
 def Strange_Stone():
     return Gear(ID.fantasy, "Strange Stone", rare.starter, 2, 1, 1, "When your position stat reaches 0, change position if it prevents your injury", [key.change_pos_if_injured])
 
+def Heart_of_the_Land():
+    return Gear(ID.fantasy, "Heart of the Land", rare.star, 3, 1, 1, "At the end of your turn, set your attack and defense to the highest on the field", [key.set_max_stats])
+
 dict_fantasy["Elise, Ice Princess"] = Elise_Ice_Princess
 dict_fantasy["Bothered Ogre"] = Bothered_Ogre
 dict_fantasy["Wizard Apprentice"] = Wizard_Apprentice
@@ -821,6 +836,7 @@ dict_fantasy["Ancient Professor"] = Ancient_Professor
 dict_fantasy["Toy Creator"] = Toy_Creator
 dict_fantasy["Solitary Hero"] = Solitary_Hero
 dict_fantasy["Arwen, Queen of Love"] = Arwen_Queen_of_Love
+dict_fantasy["Guarded Princess"] = Guarded_Princess
 dict_fantasy["Magic Brew"] = Magic_Brew
 dict_fantasy["Motivation Spell"] = Motivation_Spell
 dict_fantasy["Magic Mirror"] = Magic_Mirror
@@ -830,6 +846,7 @@ dict_fantasy["Aura Projection"] = Aura_Projection
 dict_fantasy["Goblin Swarm"] = Goblin_Swarm
 dict_fantasy["Lucky Charm"] = Lucky_Charm
 dict_fantasy["Strange Stone"] = Strange_Stone
+dict_fantasy["Heart of the Land"] = Heart_of_the_Land
 
 ############################################################################################
 # FUTURISTIC
@@ -1524,3 +1541,13 @@ def check_keywords(step_given, card, game):
         card.give_stats(2 - card.attack.get(), 2 - card.defense.get())
     if key.gain_p1_p1_exiled in card.all_keywords() and step_given == step.exile:
         card.give_stats(1, 1)
+    if key.set_max_stats in card.all_keywords() and step_given == step.end_turn:
+        max_attack = 0
+        max_defense = 0
+        for card_field in field_side_card:
+            max_attack = max(max_attack, card_field.attack.get())
+            max_defense = max(max_defense, card_field.defense.get())
+        for card_field in field_against_card:
+            max_attack = max(max_attack, card_field.attack.get())
+            max_defense = max(max_defense, card_field.defense.get())
+        card.give_stats(max_attack - card.attack.get(), max_defense - card.defense.get())

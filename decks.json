@@ -375,131 +375,6 @@
         ]
     },
     {
-        "name": "Ramp_FAHIFU",
-        "cards": [
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Elise, Ice Princess"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "HISTORICAL",
-                "Escape Smoke"
-            ],
-            [
-                "FUTURISTIC",
-                "Time Rewind"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FUTURISTIC",
-                "General Bzorg"
-            ],
-            [
-                "FANTASY",
-                "Arwen, Queen of Love"
-            ],
-            [
-                "FUTURISTIC",
-                "King Blobst III"
-            ],
-            [
-                "HISTORICAL",
-                "Pharaoh Sceptre"
-            ],
-            [
-                "FUTURISTIC",
-                "Giant Metal Robot"
-            ],
-            [
-                "FANTASY",
-                "Ancient Professor"
-            ],
-            [
-                "FANTASY",
-                "Ancient Professor"
-            ],
-            [
-                "HISTORICAL",
-                "Last Emperor"
-            ]
-        ]
-    },
-    {
         "name": "Control_FUFAMO",
         "cards": [
             [
@@ -996,6 +871,131 @@
             [
                 "MONSTRUOUS",
                 "Rise Of The Deads"
+            ]
+        ]
+    },
+    {
+        "name": "Ramp_FAHIFU",
+        "cards": [
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "HISTORICAL",
+                "Escape Smoke"
+            ],
+            [
+                "FANTASY",
+                "Heart of the Land"
+            ],
+            [
+                "FUTURISTIC",
+                "Time Rewind"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "FANTASY",
+                "Guarded Princess"
+            ],
+            [
+                "FANTASY",
+                "Guarded Princess"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FUTURISTIC",
+                "General Bzorg"
+            ],
+            [
+                "FANTASY",
+                "Arwen, Queen of Love"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "HISTORICAL",
+                "Pharaoh Sceptre"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
+            ],
+            [
+                "FANTASY",
+                "Ancient Professor"
+            ],
+            [
+                "FANTASY",
+                "Ancient Professor"
+            ],
+            [
+                "HISTORICAL",
+                "Last Emperor"
             ]
         ]
     }
