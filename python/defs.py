@@ -527,6 +527,9 @@ class Game:
             self.only_highest_attack = False
             self.two_goals_P1 = False
             self.two_goals_P2 = False
+            if self.info.turn == 10:
+                self.two_goals_P1 = True
+                self.two_goals_P2 = True
             base_sentence(self)
             self.info.general_info_button.configure(text="End turn")
             no_leaving_bench = (len([card for card in self.opposing_field if key.no_leaving_bench in card.all_keywords()]) > 0) & (len([card for card in self.friendly_field if key.no_leaving_bench in card.all_keywords()]) > 0)
@@ -577,7 +580,8 @@ class Game:
         self.popup.geometry(f"{self.screen_width}x{self.screen_height}+{self.x_offset}+{self.y_offset}")
         self.popup.configure(bg="khaki")
         
-        win_label = ttk.Label(self.popup, text="{} Wins!".format(player), style="End.TLabel")
+        deck_winner = self.P1_deck if player == "P1" else self.P2_deck
+        win_label = ttk.Label(self.popup, text="{} ({}) Wins!".format(player, deck_winner), style="End.TLabel")
         win_label.grid(row=0, column=0, padx=10, pady=10)
         
         score_label = ttk.Label(self.popup, text="Final Score: P1 - {}, P2 - {}".format(self.info.P1_score, self.info.P2_score), style="End.TLabel")

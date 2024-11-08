@@ -500,131 +500,6 @@
         ]
     },
     {
-        "name": "Control_FUFAMO",
-        "cards": [
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FUTURISTIC",
-                "Bzzzt"
-            ],
-            [
-                "FANTASY",
-                "Elise, Ice Princess"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FUTURISTIC",
-                "Reprogram"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FUTURISTIC",
-                "Napping Martian"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FUTURISTIC",
-                "Electrotrap"
-            ],
-            [
-                "FUTURISTIC",
-                "Electrotrap"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "MONSTRUOUS",
-                "Floor Is Lava"
-            ],
-            [
-                "MONSTRUOUS",
-                "Hungry Vampire"
-            ],
-            [
-                "MONSTRUOUS",
-                "Hungry Vampire"
-            ],
-            [
-                "FUTURISTIC",
-                "Time Rewind"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FANTASY",
-                "Witch Glare"
-            ],
-            [
-                "FANTASY",
-                "Witch Glare"
-            ],
-            [
-                "FANTASY",
-                "Sleeping Dragon"
-            ],
-            [
-                "FANTASY",
-                "Sleeping Dragon"
-            ],
-            [
-                "FUTURISTIC",
-                "King Blobst III"
-            ],
-            [
-                "FANTASY",
-                "Magic Mirror"
-            ],
-            [
-                "MONSTRUOUS",
-                "Unsommoner"
-            ],
-            [
-                "MONSTRUOUS",
-                "Unsommoner"
-            ],
-            [
-                "FUTURISTIC",
-                "Giant Metal Robot"
-            ]
-        ]
-    },
-    {
         "name": "Gears_HIFAFU",
         "cards": [
             [
@@ -996,6 +871,131 @@
             [
                 "MONSTRUOUS",
                 "Rise Of The Deads"
+            ]
+        ]
+    },
+    {
+        "name": "Control_FUFAMO",
+        "cards": [
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTRUOUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTRUOUS",
+                "Hungry Vampire"
+            ],
+            [
+                "MONSTRUOUS",
+                "Hungry Vampire"
+            ],
+            [
+                "FUTURISTIC",
+                "Time Rewind"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Supercomputer"
+            ],
+            [
+                "FUTURISTIC",
+                "Supercomputer"
+            ],
+            [
+                "FUTURISTIC",
+                "Supercomputer"
+            ],
+            [
+                "FANTASY",
+                "Witch Glare"
+            ],
+            [
+                "FANTASY",
+                "Witch Glare"
+            ],
+            [
+                "FANTASY",
+                "Sleeping Dragon"
+            ],
+            [
+                "FANTASY",
+                "Sleeping Dragon"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "MONSTRUOUS",
+                "Unsommoner"
+            ],
+            [
+                "MONSTRUOUS",
+                "Unsommoner"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
             ]
         ]
     }

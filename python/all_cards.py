@@ -416,7 +416,7 @@ def effect_hidden_treasure(step_given, itself, game):
     target_deck.draw()
     target_deck.draw()
 def Hidden_Treasure():
-    return Tactic(ID.historical, "Hidden Treasure", rare.substitute, 3, "Draw 2 cards", effect_hidden_treasure, [])
+    return Tactic(ID.historical, "Hidden Treasure", rare.substitute, 3, "Last chance, Draw 2 cards", effect_hidden_treasure, [key.last_chance])
 
 def effect_escape_smoke(step_given, itself, game):
     if len(game.friendly_field) > 0:
@@ -673,11 +673,11 @@ def Goblin():
 
 def effect_arwen_queen_of_love(step_given, itself, game):
     if step_given == step.entrance:
-        game.bonus_thinking_P1 += 5
-        game.bonus_thinking_P2 += 5
+        game.bonus_thinking_P1 += 3
+        game.bonus_thinking_P2 += 3
     check_keywords(step_given, itself, game)
 def Arwen_Queen_of_Love():
-    return Player(ID.fantasy, "Arwen, Queen of Love", rare.star, 6, 2, 5, "Entrance: Both players gain 5 thinking for the rest of the game (starting next turn)", effect_arwen_queen_of_love, [])
+    return Player(ID.fantasy, "Arwen, Queen of Love", rare.star, 6, 2, 5, "Entrance: Both players gain 3 thinking for the rest of the game (starting next turn)", effect_arwen_queen_of_love, [])
 
 # TACTICS #################################################################################
 
@@ -831,7 +831,7 @@ def Robot():
 def effect_giant_metal_robot(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Giant_Metal_Robot():
-    return Player(ID.futuristic, "Giant Metal Robot", rare.star, 7, 8, 4, "The opposing team cannot score goals", effect_giant_metal_robot, [key.no_opposing_goals])
+    return Player(ID.futuristic, "Giant Metal Robot", rare.star, 7, 7, 4, "The opposing team cannot score goals", effect_giant_metal_robot, [key.no_opposing_goals])
 
 def effect_sentient_barrier(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -888,16 +888,17 @@ def effect_supercomputer(step_given, itself, game):
             target_deck.shuffle()
     check_keywords(step_given, itself, game)
 def Supercomputer():
-    return Player(ID.futuristic, "Supercomputer", rare.substitute, 4, 0, 3, "Entrance: Draw 2 tactics", effect_supercomputer, [])
+    return Player(ID.futuristic, "Supercomputer", rare.substitute, 4, 2, 2, "Entrance: Draw 2 tactics", effect_supercomputer, [])
 
 def effect_general_bzorg(step_given, itself, game):
-    if step_given == step.injury:
+    if step_given == step.entrance:
         target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
         for card in target_field:
-            card.effect(step.entrance, card, game)
+            if not card.name == "General Bzorg":
+                card.effect(step.entrance, card, game)
     check_keywords(step_given, itself, game)
 def General_Bzorg():
-    return Player(ID.futuristic, "General Bzorg", rare.star, 5, 4, 4, "Injury: Activate the Entrance effect of all friendly players", effect_general_bzorg, [])
+    return Player(ID.futuristic, "General Bzorg", rare.star, 5, 4, 4, "Entrance: Activate the Entrance effect of all friendly players (except General Bzorgs)", effect_general_bzorg, [])
 
 # TACTICS #################################################################################
 
@@ -1178,7 +1179,7 @@ def effect_hungry_vampire(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Hungry_Vampire():
-    return Player(ID.monstruous, "Hungry Vampire", rare.substitute, 3, 2, 2, "When an opposing player is injured, draw a card", effect_hungry_vampire, [])
+    return Player(ID.monstruous, "Hungry Vampire", rare.substitute, 3, 1, 1, "When an opposing player is injured, draw a card", effect_hungry_vampire, [])
 
 def effect_blood_sucker(step_given, itself, game):
     if step_given == step.injured_opponent:
