@@ -8,7 +8,11 @@ class Card:
         self.ID = Identity
         self.name = Name
         self.rare = Rarity
-        self.cost = IntVar(value=Cost)
+        self.simple_cost = Cost
+        try:
+            self.cost = IntVar(value=Cost)
+        except RuntimeError:
+            pass
         self.init_cost = Cost
         self.descript = Description
         self.init_descript = Description
@@ -106,8 +110,13 @@ class Player(Card):
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
         self.effect = Effect
         self.init_effect = Effect
-        self.attack = IntVar(value=ATK)
-        self.defense = IntVar(value=DEF)
+        self.simple_attack = ATK
+        self.simple_defense = DEF
+        try:
+            self.attack = IntVar(value=ATK)
+            self.defense = IntVar(value=DEF)
+        except RuntimeError:
+            pass
         self.init_attack = ATK
         self.init_defense = DEF
         self.init_cost = Cost
@@ -455,8 +464,13 @@ class Tactic(Card):
 class Gear(Card):
     def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Keywords, Position=pos.none):
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
-        self.attack = IntVar(value=ATK)
-        self.defense = IntVar(value=DEF)
+        self.simple_attack = ATK
+        self.simple_defense = DEF
+        try:
+            self.attack = IntVar(value=ATK)
+            self.defense = IntVar(value=DEF)
+        except RuntimeError:
+            pass
         self.init_attack = ATK
         self.init_defense = DEF
         self.type = "GEAR"

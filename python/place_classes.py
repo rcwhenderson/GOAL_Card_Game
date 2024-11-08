@@ -243,7 +243,7 @@ class Place_small_display(Place):
             button_style = self.opposing_button_style
         self.popup = Toplevel(self.game.root, background=background)
         self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
-        list_of_cards = [f"{card.cost.get()}: {card.name} ({card.attack.get()};{card.defense.get()})" if card.__class__.__name__ != "Tactic" else f"{card.cost.get()}: {card.name}" for card in self]
+        list_of_cards = [f"{card.cost.get()}: {card.name} ({card.attack.get()};{card.defense.get()})" if card.type != "TACTIC" else f"{card.cost.get()}: {card.name}" for card in self]
         self.list_var = StringVar(value=list_of_cards)
         if list_of_cards == []:
             self.listbox = Listbox(self.popup, height=10, listvariable=self.list_var, background=background)

@@ -102,7 +102,7 @@ class Info:
             self.confirm_end_turn()
         elif (self.game.state == state.playing) and (self.game.no_cancel == False):
             for card in self.game.friendly_hand:
-                if not card.__class__.__name__ == "Tactic":
+                if not card.type == "TACTIC":
                     card.attack_button.state(["disabled"])
                     card.defense_button.state(["disabled"])
             self.game.state = state.base
@@ -396,7 +396,7 @@ class Game:
                     print("Playing last chance P1")
                     self.switch_display()
                     self.info.popup.destroy()
-                    if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
+                    if self.card_last_chance_P1.type == "TACTIC" or self.card_last_chance_P1.type == "GEAR":
                         position_to_play = pos.none
                     else:
                         if self.card_last_chance_P1.attack.get() >= self.card_last_chance_P1.defense.get():
@@ -404,7 +404,7 @@ class Game:
                         else:
                             position_to_play = pos.defense
                     self.card_last_chance_P1.play_effect(position_to_play)
-                    card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.player_played)
+                    card_step = step.tactic_played if self.card_last_chance_P1.type == "TACTIC" else (step.gear_played if self.card_last_chance_P1.type == "GEAR" else step.player_played)
                     for card in self.friendly_field:
                         if card in self.friendly_field:
                             card.effect(card_step, card, self)
@@ -416,7 +416,7 @@ class Game:
                     print("Playing last chance P2")
                     self.switch_display()
                     self.info.popup.destroy()
-                    if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
+                    if self.card_last_chance_P2.type == "TACTIC" or self.card_last_chance_P2.type == "GEAR":
                         position_to_play = pos.none
                     else:
                         if self.card_last_chance_P2.attack.get() >= self.card_last_chance_P2.defense.get():
@@ -424,7 +424,7 @@ class Game:
                         else:
                             position_to_play = pos.defense
                     self.card_last_chance_P2.play_effect(position_to_play)
-                    card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.player_played)
+                    card_step = step.tactic_played if self.card_last_chance_P2.type == "TACTIC" else (step.gear_played if self.card_last_chance_P2.type == "GEAR" else step.player_played)
                     for card in self.friendly_field:
                         if card in self.friendly_field:
                             card.effect(card_step, card, self)
@@ -437,7 +437,7 @@ class Game:
                     print("Playing last chance P2")
                     self.switch_display()
                     self.info.popup.destroy()
-                    if self.card_last_chance_P2.__class__.__name__ == "Tactic" or self.card_last_chance_P2.__class__.__name__ == "Gear":
+                    if self.card_last_chance_P2.type == "TACTIC" or self.card_last_chance_P2.type == "GEAR":
                         position_to_play = pos.none
                     else:
                         if self.card_last_chance_P2.attack.get() >= self.card_last_chance_P2.defense.get():
@@ -445,7 +445,7 @@ class Game:
                         else:
                             position_to_play = pos.defense
                     self.card_last_chance_P2.play_effect(position_to_play)
-                    card_step = step.tactic_played if self.card_last_chance_P2.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P2.__class__.__name__ == "Gear" else step.card_played)
+                    card_step = step.tactic_played if self.card_last_chance_P2.type == "TACTIC" else (step.gear_played if self.card_last_chance_P2.type == "GEAR" else step.card_played)
                     for card in self.friendly_field:
                         if card in self.friendly_field:
                             card.effect(card_step, card, self)
@@ -456,7 +456,7 @@ class Game:
                 if not self.card_last_chance_P1 == None:
                     self.switch_display()
                     self.info.popup.destroy()
-                    if self.card_last_chance_P1.__class__.__name__ == "Tactic" or self.card_last_chance_P1.__class__.__name__ == "Gear":
+                    if self.card_last_chance_P1.type == "TACTIC" or self.card_last_chance_P1.type == "GEAR":
                         position_to_play = pos.none
                     else:
                         if self.card_last_chance_P1.attack.get() >= self.card_last_chance_P1.defense.get():
@@ -464,7 +464,7 @@ class Game:
                         else:
                             position_to_play = pos.defense
                     self.card_last_chance_P1.play_effect(position_to_play)
-                    card_step = step.tactic_played if self.card_last_chance_P1.__class__.__name__ == "Tactic" else (step.gear_played if self.card_last_chance_P1.__class__.__name__ == "Gear" else step.card_played)
+                    card_step = step.tactic_played if self.card_last_chance_P1.type == "TACTIC" else (step.gear_played if self.card_last_chance_P1.type == "GEAR" else step.card_played)
                     for card in self.friendly_field:
                         if card in self.friendly_field:
                             card.effect(card_step, card, self)

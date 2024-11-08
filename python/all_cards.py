@@ -119,6 +119,26 @@ def effect_proud_lynx(step_given, itself, game):
 def Proud_Lynx():
     return Player(ID.wildlife, "Proud Lynx", rare.substitute, 3, 2, 2, "Entrance: If it is the most expansive player on the field, gains +2;+1", effect_proud_lynx, [])
 
+def effect_mother_whale(step_given, itself, game):
+    if step_given == step.entrance:
+        target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+        to_remove = []
+        for card in target_field:
+            if not card == itself:
+                itself.give_stats(card.attack.get(), card.defense.get())
+                to_remove.append(card)
+        injure_step(game, to_remove)
+    check_keywords(step_given, itself, game)
+def Mother_Whale():
+    return Player(ID.wildlife, "Mother Whale", rare.starter, 3, 2, 2, "Entrance: Gain the stats of all friendly players, then injure them", effect_mother_whale, [])
+
+def effect_necrophageous_swarm(step_given, itself, game):
+    if step_given == step.injured_friend or step_given == step.injured_opponent:
+        itself.give_stats(1, 1)
+    check_keywords(step_given, itself, game)
+def Necrophageous_Swarm():
+    return Player(ID.wildlife, "Necrophageous Swarm", rare.star, 3, 1, 1, "When a player is injured, gain +1;+1", effect_necrophageous_swarm, [])
+
 # TACTICS #################################################################################
 
 def effect_howling(step_given, itself, game):
@@ -161,11 +181,11 @@ def Final_Charge():
 
 def effect_maternal_scream(step_given, itself, game):
     target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
-    n_1_drop = len([card for card in target_deck if (card.cost.get() == 1 and card.__class__.__name__ == "Player")])
+    n_1_drop = len([card for card in target_deck if (card.cost.get() == 1 and card.type == "PLAYER")])
     cards_drawn = []
     while len(cards_drawn) < min(n_1_drop, 2):
         card = target_deck[0]
-        if (card.cost.get() == 1 and card.__class__.__name__ == "Player" and not card in cards_drawn):
+        if (card.cost.get() == 1 and card.type == "PLAYER" and not card in cards_drawn):
             cards_drawn.append(card)
             target_deck.draw(card_to_draw=card)
         target_deck.shuffle()
@@ -232,6 +252,8 @@ dict_wildlife["Quiet Cameleon"] = Quiet_Cameleon
 dict_wildlife["Spitting Snook"] = Spitting_Snook
 dict_wildlife["Hungry Vulture"] = Hungry_Vulture
 dict_wildlife["Proud Lynx"] = Proud_Lynx
+dict_wildlife["Mother Whale"] = Mother_Whale
+dict_wildlife["Necrophageous Swarm"] = Necrophageous_Swarm
 dict_wildlife["Howling"] = Howling
 dict_wildlife["Intimidation"] = Intimidation
 dict_wildlife["Fox Brilliance"] = Fox_Brilliance
@@ -289,16 +311,28 @@ def Fancy_Merchant():
 def effect_nepolaon(step_given, itself, game):
     player = game.friendly_player if friendly(game, itself) else game.opposing_player
     if step_given == step.entrance:
-        for n in range(game.n_cards_played_this_turn):
-            summon(game, player, Musketeer(), position=pos.attack)
+        summon(game, player, Army(game.n_cards_played_this_turn), position=pos.attack)
     check_keywords(step_given, itself, game)
 def Nepolaon():
-    return Player(ID.historical, "Nepolaon", rare.star, 2, 1, 1, "Entrance: Summon a 1;1 Musketeer (ATK) for each other card you played this turn", effect_nepolaon, [])
+    return Player(ID.historical, "Nepolaon", rare.star, 3, 1, 1, "Entrance: Summon an X;X Army (ATK) with X the number of cards you played this turn", effect_nepolaon, [])
+
+def effect_lead_general(step_given, itself, game):
+    if step_given == step.entrance:
+        for n in range(game.n_cards_played_this_turn):
+            summon(game, itself.owner, Musketeer(), position=pos.attack)
+    check_keywords(step_given, itself, game)
+def Lead_General():
+    return Player(ID.historical, "Lead General", rare.starter, 2, 1, 0, "Entrance: Summon a Musketeer for each card you played this turn", effect_lead_general, [])
 
 def effect_musketeer(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Musketeer():
-    return Player(ID.historical, "Musketeer", rare.substitute, 1, 1, 1, "", effect_musketeer, [])
+    return Player(ID.historical, "Musketeer", rare.substitute, 1, 1, 0, "", effect_musketeer, [])
+
+def effect_army(step_given, itself, game):
+    check_keywords(step_given, itself, game)
+def Army(X):
+    return Player(ID.historical, "Army", rare.substitute, X, X, X, "", effect_army, [])
 
 def effect_zealous_monk(step_given, itself, game):
     if step_given == step.injury:
@@ -437,15 +471,16 @@ def effect_leech_treatment(step_given, itself, game):
     target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
     cancel_status = game.no_cancel
     game.no_cancel = True
-    target = until_target_in(game, [target_field], itself.owner, "Choose target of {} to give it 0;-1".format(itself.name))
+    target = until_target_in(game, [target_field], itself.owner, "Choose target of {} with DEF > 0 to give it 0;-1".format(itself.name))
     game.no_cancel = cancel_status
     if target != None:
-        target.give_stats(0, -1)
-        if target.should_die():
-            injure_step(game, [target])
-        target_deck.draw()
+        if target.defense.get() > 0:
+            target.give_stats(0, -1)
+            if target.should_die():
+                injure_step(game, [target])
+            target_deck.draw()
 def Leech_Treatment():
-    return Tactic(ID.historical, "Leech Treatment", rare.substitute, 0, "Give 0;-1 to a friendly player, then draw a card", effect_leech_treatment, [])
+    return Tactic(ID.historical, "Leech Treatment", rare.substitute, 0, "Give 0;-1 to a friendly player (with DEF > 0), then draw a card", effect_leech_treatment, [])
 
 def effect_backstabbing(step_given, itself, game):
     if (len(game.friendly_field) + len(game.opposing_field)) > 0:
@@ -503,6 +538,16 @@ def effect_shadowy_steps(step_given, itself, game):
 def Shadowy_Steps():
     return Tactic(ID.historical, "Shadowy Steps", rare.starter, 0, "Choose a friendly player to send it to your hand, reduce its cost by 1", effect_shadowy_steps, [])
 
+def effect_specialisation(step_given, itself, game):
+    target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
+    for card in target_field:
+        if card.position == pos.attack:
+            card.give_stats(+card.defense.get(), -card.defense.get())
+        elif card.position == pos.defense:
+            card.give_stats(-card.attack.get(), +card.attack.get())
+def Specialisation():
+    return Tactic(ID.historical, "Specialisation", rare.starter, 2, "Last chance, Adds the other stat of all your players to their position stat", effect_specialisation, [key.last_chance])
+        
 # GEARS ###################################################################################
 
 def Old_Compass():
@@ -521,6 +566,7 @@ dict_historical["Greedy Pirate"] = Greedy_Pirate
 dict_historical["Yoga Ninja"] = Yoga_Ninja
 dict_historical["Fancy Merchant"] = Fancy_Merchant
 dict_historical["Nepolaon"] = Nepolaon
+dict_historical["Lead General"] = Lead_General
 dict_historical["Zealous Monk"] = Zealous_Monk
 dict_historical["Philosopher"] = Philosopher
 dict_historical["Old Archer"] = Old_Archer
@@ -535,6 +581,7 @@ dict_historical["Leech Treatment"] = Leech_Treatment
 dict_historical["Backstabbing"] = Backstabbing
 dict_historical["Stance Change"] = Stance_Change
 dict_historical["Shadowy Steps"] = Shadowy_Steps
+dict_historical["Specialisation"] = Specialisation
 dict_historical["Old Compass"] = Old_Compass
 dict_historical["Farmer Rake"] = Farmer_Rake
 dict_historical["Pharaoh Sceptre"] = Pharaoh_Sceptre
@@ -587,21 +634,21 @@ def effect_dwarf_prince(step_given, itself, game):
         game.score_goal(itself.owner)
     check_keywords(step_given, itself, game)
 def Dwarf_Prince():
-    return Player(ID.fantasy, "Dwarf Prince", rare.substitute, 6, 4, 5, "Injury: Score a goal", effect_dwarf_prince, [])
+    return Player(ID.fantasy, "Dwarf Prince", rare.starter, 6, 4, 5, "Injury: Score a goal", effect_dwarf_prince, [])
 
 def effect_reflection(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Reflection(X):
-    return Player(ID.fantasy, "Reflection", rare.substitute, 1, 1, X, "", effect_reflection, [])
+    return Player(ID.fantasy, "Reflection", rare.substitute, X, 1, X, "", effect_reflection, [])
 
 def effect_scared_fairy(step_given, itself, game):
     if step_given == step.entrance:
         target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
-        n_5_def = len([card for card in target_deck if (card.__class__.__name__ == "Player" and card.defense.get() >= 5)])
+        n_5_def = len([card for card in target_deck if (card.type == "PLAYER" and card.defense.get() >= 5)])
         cards_drawn = []
         while len(cards_drawn) < min(n_5_def, 1):
             card = target_deck[0]
-            if (card.__class__.__name__ == "Player" and card.defense.get() >= 5 and not card in cards_drawn):
+            if (card.type == "PLAYER" and card.defense.get() >= 5 and not card in cards_drawn):
                 cards_drawn.append(card)
                 target_deck.draw(card_to_draw=card)
             target_deck.shuffle()
@@ -878,11 +925,11 @@ def Alien():
 def effect_supercomputer(step_given, itself, game):
     if step_given == step.entrance:
         target_deck = game.friendly_deck if friendly(game, itself) else game.opposing_deck
-        n_tactics = len([card for card in target_deck if (card.__class__.__name__ == "Tactic")])
+        n_tactics = len([card for card in target_deck if (card.type == "TACTIC")])
         cards_drawn = []
         while len(cards_drawn) < min(n_tactics, 2):
             card = target_deck[0]
-            if (card.__class__.__name__ == "Tactic" and not card in cards_drawn):
+            if (card.type == "TACTIC" and not card in cards_drawn):
                 cards_drawn.append(card)
                 target_deck.draw(card_to_draw=card)
             target_deck.shuffle()
@@ -1041,6 +1088,16 @@ def effect_lost_aliens(step_given, itself, game):
 def Lost_Aliens():
     return Tactic(ID.futuristic, "Lost Aliens", rare.starter, 4, "Fill remaining spaces on both fields by summoning 1;1 Aliens (ATK)", effect_lost_aliens, [])
 
+def effect_satellite_strike(step_given, itself, game):
+    target_field = game.opposing_field if friendly(game, itself) else game.friendly_field
+    to_remove = []
+    for card in target_field:
+        if card.position == pos.defense:
+            to_remove.append(card)
+    injure_step(game, to_remove)
+def Satellite_Strike():
+    return Tactic(ID.futuristic, "Satellite Strike", rare.starter, 5, "Injure all opposing players in defense position", effect_satellite_strike, [])
+
 # GEARS ###################################################################################
 
 def Pocket_Zapper():
@@ -1068,6 +1125,7 @@ dict_futuristic["Lightning Barrage"] = Lightning_Barrage
 dict_futuristic["Bzzzt"] = Bzzzt
 dict_futuristic["Alien Abduction"] = Alien_Abduction
 dict_futuristic["Lost Aliens"] = Lost_Aliens
+dict_futuristic["Satellite Strike"] = Satellite_Strike
 dict_futuristic["Pocket Zapper"] = Pocket_Zapper
 dict_futuristic["Thundertroner"] = Thundertroner
 
@@ -1121,7 +1179,7 @@ def effect_lord_demonos(step_given, itself, game):
                 if len(target_exiled) > 0:
                     n_target = random.randint(0, len(target_exiled) - 1)
             target = target_exiled[n_target]
-            if target.__class__.__name__ == "Player":
+            if target.type == "PLAYER":
                 if target.attack.get() >= target.defense.get():
                     target.play_effect(pos.attack)
                 else:
