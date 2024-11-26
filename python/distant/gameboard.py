@@ -4,7 +4,10 @@ import numpy as np
 import socket
 import ssl
 import json
+from tools import *
 from display_places import GraphicPlace, ButtonPlace, GraphicDeck, GenInfo, get_curr_screen_geometry
+from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstruous, dict_wildlife
+dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstruous, **dict_wildlife}
 
 def initialize(secure_client_socket):
     root = Tk()
@@ -17,6 +20,8 @@ def initialize(secure_client_socket):
     content.rowconfigure(0, weight=1)
     content.rowconfigure(1, weight=1)
     content.rowconfigure(2, weight=1)
+    style = ttk.Style()
+    configure_style(style)
     
     screen_width, screen_height, x_offset, y_offset = get_curr_screen_geometry()
     
@@ -45,10 +50,24 @@ class Gameboard:
         self.hospital = ButtonPlace(self, self.content, "honeydew", 1, 2, self.card_width, self.hand_height, "Friendly Hospital")
         self.deck = GraphicDeck(self, self.content, "darkslateblue", 2, 1, self.card_width, self.hand_height, "Friendly Deck", "white")
         self.exile = ButtonPlace(self, self.content, "skyblue", 2, 2, self.card_width, self.hand_height, "Friendly Exile")
+        self.dict_places = {"Opposing Field": self.opposing_field, "Friendly Field": self.friend_field, "Friendly Hand": self.hand, "Opposing Team Infos": self.opposing_box, "Infos": self.infos, "Friendly Bench": self.bench, "Friendly Hospital": self.hospital, "Friendly Deck": self.deck, "Friendly Exile": self.exile}
         
     def act_on(self, instruction):
         if instruction["action"] == "interact":
             self.interactable = True
+        if instruction["action"] == "move":
+            card = self.dict_places[instruction["current_place"]][instruction["number"]]
+            card.move_to(self.dict_places[instruction["new_place"]])
+        if instruction["action"] == "create":
+            card = dict_all[instruction["card_name"]]().display_card()
+            card.add_gameboard(self)
+            card.move_to(self.dict_places[instruction["place"]])
+        if instruction["action"] == "remove":
+            card = self.dict_places[instruction["place"]][instruction["number"]]
+            card.remove_from_place()
+        if instruction["action"] == "give_stats":
+            card = self.dict_places[instruction["place"]][instruction["number"]]
+            card.give_stats(instruction["attack"], instruction["defense"])
             
     def send(self, instruction):
         self.socket.sendall(json.dumps(instruction).encode('utf-8'))

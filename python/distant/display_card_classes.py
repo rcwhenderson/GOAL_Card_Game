@@ -14,16 +14,19 @@ class DisplayCard():
         self.position = Position
         self.graphic = None
         self.number = -999
-        self.place = ""
+        self.place = None
         self.type = Type
         
     def __str__(self):
-        return f"({self.cost}) {self.name}"
+        return f"({self.cost.get()}) {self.name}"
+
+    def add_gameboard(self, Gameboard):
+        self.Gameboard = Gameboard
 
     def tkinter_display_base(self, frame):
         self.display_cost = IntVar()
         self.display_cost.set(self.cost)
-        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.game.card_width, height=self.game.card_height)
+        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.Gameboard.card_width, height=self.Gameboard.card_height)
         background_inner = dict_ID_color[self.ID]
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
@@ -64,6 +67,33 @@ class DisplayCard():
         
     def change_cost(self, new_cost):
         self.cost.set(new_cost)
+        
+    def add_to(self, place):
+        self.place = place
+        place.list_gridded.append(self)
+        print(f"Added {self.name} to {place.name}")
+        self.number = len(place.list_gridded) - 1
+        print(f"Number: {self.number}")
+        if self.graphic ==  None:
+            self.tkinter_display(place.graphic)
+            self.graphic.grid(column=self.number, row=0,  padx=5, pady=5)
+        else:
+            self.graphic.grid(column=self.number, row=0,  padx=5, pady=5, in_=place.graphic)
+        
+    def remove_from_place(self):
+        if self.place != None:
+            self.place.list_gridded.remove(self)
+            for i, card in enumerate(self.place):
+                card.number = i
+                card.graphic.grid(column=i, row=0,  padx=5, pady=5)
+        if self.graphic != None:
+            self.graphic.grid_forget()
+        self.place = None
+        self.number = -999
+        
+    def move_to(self, place):
+        self.remove_from_place()
+        self.add_to(place)
 
 class DisplayPlayerGear(DisplayCard):
     def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Type, Position=pos.none):
@@ -72,9 +102,10 @@ class DisplayPlayerGear(DisplayCard):
         self.attack.set(ATK)
         self.defense = IntVar()
         self.defense.set(DEF)
+        self.deactivated = True
         
     def __str__(self):
-        return f"({self.cost}) {self.name}: {self.attack}/{self.defense}"
+        return f"({self.cost.get()}) {self.name}: {self.attack.get()}/{self.defense.get()}"
 
     def tkinter_display(self, frame):
         self.tkinter_display_base(frame)
@@ -85,16 +116,24 @@ class DisplayPlayerGear(DisplayCard):
         play_frame.grid_columnconfigure(1, weight=1)
         self.attack_button = ttk.Button(play_frame, textvariable=self.attack, style="Attack.TButton", command=self.attack_effect)
         self.attack_button.grid(column=0, row=0, sticky=(N, S, E, W))
-        if (self.tired or self.position == pos.defense):
+        if (self.deactivated or self.position == pos.defense):
             self.attack_button.state(["disabled"])
         self.defense_button = ttk.Button(play_frame, textvariable=self.defense, style="Defense.TButton", command=self.defense_effect)
         self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
-        if (self.tired or self.position == pos.attack):
+        if (self.deactivated or self.position == pos.attack):
             self.defense_button.state(["disabled"])
             
-        def change_stats(self, new_attack, new_defense):
-            self.attack.set(new_attack)
-            self.defense.set(new_defense)
-            
-        def give_stats(self, attack, defense):
-            change_stats(self.attack.get() + attack, self.defense.get() + defense)
+    def change_stats(self, new_attack, new_defense):
+        self.attack.set(new_attack)
+        self.defense.set(new_defense)
+        
+    def give_stats(self, attack, defense):
+        self.change_stats(self.attack.get() + attack, self.defense.get() + defense)
+        
+    def attack_effect(self):
+        data = {"action": "attack", "place": self.place.name, "number": self.number}
+        self.Gameboard.send(data)
+        
+    def defense_effect(self):
+        data = {"action": "defense", "place": self.place.name, "number": self.number}
+        self.Gameboard.send(data)

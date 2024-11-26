@@ -24,12 +24,22 @@ class GraphicPlace:
         self.height = height
         self.name = name
         self.display()
+        self.list_gridded = []
 
     def display(self):
         self.graphic = Frame(self.frame, borderwidth=5, relief="sunken", background=self.background, width=self.width, height=self.height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=self.column, row=self.row, sticky=(N, S, E, W), padx=5, pady=5)
         
+    def __len__(self):
+        return len(self.list_gridded)
+
+    def __iter__(self):
+        return self.list_gridded.__iter__()
+
+    def __getitem__(self, key):
+        return self.list_gridded[key]
+
 class ButtonPlace(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
         super().__init__(Gameboard, frame, background, row, column, width, height, name)

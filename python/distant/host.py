@@ -26,14 +26,17 @@ server_socket.listen(5)
 print(f"Server listening on {HOST}:{PORT}")
 
 secure_socket = context.wrap_socket(server_socket, server_side=True)
+true_dict = [True]
 
 dict_addr = {}
 dict_player = {}
+list_sockets = []
 
 # Function to handle individual client connections
 def handle_client(client_socket, addr):
     global active_connections
 
+    list_sockets.append(client_socket)
     # Create a queue for this client
     client_queue = queue.Queue()
     client_queues[addr] = client_queue
@@ -79,17 +82,39 @@ def handle_client(client_socket, addr):
     except Exception as e:
         print(f"Error with client {addr}: {e}")
     finally:
+        with connection_lock:
+            disconnected_player = dict_player.get(addr)
+            if disconnected_player:
+                del dict_player[addr]
+                print(f"{disconnected_player} ({addr}) has disconnected.")
+        
         client_socket.close()
         with connection_lock:
             active_connections -= 1
             print(f"Client {addr} disconnected. Active connections: {active_connections}")
             del client_queues[addr]  # Remove the client's queue
+        
+        shutdown_server()
+
+# Function to shut down the server and disconnect all clients
+def shutdown_server():
+    global active_connections
+    with connection_lock:
+        # Close all client sockets
+        for client_socket in list_sockets:
+            try:
+                client_socket.close()
+            except Exception as e:
+                print(f"Error closing connection for a client: {e}")
+    true_dict[0] = False
+    if active_connections == 0:
+        print("Server shutdown complete.")
 
 max_connections_reached = False  # Flag to track if max connections are reached
 
 Game = GOALGame()
 
-while True:
+while true_dict[0]:
     # Use select to check if there's a new connection without blocking
     readable, _, _ = select.select([secure_socket], [], [], 1)  # 1-second timeout
 
