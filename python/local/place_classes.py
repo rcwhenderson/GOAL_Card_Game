@@ -123,7 +123,6 @@ class Deck(Place):
         self.graphic.columnconfigure(0, weight=1)
         self.graphic.rowconfigure(0, weight=1)
         self.graphic.rowconfigure(1, weight=1)
-        self.graphic.rowconfigure(2, weight=1)
 
 class Hand(Place):
     def __init__(self, Game, Owner):
@@ -239,7 +238,7 @@ class Place_small_display(Place):
             background = self.friendly_background
             button_style = self.friendly_button_style
         else:
-            background = self.opposing_background_bench
+            background = self.opposing_background
             button_style = self.opposing_button_style
         self.popup = Toplevel(self.game.root, background=background)
         self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)

@@ -630,14 +630,14 @@ def Wizard_Apprentice():
 def effect_sleeping_dragon(step_given, itself, game):
     check_keywords
 def Sleeping_Dragon():
-    return Player(ID.fantasy, "Sleeping Dragon", rare.starter, 5, 0, 8, "Can only be in defense position", effect_sleeping_dragon, [key.stuck_defense])
+    return Player(ID.fantasy, "Sleeping Dragon", rare.substitute, 5, 0, 8, "Can only be in defense position", effect_sleeping_dragon, [key.stuck_defense])
 
 def effect_dwarf_prince(step_given, itself, game):
     if step_given == step.injury:
         game.score_goal(itself.owner)
     check_keywords(step_given, itself, game)
 def Dwarf_Prince():
-    return Player(ID.fantasy, "Dwarf Prince", rare.starter, 6, 4, 5, "Injury: Score a goal", effect_dwarf_prince, [])
+    return Player(ID.fantasy, "Dwarf Prince", rare.starter, 7, 5, 6, "Injury: Score a goal", effect_dwarf_prince, [])
 
 def effect_reflection(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -734,7 +734,7 @@ def effect_guarded_princess(step_given, itself, game):
         summon(game, itself.owner, Huge_Knight(), position=pos.defense)
     check_keywords(step_given, itself, game)
 def Guarded_Princess():
-    return Player(ID.fantasy, "Guarded Princess", rare.substitute, 5, 1, 0, "Entrace: Summon a 5;5 Huge Knight (DEF)", effect_guarded_princess, [])
+    return Player(ID.fantasy, "Guarded Princess", rare.substitute, 5, 1, 0, "Entrance: Summon a 5;5 Huge Knight (DEF)", effect_guarded_princess, [])
     
 def effect_huge_knight(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -749,7 +749,7 @@ def effect_magic_brew(step_given, itself, game):
     else:
         game.bonus_thinking_P2 += 1
 def Magic_Brew():
-    return Tactic(ID.fantasy, "Magic Brew", rare.substitute, 2, "Gain 1 thinking for the rest of the game (starting next turn)", effect_magic_brew, [])
+    return Tactic(ID.fantasy, "Magic Brew", rare.starter, 2, "Gain 1 thinking for the rest of the game (starting next turn)", effect_magic_brew, [])
 
 def effect_motivation_spell(step_given, itself, game):
     target_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -1232,9 +1232,8 @@ def effect_lord_demonos(step_given, itself, game):
                     target.play_effect(pos.defense)
             else:
                 target.play_effect()
-        if len(target_hand) > 0:
-            for card in target_hand:
-                card.move_to(target_exiled)
+        for card in target_hand:
+            card.move_to(target_exiled)
             for card_field in target_field:
                 card_field.effect(step.exile, card_field, game)
     check_keywords(step_given, itself, game)
@@ -1324,7 +1323,7 @@ def effect_accounting_imp(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Accounting_Imp():
-    return Player(ID.monstruous, "Accounting Imp", rare.substitute, 3, 2, 2, "When one or more of your cards are exiled, draw a card", effect_accounting_imp, [])
+    return Player(ID.monstruous, "Accounting Imp", rare.substitute, 3, 1, 1, "When one of your cards are exiled, draw a card", effect_accounting_imp, [])
 
 def effect_poltergeist(step_given, itself, game):
     check_keywords(step_given, itself, game)
@@ -1462,7 +1461,6 @@ def effect_soul_fog(step_given, itself, game):
     n_cards_exiled = len(to_exile)
     for card in to_exile:
         card.move_to(target_exiled)
-    if n_cards_exiled > 0:
         for card_field in own_field:
             card_field.effect(step.exile, card_field, game)
     to_remove = []

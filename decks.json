@@ -625,256 +625,6 @@
         ]
     },
     {
-        "name": "Resurect_FAMOFU",
-        "cards": [
-            [
-                "FANTASY",
-                "Elise, Ice Princess"
-            ],
-            [
-                "FANTASY",
-                "Motivation Spell"
-            ],
-            [
-                "FANTASY",
-                "Motivation Spell"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "MONSTRUOUS",
-                "Second Heart"
-            ],
-            [
-                "MONSTRUOUS",
-                "Second Heart"
-            ],
-            [
-                "MONSTRUOUS",
-                "Second Heart"
-            ],
-            [
-                "MONSTRUOUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "MONSTRUOUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "MONSTRUOUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "MONSTRUOUS",
-                "Actually Fine"
-            ],
-            [
-                "MONSTRUOUS",
-                "Actually Fine"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FANTASY",
-                "Dwarf Prince"
-            ],
-            [
-                "FANTASY",
-                "Dwarf Prince"
-            ],
-            [
-                "FUTURISTIC",
-                "King Blobst III"
-            ],
-            [
-                "FANTASY",
-                "Magic Mirror"
-            ],
-            [
-                "MONSTRUOUS",
-                "Rise Of The Deads"
-            ]
-        ]
-    },
-    {
-        "name": "Ramp_FAHIFU",
-        "cards": [
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Morphing Chimera"
-            ],
-            [
-                "FANTASY",
-                "Elise, Ice Princess"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "FANTASY",
-                "Mistic Danse"
-            ],
-            [
-                "HISTORICAL",
-                "Escape Smoke"
-            ],
-            [
-                "FANTASY",
-                "Heart of the Land"
-            ],
-            [
-                "FUTURISTIC",
-                "Time Rewind"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "FANTASY",
-                "Guarded Princess"
-            ],
-            [
-                "FANTASY",
-                "Guarded Princess"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FUTURISTIC",
-                "Lightning Barrage"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FANTASY",
-                "Scared Fairy"
-            ],
-            [
-                "FUTURISTIC",
-                "General Bzorg"
-            ],
-            [
-                "FANTASY",
-                "Arwen, Queen of Love"
-            ],
-            [
-                "FUTURISTIC",
-                "King Blobst III"
-            ],
-            [
-                "HISTORICAL",
-                "Pharaoh Sceptre"
-            ],
-            [
-                "FUTURISTIC",
-                "Giant Metal Robot"
-            ],
-            [
-                "FANTASY",
-                "Ancient Professor"
-            ],
-            [
-                "FANTASY",
-                "Ancient Professor"
-            ],
-            [
-                "HISTORICAL",
-                "Last Emperor"
-            ]
-        ]
-    },
-    {
         "name": "Aggro_WIHIMO",
         "cards": [
             [
@@ -996,6 +746,381 @@
             [
                 "WILDLIFE",
                 "Pack Hyena"
+            ]
+        ]
+    },
+    {
+        "name": "Resuraggro_MOWIFU",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTRUOUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "MONSTRUOUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTRUOUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTRUOUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "MONSTRUOUS",
+                "Canibalous Ghoul"
+            ],
+            [
+                "MONSTRUOUS",
+                "Canibalous Ghoul"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Necrophageous Swarm"
+            ],
+            [
+                "MONSTRUOUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTRUOUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTRUOUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTRUOUS",
+                "Thin Dirt"
+            ],
+            [
+                "MONSTRUOUS",
+                "Thin Dirt"
+            ],
+            [
+                "WILDLIFE",
+                "Baby Orca"
+            ],
+            [
+                "WILDLIFE",
+                "Baby Orca"
+            ],
+            [
+                "WILDLIFE",
+                "Locusa Empressa"
+            ],
+            [
+                "MONSTRUOUS",
+                "The Soulglomeration"
+            ],
+            [
+                "MONSTRUOUS",
+                "Rise Of The Deads"
+            ]
+        ]
+    },
+    {
+        "name": "Ramp_FAHIFU",
+        "cards": [
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "HISTORICAL",
+                "Escape Smoke"
+            ],
+            [
+                "FANTASY",
+                "Heart of the Land"
+            ],
+            [
+                "FUTURISTIC",
+                "Time Rewind"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FUTURISTIC",
+                "General Bzorg"
+            ],
+            [
+                "FANTASY",
+                "Guarded Princess"
+            ],
+            [
+                "FANTASY",
+                "Guarded Princess"
+            ],
+            [
+                "FANTASY",
+                "Arwen, Queen of Love"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "HISTORICAL",
+                "Pharaoh Sceptre"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
+            ],
+            [
+                "FANTASY",
+                "Ancient Professor"
+            ],
+            [
+                "FANTASY",
+                "Ancient Professor"
+            ],
+            [
+                "HISTORICAL",
+                "Last Emperor"
+            ]
+        ]
+    },
+    {
+        "name": "Resurrect_FAMOFU",
+        "cards": [
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "FANTASY",
+                "Mistic Danse"
+            ],
+            [
+                "MONSTRUOUS",
+                "Second Heart"
+            ],
+            [
+                "MONSTRUOUS",
+                "Second Heart"
+            ],
+            [
+                "MONSTRUOUS",
+                "Second Heart"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "MONSTRUOUS",
+                "Actually Fine"
+            ],
+            [
+                "MONSTRUOUS",
+                "Actually Fine"
+            ],
+            [
+                "MONSTRUOUS",
+                "Canibalous Ghoul"
+            ],
+            [
+                "MONSTRUOUS",
+                "Canibalous Ghoul"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FUTURISTIC",
+                "Sentient Bomb"
+            ],
+            [
+                "FUTURISTIC",
+                "Sentient Bomb"
+            ],
+            [
+                "MONSTRUOUS",
+                "Dracola"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "FANTASY",
+                "Dwarf Prince"
+            ],
+            [
+                "FANTASY",
+                "Dwarf Prince"
+            ],
+            [
+                "MONSTRUOUS",
+                "Rise Of The Deads"
             ]
         ]
     }

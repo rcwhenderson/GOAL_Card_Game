@@ -23,11 +23,12 @@ if __name__ == "__main__":
     with open("decks.json", "r") as file:
         all_decks = json.load(file)
     name_deck_1 = "Aggro_WIHIMO"
-    # name_deck_1 = "Resurect_FAMOFU"
-    name_deck_2 = "Control_FUFAMO"
+    # name_deck_1 = "Resuraggro_MOWIFU"
+    # name_deck_2 = "Resurrect_FAMOFU"
+    # name_deck_2 = "Control_FUFAMO"
     # name_deck_1 = "Combo_HIWIFA"
     # name_deck_1 = "Exile_MOHIWI"
-    # name_deck_2 = "Gears_HIFAFU"
+    name_deck_2 = "Gears_HIFAFU"
     # name_deck_2 = "Ramp_FAHIFU"
     deck_names_P1 = [deck for deck in all_decks if deck["name"] == name_deck_1][0]
     deck_names_P2 = [deck for deck in all_decks if deck["name"] == name_deck_2][0]
@@ -37,6 +38,6 @@ if __name__ == "__main__":
         deck_P1.append(dict_dicts[card_name[0]][card_name[1]]())
     for card_name in deck_names_P2["cards"]:
         deck_P2.append(dict_dicts[card_name[0]][card_name[1]]())
-    GOAL_game = Game(root, content, deck_P1, deck_P2, name_deck_1, name_deck_2)
+    GOAL_game = Game(root, content, deck_P1, deck_P2, name_deck_1, name_deck_2, "2")
 
     root.mainloop()
