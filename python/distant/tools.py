@@ -55,7 +55,7 @@ class Keyword:
         self.give_m1_m1_all = "GIVE M1 M1 ALL"
         self.give_p1_p1 = "GIVE P1 P1"
         self.other_stat_reduced = "OTHER STAT REDUCED"
-        self.resurect = "RESURECT"
+        self.resurrect = "RESURRECT"
         self.gain_p1_p1_exiled = "GAIN P1 P1 EXILED"
         self.defender_attack = "DEFENDER ATTACK"
         self.reduce_gear_cost = "REDUCE GEAR COST"
@@ -89,7 +89,7 @@ class Identity:
         self.historical = "HISTORICAL"
         self.fantasy = "FANTASY"
         self.futuristic = "FUTURISTIC"
-        self.monstruous = "MONSTRUOUS"
+        self.monstrous = "MONSTROUS"
 
 ID = Identity()
 

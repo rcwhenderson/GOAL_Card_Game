@@ -5,7 +5,7 @@ dict_wildlife = {}
 dict_historical = {}
 dict_fantasy = {}
 dict_futuristic = {}
-dict_monstruous = {}
+dict_monstrous = {}
 
 def effect_ant(step_given, itself, game):
     return

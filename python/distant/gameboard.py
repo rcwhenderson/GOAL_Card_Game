@@ -6,8 +6,8 @@ import ssl
 import json
 from tools import *
 from display_places import GraphicPlace, ButtonPlace, GraphicDeck, GenInfo, get_curr_screen_geometry
-from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstruous, dict_wildlife
-dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstruous, **dict_wildlife}
+from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstrous, dict_wildlife
+dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstrous, **dict_wildlife}
 
 def initialize(secure_client_socket):
     root = Tk()
@@ -38,7 +38,7 @@ class Gameboard:
         self.hand_width = 1150/1536*screen_width
         self.hand_height = 240/864*screen_height
         self.create_board()
-        self.interactable = False
+        self.interactive = False
         
     def create_board(self):
         self.opposing_field = GraphicPlace(self, self.content, "mistyrose", 0, 0, self.hand_width, self.hand_height, "Opposing Field")
@@ -54,7 +54,7 @@ class Gameboard:
         
     def act_on(self, instruction):
         if instruction["action"] == "interact":
-            self.interactable = True
+            self.interactive = True
         if instruction["action"] == "move":
             card = self.dict_places[instruction["current_place"]][instruction["number"]]
             card.move_to(self.dict_places[instruction["new_place"]])

@@ -1,8 +1,8 @@
 import time
 import json
 from places import Place
-from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstruous, dict_wildlife
-dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstruous, **dict_wildlife}
+from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstrous, dict_wildlife
+dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstrous, **dict_wildlife}
 
 class GOALGame:
     def __init__(self):
@@ -51,7 +51,7 @@ class GOALGame:
         dict_places = self.get_gameboard_places_from_game_places(current_place)
         for player in dict_places.keys():
             if not dict_places[player] == "Opposing Hand":
-                self.send(player, {"action": "move", "current_place": dict_places[player], "number": number, "new_place": "Friendly Exile"})
+                self.send(player, {"action": "move", "current_place": dict_places[player], "number": card.number, "new_place": "Friendly Exile"})
 
     def move_card_gameboard(self, card, new_place):
         current_place = card.place

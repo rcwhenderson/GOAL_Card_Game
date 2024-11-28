@@ -106,13 +106,13 @@ class GenInfo(GraphicPlace):
         friendly_score.grid(column=0, row=2, sticky=(E, W))
         opposing_score = Label(self.graphic, textvariable=self.display_opp_score, background=self.background, foreground="darkred", font=("Arial", 12, "bold"))
         opposing_score.grid(column=1, row=2, sticky=(E, W))
-        friendly_thinkink = Label(self.graphic, textvariable=self.display_thinking, background=self.background, foreground="darkblue", font=("Arial", 12, "bold"))
-        friendly_thinkink.grid(column=0, row=3)
+        friendly_thinking = Label(self.graphic, textvariable=self.display_thinking, background=self.background, foreground="darkblue", font=("Arial", 12, "bold"))
+        friendly_thinking.grid(column=0, row=3)
         turn_number = Label(self.graphic, textvariable=self.display_turn, background=self.background, foreground="darkblue", font=("Arial", 12, "bold"))
         turn_number.grid(column=1, row=3)
         
     def action(self):
-        if self.Gameboard.interactable:
-            self.Gameboard.interactable = False
+        if self.Gameboard.interactive:
+            self.Gameboard.interactive = False
             data = {"action": "info_button", "name": self.name}
             self.Gameboard.send(data)
