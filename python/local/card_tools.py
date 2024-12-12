@@ -3,7 +3,7 @@ import random
 from tkinter import *
 from matplotlib.colors import to_rgb, to_hex
 
-dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
+dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTROUS": "silver"}
 dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
 dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "chocolate"}
 dict_type_color = {"TACTIC": "darkgreen", "GEAR": "darkblue", "PLAYER": "darkred"}

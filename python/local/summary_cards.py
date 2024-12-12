@@ -1,4 +1,4 @@
-from all_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstruous
+from all_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
 
 def summarize_cards(all_dicts):
     summary = {}
@@ -22,7 +22,7 @@ all_dicts = {
     'historical': dict_historical,
     'fantasy': dict_fantasy,
     'futuristic': dict_futuristic,
-    'monstruous': dict_monstruous
+    'monstrous': dict_monstrous
 }
 
 summary = summarize_cards(all_dicts)

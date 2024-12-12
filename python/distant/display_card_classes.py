@@ -56,7 +56,7 @@ class DisplayCard():
     
     def tkinter_display(self, frame):
         self.tkinter_display_base(frame)
-        
+    
     def change_description(self, new_description):
         self.descript = new_description
         self.description_wdg['state'] = 'normal'
@@ -94,6 +94,19 @@ class DisplayCard():
     def move_to(self, place):
         self.remove_from_place()
         self.add_to(place)
+        
+    def action_effect(self):
+        if self.Gameboard.interacting and not (self.Gameboard.choosing_position or self.Gameboard.targeting):
+            data = {"action": "main_action", "place": self.place.name, "number": self.number}
+            self.Gameboard.send(data)
+        elif self.Gameboard.targeting:
+            self.Gameboard.indicator_target.set(1)
+            self.Gameboard.target_place = self.place.name
+            self.Gameboard.target_number = self.number
+            
+    def change_position(self, new_position):
+        self.position = new_position
+        self.graphic.config(bg=dict_pos_color[self.position])
 
 class DisplayPlayerGear(DisplayCard):
     def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Type, Position=pos.none):
@@ -123,6 +136,58 @@ class DisplayPlayerGear(DisplayCard):
         if (self.deactivated or self.position == pos.attack):
             self.defense_button.state(["disabled"])
             
+    def ask_for_position(self):
+        self.interactive = False
+        self.Gameboard.popup = Toplevel(self.game.root)
+        self.Gameboard.popup.title("Change Position")
+        self.Gameboard.popup.configure(bg="khaki")
+        message_label = ttk.Label(self.Gameboard.popup, text="Do you want to change the position?", style="End.TLabel", background="khaki")
+        message_label.grid(row=0, column=0, columnspan=2, padx=10, pady=10)
+        style_button = "BigAttack.TButton" if self.position == pos.defense else "BigDefense.TButton"
+        end_button = ttk.Button(self.Gameboard.popup, text="Change Position", command=self.change_button_effect, style=style_button)
+        end_button.grid(row=1, column=0, padx=10, pady=10, sticky=(N, S, E, W))
+        cancel_button = ttk.Button(self.Gameboard.popup, text="Cancel", command=self.close_button_effect, style="End.TButton")
+        cancel_button.grid(row=1, column=1, padx=10, pady=10, sticky=(N, S, E, W))
+        for i in range(2):
+            self.Gameboard.popup.grid_columnconfigure(i, weight=1)
+        self.Gameboard.popup.grid_rowconfigure(1, weight=1)
+
+    def change_button_effect(self):
+        self.Gameboard.send({"action": "change_position_once", "place": self.place.name, "number": self.number})
+        self.Gameboard.popup.destroy()
+        
+    def close_button_effect(self):
+        self.interactive = True
+        self.Gameboard.popup.destroy()
+
+    def deactivate(self):
+        self.deactivated = True
+        self.attack_button.state(["disabled"])
+        self.defense_button.state(["disabled"])
+        
+    def activate(self):
+        self.deactivated = False
+        if self.position == pos.attack:
+            self.attack_button.state(["!disabled"])
+            self.defense_button.state(["disabled"])
+        elif self.position == pos.defense:
+            self.attack_button.state(["disabled"])
+            self.defense_button.state(["!disabled"])
+        else:
+            self.attack_button.state(["!disabled"])
+            self.defense_button.state(["!disabled"])
+
+    def change_position(self, new_position):
+        self.position = new_position
+        self.graphic.config(bg=dict_pos_color[self.position])
+        if self.deactivated == False:
+            if self.position == pos.attack:
+                self.attack_button.state(["!disabled"])
+                self.defense_button.state(["disabled"])
+            elif self.position == pos.defense:
+                self.attack_button.state(["disabled"])
+                self.defense_button.state(["!disabled"])
+
     def change_stats(self, new_attack, new_defense):
         self.attack.set(new_attack)
         self.defense.set(new_defense)
@@ -131,9 +196,17 @@ class DisplayPlayerGear(DisplayCard):
         self.change_stats(self.attack.get() + attack, self.defense.get() + defense)
         
     def attack_effect(self):
-        data = {"action": "attack", "place": self.place.name, "number": self.number}
-        self.Gameboard.send(data)
+        if self.Gameboard.choosing_position and self.place == "Friendly Hand":
+            self.Gameboard.indicator_choosing_position.set(1)
+            self.Gameboard.chosen_position = pos.attack
+        elif self.Gameboard.interacting and not self.Gameboard.targeting:
+            data = {"action": "attack", "place": self.place.name, "number": self.number}
+            self.Gameboard.send(data)
         
     def defense_effect(self):
-        data = {"action": "defense", "place": self.place.name, "number": self.number}
-        self.Gameboard.send(data)
+        if self.Gameboard.choosing_position and self.place == "Friendly Hand":
+            self.Gameboard.indicator_choosing_position.set(1)
+            self.Gameboard.chosen_position = pos.defense
+        elif self.Gameboard.interacting and not self.Gameboard.targeting:
+            data = {"action": "defense", "place": self.place.name, "number": self.number}
+            self.Gameboard.send(data)

@@ -1,7 +1,12 @@
+import numpy as np
+from tools import step
+
 class Place:
-    def __init__(self, name):
+    def __init__(self, Game, name, owner):
         self.name = name
         self.cards = []
+        self.owner = owner
+        self.Game = Game
 
     def __str__(self):
         return self.name
@@ -14,4 +19,40 @@ class Place:
     
     def __getitem__(self, key):
         return self.cards[key]
+    
+    def exile(self, have_to_select=True):
+        if len(self) > 0:
+            target_place, target_number = self.ask_for_target(self.owner, [self.name], have_to_select)
+            if target_place == self.name:
+                self[target_number].move_to(self.Game.dict_players_places[self.owner]["Friendly Exile"])
+                for card_field in self.Game.dict_players_places[self.owner]["Friendly Field"]:
+                    card_field.effect(step.exile, card_field)
 
+class Deck(Place):
+    def __init__(self, Game, name, owner, cards):
+        super().__init__(Game, name, owner)
+        self.cards = cards
+        
+    def shuffle(self):
+        np.random.shuffle(self.cards)
+        for i, card in enumerate(self):
+            card.number = i
+            
+    def draw(self, card_to_draw=None):
+        if len(self) > 0:
+            if card_to_draw == None:
+                card = self[0]
+            else:
+                card = card_to_draw
+            print("Player {} draws {}".format(self.owner, card.name))
+            target_hand = self.Game.dict_players_places[self.owner]["Friendly Hand"]
+            target_field = self.Game.dict_players_places[self.owner]["Friendly Field"]
+            target_exiled = self.Game.dict_players_places[self.owner]["Friendly Exile"]
+            if len(target_hand) < 7:
+                card.move_to(target_hand)
+                for card_field in target_field:
+                    card_field.effect(step.draw, card_field)
+            else:
+                card.move_to(target_exiled)
+                for card_field in target_field:
+                    card_field.effect(step.exile, card_field)    

@@ -2,16 +2,7 @@ from tkinter import *
 from tkinter import ttk
 import numpy as np
 import json
-
-def get_curr_screen_geometry():
-    rootgeo = Tk()
-    rootgeo.update_idletasks()
-    rootgeo.attributes('-fullscreen', True)
-    rootgeo.state('iconic')
-    geometry = rootgeo.winfo_geometry()
-    rootgeo.destroy()
-    width, height, x_offset, y_offset = map(int, geometry.replace('x', '+').split('+'))
-    return width, height, x_offset, y_offset
+from tools import pos
 
 class GraphicPlace:
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
@@ -53,12 +44,58 @@ class ButtonPlace(GraphicPlace):
         self.graphic.bind('<Enter>', lambda e: self.button.configure(text="Click to see"))
         self.graphic.bind('<Leave>', lambda e: self.button.configure(text=self.name))
     
-    def show(self, list_cards):
-        print(f"Button clicked: {self.name}")
-        
+    def show(self, list_cards, to_choose=False):
+        self.popup = Toplevel(self.Gameboard.root, background=self.background)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        if list_cards == []:
+            self.listbox = Listbox(self.popup, height=10, listvariable=list_cards, background=self.background)
+        else:
+            self.listbox = Listbox(self.popup, height=10, listvariable=list_cards, width=max(list_cards, key=len), background=self.background)
+        self.listbox.grid(row=0, column=0)
+        if to_choose:
+            ok_button = Button(self.popup, text="OK", command=self.OK_button_effect, background=self.background)
+            ok_button.grid(row=1, column=0)
+        else:
+            close_button = Button(self.popup, text="Close", command=self.popup.destroy, background=self.background)
+            close_button.grid(row=1, column=0)
+    
+    def OK_button_effect(self):
+        data = {"action": "chose_card", "card": self.listbox.get(self.listbox.curselection())}
+        self.Gameboard.send(data)
+        self.popup.destroy()
+    
     def action(self):
         data = {"action": "show_button", "name": self.name}
         self.Gameboard.send(data)
+
+class OpponentInfo(ButtonPlace):
+    def __init__(self, Gameboard, frame, background, row, column, width, height, name):
+        super().__init__(Gameboard, frame, background, row, column, width, height, name)
+
+    def create_button(self):
+        self.button = Button(self.graphic, text=self.name, background=self.background, command=self.show)
+        self.button.grid(column=0, row=0, sticky=(N, S, E, W))
+        self.graphic.bind('<Enter>', lambda e: self.button.configure(text="Click to see"))
+        self.graphic.bind('<Leave>', lambda e: self.button.configure(text=self.name))
+
+    def show(self):
+        self.popup = Toplevel(self.Gameboard.root)
+        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        self.popup.title("Opposing Team Infos")
+        self.popup.configure(bg="lightcoral")
+        self.opposing_bench = ButtonPlace(self.Gameboard, self.popup, "lightcoral", 0, 0, self.Gameboard.card_width, self.Gameboard.hand_height, "Opposing Bench")
+        self.opposing_hospital = ButtonPlace(self.Gameboard, self.popup, "lightcoral", 0, 1, self.Gameboard.card_width, self.Gameboard.hand_height, "Opposing Hospital")
+        self.opposing_exile = ButtonPlace(self.Gameboard, self.popup, "lightcoral", 0, 2, self.Gameboard.card_width, self.Gameboard.hand_height, "Opposing Exile")
+        self.opposing_deck = GraphicDeck(self.Gameboard, self.popup, "lightcoral", 0, 3, self.Gameboard.card_width, self.Gameboard.hand_height, "Opposing Deck", "black")
+        self.Gameboard.dict_places["Opposing Bench"] = self.opposing_bench
+        self.Gameboard.dict_places["Opposing Hospital"] = self.opposing_hospital
+        self.Gameboard.dict_places["Opposing Exile"] = self.opposing_exile
+        self.Gameboard.dict_places["Opposing Deck"] = self.opposing_deck
+        self.Gameboard.send({"action": "get_deck_size", "player": self.Gameboard.opposing_player})
+        message_deck_size = self.Gameboard.get_specific_message("deck_size")
+        self.opposing_deck.display_size.set(message_deck_size["size"])
+        close_button = Button(self.popup, text="Close", command=self.popup.destroy, background="lightcoral")
+        close_button.grid(row=1, column=0, columnspan=4)        
 
 class GraphicDeck(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name, text_color):
@@ -85,10 +122,10 @@ class GenInfo(GraphicPlace):
         self.display_opp_score = IntVar()
         self.display_opp_score.set(0)
         self.display_thinking = StringVar()
-        self.display_thinking.set("{}/{}".format(0, 0))
+        self.display_thinking.set("0/0")
         self.display_turn = StringVar()
-        self.player_abrev = "P1"  if self.Gameboard.player == "Player 1" else "P2"
-        self.display_turn.set("T{} {} (1st)".format(0, self.player_abrev))
+        player_abrev = "P1"  if self.Gameboard.player == "Player 1" else "P2"
+        self.display_turn.set(f"R0 {player_abrev} (1st)")
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
         self.create_infos()
@@ -110,9 +147,17 @@ class GenInfo(GraphicPlace):
         friendly_thinking.grid(column=0, row=3)
         turn_number = Label(self.graphic, textvariable=self.display_turn, background=self.background, foreground="darkblue", font=("Arial", 12, "bold"))
         turn_number.grid(column=1, row=3)
-        
+
     def action(self):
-        if self.Gameboard.interactive:
+        if self.Gameboard.targeting:
+            self.Gameboard.indicator_target.set(1)
+            self.Gameboard.target_place = self.name
+            self.Gameboard.target_number = -999
+        elif self.Gameboard.choosing_position:
+            self.Gameboard.indicator_choosing_position.set(1)
+            self.Gameboard.chosen_position = pos.none
+        elif self.Gameboard.interactive:
             self.Gameboard.interactive = False
             data = {"action": "info_button", "name": self.name}
             self.Gameboard.send(data)
+            

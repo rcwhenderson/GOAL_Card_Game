@@ -85,8 +85,6 @@ class Deck(Place):
                     if card_field in target_field:
                         card_field.effect(step.exile, card_field, self.game)
 
-        glow_effect(0)
-
     def shuffle(self):
         np.random.shuffle(self.cards)
         for i, card in enumerate(self):

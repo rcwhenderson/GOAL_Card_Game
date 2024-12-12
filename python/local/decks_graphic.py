@@ -1,6 +1,6 @@
 from tkinter import *
 from tkinter import ttk
-from all_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstruous
+from all_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
 import numpy as np
 from defs import rare, pos, ID, step, configure_style, friendly, dict_ID_color, dict_pos_color, dict_rare_color
 from card_tools import get_curr_screen_geometry
@@ -10,8 +10,8 @@ import psutil
 import threading
 import time
 
-dict_abrev = {"WI": ID.wildlife, "HI": ID.historical, "FA": ID.fantasy, "FU": ID.futuristic, "MO": ID.monstruous}
-dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy, ID.futuristic: dict_futuristic, ID.monstruous: dict_monstruous}
+dict_abrev = {"WI": ID.wildlife, "HI": ID.historical, "FA": ID.fantasy, "FU": ID.futuristic, "MO": ID.monstrous}
+dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy, ID.futuristic: dict_futuristic, ID.monstrous: dict_monstrous}
 
 class DeckSelectionApp:
     def __init__(self, root, loaded_deck=None):

@@ -8,7 +8,7 @@ dict_wildlife = {}
 dict_historical = {}
 dict_fantasy = {}
 dict_futuristic = {}
-dict_monstruous = {}
+dict_monstrous = {}
 
 ############################################################################################
 # WILDLIFE
@@ -549,7 +549,7 @@ def effect_specialisation(step_given, itself, game):
         elif card.position == pos.defense:
             card.give_stats(-card.attack.get(), +card.attack.get())
 def Specialisation():
-    return Tactic(ID.historical, "Specialisation", rare.starter, 2, "Last chance, Adds the other stat of all your players to their position stat", effect_specialisation, [key.last_chance])
+    return Tactic(ID.historical, "Specialisation", rare.starter, 2, "Last chance, Transfer the other stat of all your players to their position stat", effect_specialisation, [key.last_chance])
         
 # GEARS ###################################################################################
 
@@ -1176,7 +1176,7 @@ dict_futuristic["Pocket Zapper"] = Pocket_Zapper
 dict_futuristic["Thundertroner"] = Thundertroner
 
 ############################################################################################
-# MONSTRUOUS
+# monstrous
 ############################################################################################
 
 # PLAYERS ##################################################################################
@@ -1187,12 +1187,12 @@ def effect_two_sided_amalgam(step_given, itself, game):
         summon(game, player, Other_Side(), position=pos.defense)
     check_keywords(step_given, itself, game)
 def Two_Sided_Amalgam():
-    return Player(ID.monstruous, "Two-Sided Amalgam", rare.substitute, 2, 2, 0, "Injury: Summon a 0;2 Other Side (DEF)", effect_two_sided_amalgam, [])
+    return Player(ID.monstrous, "Two-Sided Amalgam", rare.substitute, 2, 2, 0, "Injury: Summon a 0;2 Other Side (DEF)", effect_two_sided_amalgam, [])
 
 def effect_other_side(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Other_Side():
-    return Player(ID.monstruous, "Other Side", rare.substitute, 2, 0, 2, "", effect_other_side, [])
+    return Player(ID.monstrous, "Other Side", rare.substitute, 2, 0, 2, "", effect_other_side, [])
 
 def effect_tenacious_zombie(step_given, itself, game):
     target_hand = game.friendly_hand if friendly(game, itself) else game.opposing_hand
@@ -1207,7 +1207,7 @@ def effect_tenacious_zombie(step_given, itself, game):
                 card.effect(step.exile, card, game)
     check_keywords(step_given, itself, game)
 def Tenacious_Zombie():
-    return Player(ID.monstruous, "Tenacious Zombie", rare.substitute, 1, 1, 0, "Injury: Return it to your hand", effect_tenacious_zombie, [])
+    return Player(ID.monstrous, "Tenacious Zombie", rare.substitute, 1, 1, 0, "Injury: Return it to your hand", effect_tenacious_zombie, [])
 
 def effect_lord_demonos(step_given, itself, game):
     if step_given == step.entrance:
@@ -1238,7 +1238,7 @@ def effect_lord_demonos(step_given, itself, game):
                 card_field.effect(step.exile, card_field, game)
     check_keywords(step_given, itself, game)
 def Lord_Demonos():
-    return Player(ID.monstruous, "Lord Demonos", rare.star, 6, 3, 3, "Entrance: Play 5 cards you exiled this game, then exile your hand", effect_lord_demonos, [])
+    return Player(ID.monstrous, "Lord Demonos", rare.star, 6, 3, 3, "Entrance: Play 5 cards you exiled this game, then exile your hand", effect_lord_demonos, [])
 
 def effect_clever_satyr(step_given, itself, game):
     if step_given == step.entrance:
@@ -1246,7 +1246,7 @@ def effect_clever_satyr(step_given, itself, game):
         target_hand.exile()
     check_keywords(step_given, itself, game)
 def Clever_Satyr():
-    return Player(ID.monstruous, "Clever Satyr", rare.substitute, 2, 3, 3, "Entrance: Exile a card from your hand", effect_clever_satyr, [])
+    return Player(ID.monstrous, "Clever Satyr", rare.substitute, 2, 3, 3, "Entrance: Exile a card from your hand", effect_clever_satyr, [])
 
 def effect_ritualist(step_given, itself, game):
     if step_given == step.entrance:
@@ -1264,7 +1264,7 @@ def effect_ritualist(step_given, itself, game):
                     injure_step(game, [target])
     check_keywords(step_given, itself, game)
 def Ritualist():
-    return Player(ID.monstruous, "Ritualist", rare.starter, 4, 3, 4, "Entrance: Give -1;-1 to a player for each card in your exiled pile", effect_ritualist, [])
+    return Player(ID.monstrous, "Ritualist", rare.starter, 4, 3, 4, "Entrance: Give -1;-1 to a player for each card in your exiled pile", effect_ritualist, [])
 
 def effect_dracola(step_given, itself, game):
     if step_given == step.entrance:
@@ -1274,7 +1274,7 @@ def effect_dracola(step_given, itself, game):
         game.score_goal(itself.owner)
     check_keywords(step_given, itself, game)
 def Dracola():
-    return Player(ID.monstruous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players, then score a goal", effect_dracola, [])
+    return Player(ID.monstrous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players, then score a goal", effect_dracola, [])
 
 def effect_hungry_vampire(step_given, itself, game):
     if step_given == step.injured_opponent:
@@ -1282,14 +1282,14 @@ def effect_hungry_vampire(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Hungry_Vampire():
-    return Player(ID.monstruous, "Hungry Vampire", rare.substitute, 3, 1, 1, "When an opposing player is injured, draw a card", effect_hungry_vampire, [])
+    return Player(ID.monstrous, "Hungry Vampire", rare.substitute, 3, 1, 1, "When an opposing player is injured, draw a card", effect_hungry_vampire, [])
 
 def effect_blood_sucker(step_given, itself, game):
     if step_given == step.injured_opponent:
         itself.give_stats(1, 1)
     check_keywords(step_given, itself, game)
 def Blood_Sucker():
-    return Player(ID.monstruous, "Blood Sucker", rare.substitute, 2, 1, 1, "When an opposing player is injured, gain +1;+1", effect_blood_sucker, [])
+    return Player(ID.monstrous, "Blood Sucker", rare.substitute, 2, 1, 1, "When an opposing player is injured, gain +1;+1", effect_blood_sucker, [])
 
 def effect_living_corpse(step_given, itself, game):
     target_bench = game.friendly_bench if friendly(game, itself) else game.opposing_bench
@@ -1297,7 +1297,7 @@ def effect_living_corpse(step_given, itself, game):
         itself.move_to(target_bench)
     check_keywords(step_given, itself, game)
 def Living_Corpse():
-    return Player(ID.monstruous, "Living Corpse", rare.substitute, 3, 1, 1, "Injury: Return this player to the bench", effect_living_corpse, [])
+    return Player(ID.monstrous, "Living Corpse", rare.substitute, 3, 1, 1, "Injury: Return this player to the bench", effect_living_corpse, [])
 
 def effect_bodybuilder_vampire(step_given, itself, game):
     if step_given == step.entrance:
@@ -1315,7 +1315,7 @@ def effect_bodybuilder_vampire(step_given, itself, game):
                     injure_step(game, [target])
     check_keywords(step_given, itself, game)
 def Bodybuilder_Vampire():
-    return Player(ID.monstruous, "Bodybuilder Vampire", rare.starter, 5, 4, 4, "Entrance: Give -1;-1 to a player for each player in the opposing hospital", effect_bodybuilder_vampire, [])
+    return Player(ID.monstrous, "Bodybuilder Vampire", rare.starter, 5, 4, 4, "Entrance: Give -1;-1 to a player for each player in the opposing hospital", effect_bodybuilder_vampire, [])
 
 def effect_accounting_imp(step_given, itself, game):
     if step_given == step.exile:
@@ -1323,12 +1323,12 @@ def effect_accounting_imp(step_given, itself, game):
         target_deck.draw()
     check_keywords(step_given, itself, game)
 def Accounting_Imp():
-    return Player(ID.monstruous, "Accounting Imp", rare.substitute, 3, 1, 1, "When one of your cards are exiled, draw a card", effect_accounting_imp, [])
+    return Player(ID.monstrous, "Accounting Imp", rare.substitute, 3, 1, 1, "When one of your cards are exiled, draw a card", effect_accounting_imp, [])
 
 def effect_poltergeist(step_given, itself, game):
     check_keywords(step_given, itself, game)
 def Poltergeist():
-    return Player(ID.monstruous, "Poltergeist", rare.substitute, 4, 4, 4, "Speed, Flying", effect_poltergeist, [key.flying, key.speed])
+    return Player(ID.monstrous, "Poltergeist", rare.substitute, 4, 4, 4, "Speed, Flying", effect_poltergeist, [key.flying, key.speed])
 
 def effect_unsommoner(step_given, itself, game):
     if step_given == step.entrance:
@@ -1348,7 +1348,7 @@ def effect_unsommoner(step_given, itself, game):
                     card.effect(step.exile, card, game)
         check_keywords(step_given, itself, game)
 def Unsommoner():
-    return Player(ID.monstruous, "Unsommoner", rare.substitute, 6, 3, 3, "Exile an opposing player", effect_unsommoner, [])
+    return Player(ID.monstrous, "Unsommoner", rare.substitute, 6, 3, 3, "Exile an opposing player", effect_unsommoner, [])
 
 def effect_canibalous_ghoul(step_given, itself, game):
     if step_given == step.entrance:
@@ -1361,7 +1361,7 @@ def effect_canibalous_ghoul(step_given, itself, game):
         injure_step(game, to_remove)
     check_keywords(step_given, itself, game)
 def Canibalous_Ghoul():
-    return Player(ID.monstruous, "Canibalous Ghoul", rare.starter, 3, 2, 2, "Entrance: Gain the stats of all friendly players, then injure them", effect_canibalous_ghoul, [])
+    return Player(ID.monstrous, "Canibalous Ghoul", rare.starter, 3, 2, 2, "Entrance: Gain the stats of all friendly players, then injure them", effect_canibalous_ghoul, [])
 
 def effect_the_soulglomeration(step_given, itself, game):
     if step_given == step.gained_stat or step_given == step.lost_stat:
@@ -1374,7 +1374,7 @@ def effect_the_soulglomeration(step_given, itself, game):
                 card.give_stats(itself.init_attack, itself.init_defense)
     check_keywords(step_given, itself, game)
 def The_Soulglomeration():
-    return Player(ID.monstruous, "The Soulglomeration", rare.star, 5, 2, 2, "Your initial stats change to the highest stats you have reached, Injury: Give your initial stats to all friendly players", effect_the_soulglomeration, [])
+    return Player(ID.monstrous, "The Soulglomeration", rare.star, 5, 2, 2, "Your initial stats change to the highest stats you have reached, Injury: Give your initial stats to all friendly players", effect_the_soulglomeration, [])
 
 # TACTICS #################################################################################
 
@@ -1394,7 +1394,7 @@ def effect_actually_fine(step_given, itself, game):
     target.move_to(target_bench)
     target.give_stats(-1, -1)
 def Actually_Fine():
-    return Tactic(ID.monstruous, "Actually Fine", rare.starter, 3, "Return a player from your hospital to your bench, give it -1;-1", effect_actually_fine, []) 
+    return Tactic(ID.monstrous, "Actually Fine", rare.starter, 3, "Return a player from your hospital to your bench, give it -1;-1", effect_actually_fine, []) 
 
 def effect_floor_is_lava(step_given, itself, game):
     to_remove = []
@@ -1406,7 +1406,7 @@ def effect_floor_is_lava(step_given, itself, game):
             to_remove.append(card)
     injure_step(game, to_remove)
 def Floor_Is_Lava():
-    return Tactic(ID.monstruous, "Floor Is Lava", rare.starter,  3, "Last chance, Injure all players with either stat at 1 or less", effect_floor_is_lava, [key.last_chance])
+    return Tactic(ID.monstrous, "Floor Is Lava", rare.starter,  3, "Last chance, Injure all players with either stat at 1 or less", effect_floor_is_lava, [key.last_chance])
 
 def effect_sketchy_miracle(step_given, itself, game):
     target_hospital = game.friendly_hospital if friendly(game, itself) else game.opposing_hospital
@@ -1438,7 +1438,7 @@ def effect_sketchy_miracle(step_given, itself, game):
             target.play_effect(pos.defense)
     game.info.change_thinking_to(itself.owner, 0)
 def Sketchy_Miracle():
-    return Tactic(ID.monstruous, "Sketchy Miracle", rare.substitute, 1, "Lose all your thinking, then play a player from your hospital that costs less", effect_sketchy_miracle, [])
+    return Tactic(ID.monstrous, "Sketchy Miracle", rare.substitute, 1, "Lose all your thinking, then play a player from your hospital that costs less", effect_sketchy_miracle, [])
 
 def effect_soul_fog(step_given, itself, game):
     target_hand = game.friendly_hand if friendly(game, itself) else game.opposing_hand
@@ -1470,7 +1470,7 @@ def effect_soul_fog(step_given, itself, game):
             to_remove.append(card)
     injure_step(game, to_remove)
 def Soul_Fog():
-    return Tactic(ID.monstruous, "Soul Fog", rare.starter, 2, "Exile X cards and deal -(X+1)/-(X+1) to all opposing players", effect_soul_fog, [])
+    return Tactic(ID.monstrous, "Soul Fog", rare.starter, 2, "Exile X cards and deal -(X+1)/-(X+1) to all opposing players", effect_soul_fog, [])
 
 def effect_rise_of_the_deads(step_given, itself, game):
     target_hospital = game.friendly_hospital if friendly(game, itself) else game.opposing_hospital
@@ -1490,7 +1490,7 @@ def effect_rise_of_the_deads(step_given, itself, game):
         else:
             target.play_effect(pos.defense)
 def Rise_of_the_Deads():
-    return Tactic(ID.monstruous, "Rise Of The Deads", rare.star, 8, "Play 5 players from your hospital", effect_rise_of_the_deads, [])
+    return Tactic(ID.monstrous, "Rise Of The Deads", rare.star, 8, "Play 5 players from your hospital", effect_rise_of_the_deads, [])
 
 def effect_small_sacrifice(step_given, itself, game):
     own_field = game.friendly_field if friendly(game, itself) else game.opposing_field
@@ -1510,46 +1510,46 @@ def effect_small_sacrifice(step_given, itself, game):
             to_remove.append(other_target)
         injure_step(game, to_remove)
 def Small_Sacrifice():
-    return Tactic(ID.monstruous, "Small Sacrifice", rare.substitute, 3, "Last chance, Injure a friendly (chosen first) and opposing player (both must happen)", effect_small_sacrifice, [key.last_chance])
+    return Tactic(ID.monstrous, "Small Sacrifice", rare.substitute, 3, "Last chance, Injure a friendly (chosen first) and opposing player (both must happen)", effect_small_sacrifice, [key.last_chance])
 
 def effect_thin_dirt(step_given, itself, game):
     for n in range(3):
         summon(game, itself.owner, Tenacious_Zombie(), position=pos.attack)
 def Thin_Dirt():
-    return Tactic(ID.monstruous, "Thin Dirt", rare.starter, 3, "Summon 3 1;0 Tenacious Zombies (ATK)", effect_thin_dirt, [])
+    return Tactic(ID.monstrous, "Thin Dirt", rare.starter, 3, "Summon 3 1;0 Tenacious Zombies (ATK)", effect_thin_dirt, [])
 
 # GEARS ###################################################################################
 
 def Dark_Volume():
-    return Gear(ID.monstruous, "Dark Volume", rare.starter, 2, 1, 1, "Gain +1;+1 when you exile a card", [key.gain_p1_p1_exiled])
+    return Gear(ID.monstrous, "Dark Volume", rare.starter, 2, 1, 1, "Gain +1;+1 when you exile a card", [key.gain_p1_p1_exiled])
 
 def Second_Heart():
-    return Gear(ID.monstruous, "Second Heart", rare.substitute, 2, 0, 0, "Injury: Return this player to your bench as a 2;2", [key.resurect])
+    return Gear(ID.monstrous, "Second Heart", rare.substitute, 2, 0, 0, "Injury: Return this player to your bench as a 2;2", [key.resurrect])
 
-dict_monstruous["Two-Sided Amalgam"] = Two_Sided_Amalgam
-dict_monstruous["Tenacious Zombie"] = Tenacious_Zombie
-dict_monstruous["Lord Demonos"] = Lord_Demonos
-dict_monstruous["Clever Satyr"] = Clever_Satyr
-dict_monstruous["Ritualist"] = Ritualist
-dict_monstruous["Dracola"] = Dracola
-dict_monstruous["Hungry Vampire"] = Hungry_Vampire
-dict_monstruous["Blood Sucker"] = Blood_Sucker
-dict_monstruous["Living Corpse"] = Living_Corpse
-dict_monstruous["Bodybuilder Vampire"] = Bodybuilder_Vampire
-dict_monstruous["Accounting Imp"] = Accounting_Imp
-dict_monstruous["Poltergeist"] = Poltergeist
-dict_monstruous["Unsommoner"] = Unsommoner
-dict_monstruous["Canibalous Ghoul"] = Canibalous_Ghoul
-dict_monstruous["The Soulglomeration"] = The_Soulglomeration
-dict_monstruous["Actually Fine"] = Actually_Fine
-dict_monstruous["Floor Is Lava"] = Floor_Is_Lava
-dict_monstruous["Sketchy Miracle"] = Sketchy_Miracle
-dict_monstruous["Soul Fog"] = Soul_Fog
-dict_monstruous["Rise Of The Deads"] = Rise_of_the_Deads
-dict_monstruous["Small Sacrifice"] = Small_Sacrifice
-dict_monstruous["Thin Dirt"] = Thin_Dirt
-dict_monstruous["Dark Volume"] = Dark_Volume
-dict_monstruous["Second Heart"] = Second_Heart
+dict_monstrous["Two-Sided Amalgam"] = Two_Sided_Amalgam
+dict_monstrous["Tenacious Zombie"] = Tenacious_Zombie
+dict_monstrous["Lord Demonos"] = Lord_Demonos
+dict_monstrous["Clever Satyr"] = Clever_Satyr
+dict_monstrous["Ritualist"] = Ritualist
+dict_monstrous["Dracola"] = Dracola
+dict_monstrous["Hungry Vampire"] = Hungry_Vampire
+dict_monstrous["Blood Sucker"] = Blood_Sucker
+dict_monstrous["Living Corpse"] = Living_Corpse
+dict_monstrous["Bodybuilder Vampire"] = Bodybuilder_Vampire
+dict_monstrous["Accounting Imp"] = Accounting_Imp
+dict_monstrous["Poltergeist"] = Poltergeist
+dict_monstrous["Unsommoner"] = Unsommoner
+dict_monstrous["Canibalous Ghoul"] = Canibalous_Ghoul
+dict_monstrous["The Soulglomeration"] = The_Soulglomeration
+dict_monstrous["Actually Fine"] = Actually_Fine
+dict_monstrous["Floor Is Lava"] = Floor_Is_Lava
+dict_monstrous["Sketchy Miracle"] = Sketchy_Miracle
+dict_monstrous["Soul Fog"] = Soul_Fog
+dict_monstrous["Rise Of The Deads"] = Rise_of_the_Deads
+dict_monstrous["Small Sacrifice"] = Small_Sacrifice
+dict_monstrous["Thin Dirt"] = Thin_Dirt
+dict_monstrous["Dark Volume"] = Dark_Volume
+dict_monstrous["Second Heart"] = Second_Heart
 
 ############################################################################################
 
@@ -1591,7 +1591,7 @@ def check_keywords(step_given, card, game):
         card.give_stats(0, 1)
     if key.summon_goblin in card.all_keywords() and step_given == step.injury:
         summon(game, card.owner, Goblin(), position=pos.defense)
-    if key.resurect in card.all_keywords() and step_given == step.injury:
+    if key.resurrect in card.all_keywords() and step_given == step.injury:
         card.move_to(bench_side_card)
         card.give_stats(2 - card.attack.get(), 2 - card.defense.get())
     if key.gain_p1_p1_exiled in card.all_keywords() and step_given == step.exile:

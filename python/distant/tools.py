@@ -3,7 +3,7 @@ import random
 from tkinter import *
 from tkinter import ttk
 
-dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTRUOUS": "silver"}
+dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTROUS": "silver"}
 dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
 dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "chocolate"}
 dict_type_color = {"TACTIC": "darkgreen", "GEAR": "darkblue", "PLAYER": "darkred"}
@@ -30,7 +30,7 @@ class Type:
         self.tactic = "TACTIC"
         self.gear = "GEAR"
 
-type = Type()
+typecard = Type()
 
 class Rarity:
     def __init__(self):
@@ -118,24 +118,45 @@ class Step:
 step = Step()
 
 def apply_bold_to_word(word, text_widget):
-    # Define a tag for bold text
     text_widget.tag_configure("bold", font=("Helvetica", 10, "bold"))
-    # Start searching from the beginning of the text
     start = "1.0"
     while True:
-        # Search for the word in the text
         start = text_widget.search(word, start, stopindex=END)
-        # If the word is not found, stop the loop
         if not start:
             break
-        # Find the end position of the word
         end = f"{start}+{len(word)}c"
-        # Apply the bold tag to the found word
         text_widget.tag_add("bold", start, end)
-        # Move the search starting point after the found word to search for more occurrences
         start = end
 
 def apply_bold_to_all_words(text_widget):
     list_words = ["Entrance:", "Injury:", "Last chance", "Distance", "Speed", "Flying", "GEAR:", "Entrance", "Injury"]
     for word in list_words:
         apply_bold_to_word(word, text_widget)
+
+def get_curr_screen_geometry():
+    rootgeo = Tk()
+    rootgeo.update_idletasks()
+    rootgeo.attributes('-fullscreen', True)
+    rootgeo.state('iconic')
+    geometry = rootgeo.winfo_geometry()
+    rootgeo.destroy()
+    width, height, x_offset, y_offset = map(int, geometry.replace('x', '+').split('+'))
+    return width, height, x_offset, y_offset
+
+def initialize():
+    root = Tk()
+    root.columnconfigure(0, weight=1)
+    root.rowconfigure(0, weight=1)
+    root.title("GOAL: The Card Game")
+    content = ttk.Frame(root)
+    content.grid(column=0, row=0, sticky=(N, S, E, W))
+    content.columnconfigure(0, weight=1)
+    content.rowconfigure(0, weight=1)
+    content.rowconfigure(1, weight=1)
+    content.rowconfigure(2, weight=1)
+    style = ttk.Style()
+    configure_style(style)
+    
+    screen_width, screen_height, x_offset, y_offset = get_curr_screen_geometry()
+    
+    return root, content, screen_width, screen_height, x_offset, y_offset
