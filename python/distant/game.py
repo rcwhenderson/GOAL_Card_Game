@@ -12,6 +12,7 @@ class GOALGame:
         self.ready = 0
         self.holder = []
         self.targets = np.array([["", 0]] * 100000, dtype=object)
+        self.dict_card_choices = {"Lord Demonos": [], "Actually Fine": [], "Sketchy Miracle": [], "Rise of The Deads": []}
         self.create_places()
 
     def add_card_in_holder(self, card, owner):
@@ -189,11 +190,11 @@ class GOALGame:
                 self.send(player, {"action": "interact"})
                 if self.last_chance_card[player].type == typecard.player:
                     if self.last_chance_card[first_activating_player].attack >= self.last_chance_card[first_activating_player].defense:
-                        self.last_chance_card[first_activating_player].play_effect(pos.attack, change_thinking=False)
+                        self.last_chance_card[first_activating_player].play_effect(pos.attack)
                     else:
-                        self.last_chance_card[first_activating_player].play_effect(pos.defense, change_thinking=False)
+                        self.last_chance_card[first_activating_player].play_effect(pos.defense)
                 else:
-                    self.last_chance_card[player].play_effect(pos.none, change_thinking=False)
+                    self.last_chance_card[player].play_effect(pos.none)
                 self.send(player, {"action": "dont_interact"})
         self.last_chance = False
 
@@ -212,6 +213,22 @@ class GOALGame:
                 self.score_goal("Player 1")
             if total_attack_P2 > total_defense_P1  and (not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack)):
                 self.score_goal("Player 2")
+        can_leave_bench = len([card for card in self.P1_Field if key.no_leaving_bench in card.all_keywords()]) + len([card for card in self.P2_Field if key.no_leaving_bench in card.all_keywords()]) == 0
+        while len(self.P1_Field) < 5 and len(self.P1_Bench) > 0 and can_leave_bench:
+            card = self.P1_Bench[0]
+            card.move_to(self.P1_Field)
+            if card.attack >= card.defense:
+                card.change_position(pos.attack)
+            else:
+                card.change_position(pos.defense)
+        while len(self.P2_Field) < 5 and len(self.P2_Bench) > 0 and can_leave_bench:
+            card = self.P2_Bench[0]
+            card.move_to(self.P2_Field)
+            if card.attack >= card.defense:
+                card.change_position(pos.attack)
+            else:
+                card.change_position(pos.defense)
+            
 
     def score_goal(self, player):
         other_player = "Player 1" if player == "Player 2" else "Player 2"
@@ -276,7 +293,7 @@ class GOALGame:
     def send_to_show(self, player, place_name, have_to_select=False):
         place = self.dict_players_places[player][place_name]
         list_str = [str(card) for card in place]
-        self.send(player, {"action": "show_button", "place": place_name, "list": list_str, "have_to_select": have_to_select})
+        self.send(player, {"action": "show_button", "place": place_name, "list": list_str, "have_to_select": have_to_select, "select_for": ""})
 
     def injure(self, card):
         target_hospital = self.dict_players_places[card.owner]["Friendly Hospital"]
@@ -309,7 +326,7 @@ class GOALGame:
     def ask_for_target(self, player, places, have_to_select=False):
         if player == self.active_player or self.active_player == "Both":
             print(f"Ask for target for {player}")
-            tag = random.randint(0, 100000)
+            tag = random.randint(1, 100000)
             self.waiting_for_target = True
             self.send(player, {"action": "ask_for_target", "tag": tag, "place": places, "have_to_select": have_to_select})
             print(f"Waiting for target from {player}")
@@ -383,3 +400,8 @@ class GOALGame:
                     card.change_position(pos.defense)
                 else:
                     card.change_position(pos.attack)
+        if instruction["action"] == "chose_card_to_play":
+            place = self.dict_players_places[player][instruction["place"]]
+            for card in place:
+                if card.name == instruction["card"] and self.dict_card_choices[instruction["select_for"]] == [] and not card.name == instruction["select_for"]:
+                    self.dict_card_choices[instruction["select_for"]] = [card.number]

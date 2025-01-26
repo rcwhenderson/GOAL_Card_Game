@@ -127,6 +127,9 @@ class Player(Card):
     def get_position_stat(self):
         return self.attack if self.position == pos.attack else self.defense
     
+    def get_non_position_stat(self):
+        return self.attack if self.position == pos.defense else self.defense
+    
     def play_effect(self, position, forced=False):
         from_hand = (self.place == self.Game.dict_players_places[self.owner]["Friendly Hand"])
         if from_hand:
@@ -156,6 +159,10 @@ class Player(Card):
         self.defense += DEF
         if self.place in self.Game.list_graphic_places:
             self.Game.send({"action": "give_stats", "place": self.place.name, "number": self.number, "attack": ATK, "defense": DEF})
+        if ATK + DEF < 0:
+            self.effect(step.lost_stat, self)
+        if ATK + DEF > 0:
+            self.effect(step.gained_stat, self)
         
     def give_position_stat(self, stat):
         self.give_stats(stat, 0) if self.position == pos.attack else self.give_stats(0, stat)

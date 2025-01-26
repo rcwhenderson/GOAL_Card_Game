@@ -55,6 +55,7 @@ class Keyword:
         self.give_m1_m1_all = "GIVE M1 M1 ALL"
         self.give_p1_p1 = "GIVE P1 P1"
         self.other_stat_reduced = "OTHER STAT REDUCED"
+        self.give_stat_when_injured = "GIVE STAT WHEN INJURED"
         self.resurrect = "RESURRECT"
         self.gain_p1_p1_exiled = "GAIN P1 P1 EXILED"
         self.defender_attack = "DEFENDER ATTACK"

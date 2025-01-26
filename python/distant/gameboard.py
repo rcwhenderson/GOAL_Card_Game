@@ -93,7 +93,7 @@ class Gameboard:
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.change_cost(instruction["new_cost"])
         if instruction["action"] == "show_button":
-            self.dict_places[instruction["place"]].show(instruction["list"], instruction["have_to_select"])
+            self.dict_places[instruction["place"]].show(instruction["list"], instruction["have_to_select"], instruction["select_for"])
         if instruction["action"] == "deactivate_all":
             for card in self.friendly_field:
                 card.deactivate()
@@ -137,8 +137,6 @@ class Gameboard:
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.position_window()
             
-            
-
     def send(self, instruction):
         self.socket.sendall(json.dumps(instruction).encode('utf-8'))
         

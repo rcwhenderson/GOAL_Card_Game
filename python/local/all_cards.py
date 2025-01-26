@@ -628,7 +628,7 @@ def Wizard_Apprentice():
     return Player(ID.fantasy, "Wizard Apprentice", rare.substitute, 2, 1, 2, "Gain 1 thinking at the start of your turn", effect_wizard_apprentice, [])
 
 def effect_sleeping_dragon(step_given, itself, game):
-    check_keywords
+    check_keywords(step_given, itself, game)
 def Sleeping_Dragon():
     return Player(ID.fantasy, "Sleeping Dragon", rare.substitute, 5, 0, 8, "Can only be in defense position", effect_sleeping_dragon, [key.stuck_defense])
 
@@ -885,7 +885,7 @@ def Acid_Blob():
 def effect_friendly_robot(step_given, itself, game):
     if step_given == step.entrance:
         summon(game, itself.owner, Robot(), position=pos.defense)
-        summon(game, itself.owner, Robot(), position=pos.defense)        
+        summon(game, itself.owner, Robot(), position=pos.defense)
     check_keywords(step_given, itself, game)
 def Friendly_Robot():
     return Player(ID.futuristic, "Friendly Robot", rare.substitute, 2, 0, 1, "Entrance: Summon two 0;1 Robot (DEF)", effect_friendly_robot, [])
