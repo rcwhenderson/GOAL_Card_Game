@@ -9,10 +9,16 @@ dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstro
 
 class GOALGame:
     def __init__(self):
-        self.ready = 0
+        self.started = False
+        self.game_over = False
+        self.in_mulligan = False
+        self.mulligan_done = {"Player 1": False, "Player 2": False}
+        self.pending_position = {"Player 1": None, "Player 2": None}  # card waiting for its position
+        self.dict_addr = {}
+        self.dict_queues = {}
         self.holder = []
         self.targets = np.array([["", 0]] * 100000, dtype=object)
-        self.dict_card_choices = {"Lord Demonos": [], "Actually Fine": [], "Sketchy Miracle": [], "Rise of The Deads": []}
+        self.dict_card_choices = {"Lord Demonos": [], "Actually Fine": [], "Sketchy Miracle": [], "Rise Of The Deads": []}
         self.create_places()
 
     def add_card_in_holder(self, card, owner):
@@ -84,6 +90,15 @@ class GOALGame:
         print(f"Putting {instructions} in queue of {player}")
         self.dict_queues[self.dict_addr[player]].put(json.dumps(instructions))
 
+    def send_card_update(self, card, message):
+        """Send a change to a card to both players, for those who can see the card."""
+        if card.place not in self.list_graphic_places:
+            return
+        for player in ("Player 1", "Player 2"):
+            place_name = self.place_mapping[card.place][player]
+            if place_name != "Opposing Hand":
+                self.send(player, {**message, "place": place_name, "number": card.number})
+
     def start_game(self, dict_addr, dict_queues):
         self.dict_addr = dict_addr
         self.dict_queues = dict_queues
@@ -102,15 +117,70 @@ class GOALGame:
         self.active_player = "Player 1"
         self.last_chance = False
         self.n_cards_played_this_turn = 0
+        for n in range(3):
+            self.dict_players_places["Player 1"]["Friendly Deck"].draw()
+            self.dict_players_places["Player 2"]["Friendly Deck"].draw()
+        # Both coaches mulligan at the same time; the first round starts once both are done.
+        self.in_mulligan = True
+        self.mulligan_done = {"Player 1": False, "Player 2": False}
+        for player in ("Player 1", "Player 2"):
+            self.send(player, {"action": "mulligan"})
+
+    def mulligan(self, player, numbers):
+        """Put the chosen hand cards back in the deck, shuffle, and draw as many."""
+        if not self.in_mulligan or self.mulligan_done[player]:
+            return
+        hand = self.dict_players_places[player]["Friendly Hand"]
+        deck = self.dict_players_places[player]["Friendly Deck"]
+        chosen = {n for n in numbers if isinstance(n, int) and 0 <= n < len(hand)}
+        to_return = [hand[n] for n in chosen]
+        for card in to_return:
+            card.move_to(deck)
+        deck.shuffle()
+        for _ in to_return:
+            deck.draw()
+        print(f"{player} mulliganed {len(to_return)} card(s)")
+        self.mulligan_done[player] = True
+        if all(self.mulligan_done.values()):
+            self.in_mulligan = False
+            self.begin_first_round()
+
+    def begin_first_round(self):
         self.start_new_round()
         self.send("Player 1", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
         self.send("Player 2", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
         self.send("Player 1", {"action": "update_thinking", "thinking": self.thinking["Player 1"]})
         self.send("Player 2", {"action": "update_thinking", "thinking": self.thinking["Player 2"]})
-        self.dict_players_places[self.active_player]["Friendly Deck"].draw()
-        self.send(self.active_player, {"action": "interact"})
-        other_player = "Player 1" if self.active_player == "Player 2" else "Player 2"
-        self.send(other_player, {"action": "dont_interact"})
+        self.send(self.other_player(self.active_player), {"action": "dont_interact"})
+        self.start_turn()
+
+    def start_turn(self):
+        """Start of the active player's turn: draw, wake up their field, start-of-turn effects."""
+        player = self.active_player
+        self.dict_players_places[player]["Friendly Deck"].draw()
+        field = self.dict_players_places[player]["Friendly Field"]
+        for card in field:
+            card.tired = False
+        for card in list(field):
+            if card in field:
+                card.effect(step.start_turn, card)
+        self.send(player, {"action": "interact"})
+        self.refresh_buttons(player)
+
+    def can_attack(self, card):
+        return not card.tired and (card.position == pos.attack or key.defender_attack in card.all_keywords())
+
+    def refresh_buttons(self, player):
+        """Enable the attack/defense buttons only of the field players that can attack right now."""
+        for card in self.dict_players_places[player]["Friendly Field"]:
+            action = "activate" if self.can_attack(card) else "deactivate"
+            self.send(player, {"action": action, "place": "Friendly Field", "number": card.number})
+
+    def other_player(self, player):
+        if player == "Player 1":
+            return "Player 2"
+        else:
+            return "Player 1"
 
     def end_turn_base(self):
         self.force_random = True
@@ -129,28 +199,25 @@ class GOALGame:
         self.active_player = "Player 1" if self.active_player == "Player 2" else "Player 2"
         self.send("Player 1", {"action": "update_round", "round": self.round, "turn": "2nd", "active_player": self.active_player})
         self.send("Player 2", {"action": "update_round", "round": self.round, "turn": "2nd", "active_player": self.active_player})
-        self.dict_players_places[self.active_player]["Friendly Deck"].draw()
-        self.send(self.active_player, {"action": "interact"})
-        self.send(self.active_player, {"action": "activate_all"})
-        for card in self.dict_players_places[self.active_player]["Friendly Field"]:
-            card.tired = False
-        
+        self.start_turn()
+
     def end_turn_second_player(self):
         self.end_turn_base()
-        next_player = "Player 1" if self.active_player == "Player 2" else "Player 2"
+        # The coach who played second this round plays first next round
+        next_player = self.active_player
         print(f"End of round {self.round}")
         self.perform_last_chance()
         print(f"Start of round {self.round + 1}")
         self.start_new_round()
+        if self.game_over:
+            return
         self.active_player = next_player
         self.current_turn = "1st"
         self.send("Player 1", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
         self.send("Player 2", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
         self.send("Player 1", {"action": "update_thinking", "thinking": self.thinking["Player 1"]})
         self.send("Player 2", {"action": "update_thinking", "thinking": self.thinking["Player 2"]})
-        self.dict_players_places[self.active_player]["Friendly Deck"].draw()
-        self.send(self.active_player, {"action": "interact"})
-        self.send(self.active_player, {"action": "activate_all"})
+        self.start_turn()
 
     def perform_last_chance(self):
         self.last_chance = True
@@ -172,27 +239,29 @@ class GOALGame:
                 elif target_place == "Friendly Hand":
                     card = self.dict_players_places[player]["Friendly Hand"][target_number]
                     friendly_field = self.dict_players_places[player]["Friendly Field"]
-                    reduction = len([friendly_field[i] for i in range(len(friendly_field)) if key.reduce_gear_cost in friendly_field[i].all_keywords()]) if self.type == typecard.gear else 0
-                    real_cost = max(self.cost - reduction, 0)
+                    reduction = len([friendly_field[i] for i in range(len(friendly_field)) if key.reduce_gear_cost in friendly_field[i].all_keywords()]) if card.type == typecard.gear else 0
+                    real_cost = max(card.cost - reduction, 0)
                     if key.last_chance in card.all_keywords() and real_cost < self.thinking[player][0] + int(self.round / 2):
-                        if card == self.last_chance_card[player]:
+                        previous_card = self.last_chance_card[player]
+                        if previous_card != None:
+                            # Un-highlight the card chosen before (clicking it again just deselects it)
                             self.last_chance_card[player] = None
                             self.advanced_thinking[player] = 0
-                            self.send(player, {"action": "change_position", "place": "Friendly Hand", "number": target_number, "new_position": pos.highlighted})
-                        else:
+                            self.send(player, {"action": "change_position", "place": "Friendly Hand", "number": previous_card.number, "new_position": pos.none})
+                        if card != previous_card:
                             self.last_chance_card[player] = card
-                            self.advanced_thinking[player] = real_cost - self.thinking[player][0]
-                            self.send(player, {"action": "change_position", "place": "Friendly Hand", "number": target_number, "new_position": pos.none})
+                            self.advanced_thinking[player] = max(real_cost - self.thinking[player][0], 0)
+                            self.send(player, {"action": "change_position", "place": "Friendly Hand", "number": target_number, "new_position": pos.highlighted})
                 time.sleep(0.1)
         for player in [first_activating_player, second_activating_player]:
             self.active_player = player
             if self.last_chance_card[player] != None:
                 self.send(player, {"action": "interact"})
                 if self.last_chance_card[player].type == typecard.player:
-                    if self.last_chance_card[first_activating_player].attack >= self.last_chance_card[first_activating_player].defense:
-                        self.last_chance_card[first_activating_player].play_effect(pos.attack)
+                    if self.last_chance_card[player].attack >= self.last_chance_card[player].defense:
+                        self.last_chance_card[player].play_effect(pos.attack)
                     else:
-                        self.last_chance_card[first_activating_player].play_effect(pos.defense)
+                        self.last_chance_card[player].play_effect(pos.defense)
                 else:
                     self.last_chance_card[player].play_effect(pos.none)
                 self.send(player, {"action": "dont_interact"})
@@ -204,6 +273,7 @@ class GOALGame:
         self.thinking["Player 2"] = [self.round + self.bonus_thinking["Player 2"] - self.advanced_thinking["Player 2"], self.round + self.bonus_thinking["Player 2"]]
         self.last_chance_card = {"Player 1": None, "Player 2": None}
         self.advanced_thinking = {"Player 1": 0, "Player 2": 0}
+        self.check_injuries()  # Last Chance cards may have brought players down
         if self.round - 1 > 1:
             total_attack_P1 = sum([card.attack for card in self.P1_Field if card.position == pos.attack])
             total_attack_P2 = sum([card.attack for card in self.P2_Field if card.position == pos.attack])
@@ -213,6 +283,14 @@ class GOALGame:
                 self.score_goal("Player 1")
             if total_attack_P2 > total_defense_P1  and (not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack)):
                 self.score_goal("Player 2")
+        if self.round > 1:
+            self.end_round_effects()
+            self.check_injuries()
+            if self.check_game_over():
+                return
+        if self.round == 10:
+            # Last round: goals count double
+            self.two_goals = {"Player 1": True, "Player 2": True}
         can_leave_bench = len([card for card in self.P1_Field if key.no_leaving_bench in card.all_keywords()]) + len([card for card in self.P2_Field if key.no_leaving_bench in card.all_keywords()]) == 0
         while len(self.P1_Field) < 5 and len(self.P1_Bench) > 0 and can_leave_bench:
             card = self.P1_Bench[0]
@@ -229,6 +307,33 @@ class GOALGame:
             else:
                 card.change_position(pos.defense)
             
+
+    def end_round_effects(self):
+        """After scoring: end-of-round card effects, then the round-long modifiers expire."""
+        self.force_random = True
+        for field in (self.P1_Field, self.P2_Field):
+            for card in list(field):
+                if card in field:  # an earlier effect may have injured it
+                    card.effect(step.end_round, card)
+        self.force_random = False
+        self.only_highest_attack = False
+        self.two_goals = {"Player 1": False, "Player 2": False}
+
+    def check_game_over(self):
+        """End the game on a 3-goal lead, or once round 10 has been played.
+
+        Called at the start of a new round, so the round just finished is self.round - 1.
+        """
+        P1, P2 = self.score["Player 1"], self.score["Player 2"]
+        if P1 >= P2 + 3 or P2 >= P1 + 3 or self.round > 10:
+            winner = "Player 1" if P1 > P2 else ("Player 2" if P2 > P1 else None)
+            print(f"Game over after round {self.round - 1}: {P1}-{P2}, winner: {winner}")
+            self.game_over = True
+            for player in ("Player 1", "Player 2"):
+                self.send(player, {"action": "dont_interact"})
+                self.send(player, {"action": "game_over", "winner": winner, "P1_score": P1, "P2_score": P2, "round": self.round - 1})
+            return True
+        return False
 
     def score_goal(self, player):
         other_player = "Player 1" if player == "Player 2" else "Player 2"
@@ -253,42 +358,28 @@ class GOALGame:
         self.send(player, {"action": "update_score", "P1_score": self.score["Player 1"], "P2_score": self.score["Player 2"]})
         self.send(other_player, {"action": "update_score", "P1_score": self.score["Player 1"], "P2_score": self.score["Player 2"]})
 
-    def add_card_gameboard(self, card_name, place):
+    def add_card_gameboard(self, card, place):
         dict_places = self.get_gameboard_places_from_game_places(place)
         for player in dict_places.keys():
             if not dict_places[player] == "Opposing Hand":
-                self.send(player, {"action": "create", "card_name": card_name, "place": dict_places[player]})
+                self.send(player, {"action": "create", "card": card.display_data(), "place": dict_places[player]})
 
     def remove_card_gameboard(self, card):
         dict_places = self.get_gameboard_places_from_game_places(card.place)
         for player in dict_places.keys():
             if not dict_places[player] == "Opposing Hand":
-                self.send(player, {"action": "move", "place": dict_places[player], "number": card.number})
-
-    def move_card_gameboard(self, card, new_place):
-        number = card.number
-        dict_places = self.get_gameboard_places_from_game_places(card.place)
-        dict_new_places = self.get_gameboard_places_from_game_places(new_place)
-        for player in dict_places.keys():
-            if not dict_places[player] == "Opposing Hand":
-                if not dict_new_places[player] == "Opposing Hand":
-                    self.send(player, {"action": "move", "place": dict_places[player], "number": number, "new_place": dict_new_places[player]})
-                else:
-                    self.remove_card_gameboard(card.place, number)
-            else:
-                if not dict_new_places[player] == "Opposing Hand":
-                    self.add_card_gameboard(card.place[number].name, new_place)
+                self.send(player, {"action": "remove", "place": dict_places[player], "number": card.number})
 
     def get_gameboard_places_from_game_places(self, place):
         return self.place_mapping.get(place, {})
 
     def activate_buttons(self, card):
         dict_places = self.get_gameboard_places_from_game_places(card.place)
-        self.send(self.active_player, {"action": "activate_buttons", "place": dict_places[self.active_player], "number": card.number})
+        self.send(self.active_player, {"action": "activate", "place": dict_places[self.active_player], "number": card.number})
         
     def deactivate_buttons(self, card):
         dict_places = self.get_gameboard_places_from_game_places(card.place)
-        self.send(self.active_player, {"action": "deactivate_buttons", "place": dict_places[self.active_player], "number": card.number})
+        self.send(self.active_player, {"action": "deactivate", "place": dict_places[self.active_player], "number": card.number})
 
     def send_to_show(self, player, place_name, have_to_select=False):
         place = self.dict_players_places[player][place_name]
@@ -337,7 +428,7 @@ class GOALGame:
             self.targets[tag] = ["", 0]
             self.waiting_for_target = False
         else:
-            real_places = [self.dict_players_places[player][place] for place in places if len(self.dict_players_places[player][place]) > 0]
+            real_places = [place for place in places if len(self.dict_players_places[player][place]) > 0]
             if len(real_places) == 0:
                 target_place = "Infos"
                 target_number = -999
@@ -347,61 +438,134 @@ class GOALGame:
                 target_number = random.randint(0, len(self.dict_players_places[player][target_place]) - 1)
         return target_place, target_number
 
+    def fill_deck(self, player, deck_name):
+        with open('decks.json', 'r') as file:
+                decks = json.load(file)
+        for deck in decks:
+            if deck["name"] == deck_name:
+                deck_dict = deck["cards"]
+        deck_list = [dict_all[card_name]() for (clan, card_name) in deck_dict]
+        for card in deck_list:
+            card.owner = player
+            card.add_to_game(self)
+            card.add_to_place(self.dict_players_places[player]["Friendly Deck"])
+        self.dict_players_places[player]["Friendly Deck"].shuffle()
+
+    def get_card(self, player, place_name, number):
+        """The card a client refers to, or None if the reference is out of date.
+
+        Clients can send a click about a card that has moved in the meantime, especially
+        over a slow connection, so client indices are never trusted blindly.
+        """
+        place = self.dict_players_places[player].get(place_name)
+        if place is None or not isinstance(number, int) or not 0 <= number < len(place):
+            print(f"Ignoring out-of-date reference from {player}: {place_name} #{number}")
+            return None
+        return place[number]
+
     def act_on(self, instruction, player):
-        if instruction["action"] == "show_button":
+        action = instruction["action"]
+        if action == "show_button":
             self.send_to_show(player, instruction["name"])
-        if instruction["action"] == "get_deck_size":
+        if action == "get_deck_size":
             deck = self.P1_Deck if instruction["player"] == "Player 1" else self.P2_Deck
             self.send(player, {"action": "deck_size", "size": len(deck)})
-        if instruction["action"] == "target":
+        if action == "target":
             self.targets[instruction["tag"]] = [instruction["place"], instruction["number"]]
-        if instruction["action"] == "main_action":
-            card = self.dict_players_places[player][instruction["place"]][instruction["number"]]
-            if instruction["place"] == "Friendly Hand":
+        if action == "chose_card_to_play":
+            place = self.dict_players_places[player][instruction["place"]]
+            for card in place:
+                if card.name == instruction["card"] and self.dict_card_choices[instruction["select_for"]] == [] and not card.name == instruction["select_for"]:
+                    self.dict_card_choices[instruction["select_for"]] = [card.number]
+        if action == "deck_name":
+            self.fill_deck(player, instruction["deck_name"])
+        if action == "mulligan" and self.started:
+            self.mulligan(player, instruction.get("numbers", []))
+
+        turn_actions = ("main_action", "position_chosen", "info_button", "attack", "defense", "position_decision")
+        if action in turn_actions and (not self.started or self.game_over or self.in_mulligan or player != self.active_player or self.last_chance):
+            print(f"Ignoring {action} from {player}: not their turn")
+            return
+        if action in turn_actions:
+            self.turn_action(action, instruction, player)
+            # Whatever the action did, a field player left with 0 in its position stat is injured
+            if not self.game_over:
+                self.check_injuries()
+
+    def check_injuries(self):
+        """Injure every field player whose position stat is 0. Injury effects can lower other
+        players' stats, so repeat until nobody else is down."""
+        for _ in range(20):  # safety net against effects that loop forever
+            to_injure = [card for field in (self.P1_Field, self.P2_Field) for card in field
+                         if card.position in (pos.attack, pos.defense) and card.should_die()]
+            if not to_injure:
+                return
+            self.injure_step(to_injure)
+
+    def turn_action(self, action, instruction, player):
+        if action == "main_action":
+            card = self.get_card(player, instruction["place"], instruction["number"])
+            if card == None:
+                return
+            if instruction["place"] == "Friendly Hand" and self.pending_position[player] == None:
                 friendly_field = self.dict_players_places[player]["Friendly Field"]
-                reduction = len([friendly_field[i] for i in range(len(friendly_field)) if key.reduce_gear_cost in friendly_field[i].all_keywords()]) if self.type == typecard.gear else 0
-                real_cost = max(self.cost - reduction, 0)
+                reduction = len([friendly_field[i] for i in range(len(friendly_field)) if key.reduce_gear_cost in friendly_field[i].all_keywords()]) if card.type == typecard.gear else 0
+                real_cost = max(card.cost - reduction, 0)
                 if self.thinking[player][0] >= real_cost:
                     if card.type == typecard.player:
-                        self.Game.send({"action": "activate", "place": card.place.name, "number": card.number})
-                        self.Game.send({"action": "ask_for_position", "place": card.place.name, "number": card.number})
+                        # Remember the card: the answer only says which position was chosen
+                        self.pending_position[player] = card
+                        self.activate_buttons(card)
+                        self.send(player, {"action": "ask_for_position", "place": card.place.name, "number": card.number})
                     else:
                         card.play_effect(pos.none)
             if instruction["place"] == "Friendly Field":
                 if card.tired == False:
-                    self.send(player, {"action": "position_decision", "place": instruction["place"], "number": instruction["number"]})
-        if instruction["action"] == "position_chosen":
-            card = self.dict_players_places[player][instruction["place"]][instruction["number"]]
-            card.play_effect(instruction["position"])
-        if instruction["action"] == "info_button":
+                    self.send(player, {"action": "position_decision", "place": instruction["place"], "number": card.number})
+        if action == "position_chosen":
+            card = self.pending_position[player]
+            self.pending_position[player] = None
+            if card == None or card.place != self.dict_players_places[player]["Friendly Hand"]:
+                return
+            chosen_stat = card.attack if instruction["position"] == pos.attack else card.defense
+            if instruction["position"] == pos.none or chosen_stat <= 0:
+                # Cancelled, or a position where it would be injured right away
+                self.deactivate_buttons(card)
+            else:
+                card.play_effect(instruction["position"])
+        if action == "info_button":
+            pending = self.pending_position[player]
+            if pending != None:
+                self.pending_position[player] = None
+                if pending.place == self.dict_players_places[player]["Friendly Hand"]:
+                    self.deactivate_buttons(pending)
             if self.current_turn == "1st":
                 self.end_turn_first_player()
             else:
                 self.end_turn_second_player()
-        if instruction["action"] == "attack":
-            attacker = self.dict_players_places[player]["Friendly Field"][instruction["number"]]
-            if attacker.tired == False and len(self.dict_players_places[player]["Opposing Field"]) > 0:
+        if action in ("attack", "defense"):
+            attacker = self.get_card(player, "Friendly Field", instruction["number"])
+            if attacker == None:
+                return
+            allowed = action == "attack" or key.defender_attack in attacker.all_keywords()
+            if allowed and attacker.tired == False and len(self.dict_players_places[player]["Opposing Field"]) > 0:
                 target_place, target_number = self.ask_for_target(player, ["Opposing Field"])
-                defender = self.dict_players_places[player][target_place][target_number]
-                if (defender.position == pos.defense or len([card for card in self.dict_players_places[player]["Opposing Field"] if card.position == pos.defense]) == 0 or key.flying in self.all_keywords()) and not key.untargetable_combat in defender.all_keywords():
+                defender = self.get_card(player, target_place, target_number) if target_place == "Opposing Field" else None
+                if defender == None or attacker.place != self.dict_players_places[player]["Friendly Field"]:
+                    return  # cancelled, or something moved while choosing
+                if (defender.position == pos.defense or len([card for card in self.dict_players_places[player]["Opposing Field"] if card.position == pos.defense]) == 0 or key.flying in attacker.all_keywords()) and not key.untargetable_combat in defender.all_keywords():
                     attacker.combat(defender)
-        if instruction["action"] == "defense":
-            attacker = self.dict_players_places[player]["Friendly Field"][instruction["number"]]
-            if attacker.tired == False and len(self.dict_players_places[player]["Opposing Field"]) > 0 and key.defender_attack in attacker.all_keywords():
-                target_place, target_number = self.ask_for_target(player, ["Opposing Field"])
-                defender = self.dict_players_places[player][target_place][target_number]
-                if (defender.position == pos.defense or len([card for card in self.dict_players_places[player]["Opposing Field"] if card.position == pos.defense]) == 0 or key.flying in self.all_keywords()) and not key.untargetable_combat in defender.all_keywords():
-                    attacker.combat(defender)
-        if instruction["action"] == "position_decision":
-            card = self.dict_players_places[player][instruction["place"]][instruction["number"]]
-            if not key.stuck_attack in card.all_keywords() or key.stuck_defense in card.all_keywords():
+                    if attacker.place == self.dict_players_places[player]["Friendly Field"]:
+                        self.deactivate_buttons(attacker)
+        if action == "position_decision":
+            card = self.get_card(player, instruction["place"], instruction["number"])
+            if card == None or instruction["place"] != "Friendly Field":
+                return
+            stuck = key.stuck_attack in card.all_keywords() or key.stuck_defense in card.all_keywords()
+            if not stuck and not card.tired:
                 card.tired = True
                 if card.position == pos.attack:
                     card.change_position(pos.defense)
                 else:
                     card.change_position(pos.attack)
-        if instruction["action"] == "chose_card_to_play":
-            place = self.dict_players_places[player][instruction["place"]]
-            for card in place:
-                if card.name == instruction["card"] and self.dict_card_choices[instruction["select_for"]] == [] and not card.name == instruction["select_for"]:
-                    self.dict_card_choices[instruction["select_for"]] = [card.number]
+                self.deactivate_buttons(card)

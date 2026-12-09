@@ -232,8 +232,10 @@ def Sixth_Sense():
     return Gear(ID.wildlife, "Sixth Sense", rare.substitute, 1, 0, 1, "When you score a goal, draw a card", [key.draw_goal])
 
 dict_wildlife["Cool Ant"] = Cool_Ant
+dict_wildlife["Ant"] = Ant
 dict_wildlife["Wild Boar"] = Wild_Boar
 dict_wildlife["Starving Heya"] = Starving_Heya
+dict_wildlife["Hyena"] = Hyena
 dict_wildlife["Pack Hyena"] = Pack_Hyena
 dict_wildlife["Queen Bee"] = Queen_Bee
 dict_wildlife["Raging Badger"] = Raging_Badger
@@ -241,9 +243,12 @@ dict_wildlife["Angry Rhino"] = Angry_Rhino
 dict_wildlife["Fish Out Of Water"] = Fish_Out_Of_Water
 dict_wildlife["Quiet Chameleon"] = Quiet_Chameleon
 dict_wildlife["Locusa Empressa"] = Locusa_Empressa
+dict_wildlife["Locust"] = Locust
+dict_wildlife["Hound"] = Hound
 dict_wildlife["Hungry Vulture"] = Hungry_Vulture
 dict_wildlife["Proud Lynx"] = Proud_Lynx
 dict_wildlife["Baby Orca"] = Baby_Orca
+dict_wildlife["Mother Orca"] = Mother_Orca
 dict_wildlife["Necrophagous Swarm"] = Necrophagous_Swarm
 dict_wildlife["Howling"] = Howling
 dict_wildlife["Intimidation"] = Intimidation
@@ -288,16 +293,16 @@ def effect_yoga_ninja(step_given, itself):
 def Yoga_Ninja():
     return Player(ID.historical, "Yoga Ninja", rare.substitute, 2, 2, 2, "Entrance: Change an opposing player's position", effect_yoga_ninja, [])
 
-def effect_fancy_merchant(step_given, itself, game):
+def effect_fancy_merchant(step_given, itself):
     if step_given == step.end_turn:
         if itself.gear != None:
             itself.give_stats(1, 1)
-    check_keywords(step_given, itself, game)
+    check_keywords(step_given, itself)
 def Fancy_Merchant():
     return Player(ID.historical, "Fancy Merchant", rare.substitute, 2, 2, 2, "At the end of your turn, if it has a gear equipped, gain +1;+1", effect_fancy_merchant, [])
 
 def effect_nepolaon(step_given, itself):
-    if step_given == step.entrance:
+    if step_given == step.entrance and itself.Game.n_cards_played_this_turn > 0:  # a 0;0 Army would just be injured
         itself.Game.summon(itself.owner, Army(itself.Game.n_cards_played_this_turn), position=pos.attack)
     check_keywords(step_given, itself)
 def Nepolaon():
@@ -464,7 +469,7 @@ def effect_backstabbing(step_given, itself):
     opposing_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if (len(friendly_field) + len(opposing_field)) > 0:
         target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
-        target = target_place[target_number]
+        target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
         if target.position == pos.attack:
             target.give_stats(-target.defense, 0)
         elif target.position == pos.defense:
@@ -536,12 +541,15 @@ dict_historical["Greedy Pirate"] = Greedy_Pirate
 dict_historical["Yoga Ninja"] = Yoga_Ninja
 dict_historical["Fancy Merchant"] = Fancy_Merchant
 dict_historical["Nepolaon"] = Nepolaon
+dict_historical["Army"] = Army
 dict_historical["Lead General"] = Lead_General
+dict_historical["Musketeer"] = Musketeer
 dict_historical["Zealous Monk"] = Zealous_Monk
 dict_historical["Philosopher"] = Philosopher
 dict_historical["Old Archer"] = Old_Archer
 dict_historical["Stinking Neanderthal"] = Stinking_Neanderthal
 dict_historical["Fire Juggler"] = Fire_Juggler
+dict_historical["Snake"] = Snake
 dict_historical["Last Emperor"] = Last_Emperor
 dict_historical["Boarding Corsair"] = Boarding_Corsair
 dict_historical["Bad Reveal"] = Bad_Reveal
@@ -794,19 +802,24 @@ def Heart_of_the_Land():
     return Gear(ID.fantasy, "Heart of the Land", rare.star, 3, 1, 1, "At the end of your turn, set your attack and defense to the highest on the field", [key.set_max_stats])
 
 dict_fantasy["Elise, Ice Princess"] = Elise_Ice_Princess
+dict_fantasy["Iceman"] = Iceman
 dict_fantasy["Bothered Ogre"] = Bothered_Ogre
 dict_fantasy["Wizard Apprentice"] = Wizard_Apprentice
 dict_fantasy["Sleeping Dragon"] = Sleeping_Dragon
 dict_fantasy["Dwarf Prince"] = Dwarf_Prince
+dict_fantasy["Reflection"] = Reflection
 dict_fantasy["Scared Fairy"] = Scared_Fairy
 dict_fantasy["Elf Archer"] = Elf_Archer
 dict_fantasy["Morphing Chimera"] = Morphing_Chimera
 dict_fantasy["Tiny Woodcarver"] = Tiny_Woodcarver
+dict_fantasy["Wooden Chest"] = Wooden_Chest
 dict_fantasy["Ancient Professor"] = Ancient_Professor
 dict_fantasy["Toy Creator"] = Toy_Creator
 dict_fantasy["Solitary Hero"] = Solitary_Hero
+dict_fantasy["Goblin"] = Goblin
 dict_fantasy["Arwen, Queen of Love"] = Arwen_Queen_of_Love
 dict_fantasy["Guarded Princess"] = Guarded_Princess
+dict_fantasy["Huge Knight"] = Huge_Knight
 dict_fantasy["Magic Brew"] = Magic_Brew
 dict_fantasy["Motivation Spell"] = Motivation_Spell
 dict_fantasy["Magic Mirror"] = Magic_Mirror
@@ -979,7 +992,7 @@ def effect_reprogram(step_given, itself):
     other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if (len(self_field) + len(other_field)) > 0:
         target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
-        target = target_place[target_number]
+        target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
         target.give_stats(-target.attack + target.defense, -target.defense + target.attack)
         if target.should_die():
             itself.Game.injure_step([target])
@@ -1018,7 +1031,7 @@ def effect_laser_beam(step_given, itself):
     other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if (len(self_field) + len(other_field)) > 0:
         target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
-        target = target_place[target_number]
+        target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
         target.give_stats(-3, -3)
         if target.should_die():
             itself.Game.injure_step([target])
@@ -1095,10 +1108,12 @@ def Thundertroner():
 dict_futuristic["Shrinker"] = Shrinker
 dict_futuristic["Acid Blob"] = Acid_Blob
 dict_futuristic["Friendly Robot"] = Friendly_Robot
+dict_futuristic["Robot"] = Robot
 dict_futuristic["Giant Metal Robot"] = Giant_Metal_Robot
 dict_futuristic["Sentient Barrier"] = Sentient_Barrier
 dict_futuristic["King Blobst III"] = King_Blobst_III
 dict_futuristic["Napping Martian"] = Napping_Martian
+dict_futuristic["Alien"] = Alien
 dict_futuristic["Supercomputer"] = Supercomputer
 dict_futuristic["General Bzorg"] = General_Bzorg
 dict_futuristic["Small Vacuum"] = Small_Vacuum
@@ -1130,8 +1145,8 @@ def effect_two_sided_amalgam(step_given, itself):
 def Two_Sided_Amalgam():
     return Player(ID.monstrous, "Two-Sided Amalgam", rare.substitute, 2, 2, 0, "Injury: Summon a 0;2 Other Side (DEF)", effect_two_sided_amalgam, [])
 
-def effect_other_side(step_given, itself, game):
-    check_keywords(step_given, itself, game)
+def effect_other_side(step_given, itself):
+    check_keywords(step_given, itself)
 def Other_Side():
     return Player(ID.monstrous, "Other Side", rare.substitute, 2, 0, 2, "", effect_other_side, [])
 
@@ -1156,6 +1171,8 @@ def effect_lord_demonos(step_given, itself):
         target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
         for n in range(5):
+            if len(target_exiled) == 0:
+                break
             if itself.owner == itself.Game.active_player:
                 if len(target_exiled) > 0:
                     target_exiled.ask_play_from_here("Lord Demonos")
@@ -1197,7 +1214,7 @@ def effect_ritualist(step_given, itself):
         other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         if (len(own_field) + len(other_field)) > 1:
             target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
-            target = target_place[target_number]
+            target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
             target.give_stats(-len(target_exiled), -len(target_exiled))
             if target.should_die():
                 itself.Game.injure_step([target])
@@ -1244,8 +1261,8 @@ def effect_bodybuilder_vampire(step_given, itself):
         self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         if (len(self_field) + len(other_field)) > 1:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Hospital"], True)
-            target = target_hospital[target_number]
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
+            target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
             target.give_stats(-len(target_hospital), -len(target_hospital))
             if target.should_die():
                 itself.Game.injure_step([target])
@@ -1314,6 +1331,8 @@ def The_Soulglomeration():
 def effect_actually_fine(step_given, itself):
     target_hospital = itself.Game.dict_players_places[itself.owner]["Friendly Hospital"]
     target_bench = itself.Game.dict_players_places[itself.owner]["Friendly Bench"]
+    if len(target_hospital) == 0:
+        return
     if itself.Game.active_player == itself.owner:
         if len(target_hospital) > 0:
             target_hospital.ask_play_from_here("Actually Fine")
@@ -1344,8 +1363,12 @@ def Floor_Is_Lava():
 
 def effect_sketchy_miracle(step_given, itself):
     target_hospital = itself.Game.dict_players_places[itself.owner]["Friendly Hospital"]
-    current_thinking = itself.Game.info.thinking[itself.owner][0]
+    current_thinking = itself.Game.thinking[itself.owner][0]
     playable_target_hospital = [card for card in target_hospital if card.cost <= current_thinking]
+    if len(playable_target_hospital) == 0:
+        itself.Game.thinking[itself.owner][0] = 0
+        itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
+        return
     if itself.Game.active_player == itself.owner:
         if len(playable_target_hospital) > 0:
             played = False
@@ -1370,7 +1393,8 @@ def effect_sketchy_miracle(step_given, itself):
         target.play_effect(pos.attack)
     else:
         target.play_effect(pos.defense)
-    itself.Game.info.thinking[itself.owner][0] = 0
+    itself.Game.thinking[itself.owner][0] = 0
+    itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
 def Sketchy_Miracle():
     return Tactic(ID.monstrous, "Sketchy Miracle", rare.substitute, 1, "Lose all your thinking, then play a player from your hospital that costs less", effect_sketchy_miracle, [])
 
@@ -1383,7 +1407,7 @@ def effect_soul_fog(step_given, itself):
     done = False
     while not done:
         target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Hand"])
-        if target_place != 999:
+        if target_place != "Infos":
             target_card = target_hand[target_number]
             if not target_card in to_exile:
                 to_exile.append(target_card)
@@ -1410,6 +1434,8 @@ def Soul_Fog():
 def effect_rise_of_the_deads(step_given, itself):
     target_hospital = itself.Game.dict_players_places[itself.owner]["Friendly Hospital"]
     for n in range(5):
+        if len(target_hospital) == 0:
+            break
         if itself.Game.active_player == itself.owner:
             if len(target_hospital) > 0:
                 target_hospital.ask_play_from_here("Rise Of The Deads")
@@ -1459,6 +1485,7 @@ def Second_Heart():
     return Gear(ID.monstrous, "Second Heart", rare.substitute, 2, 0, 0, "Injury: Return this player to your bench as a 2;2", [key.resurrect])
 
 dict_monstrous["Two-Sided Amalgam"] = Two_Sided_Amalgam
+dict_monstrous["Other Side"] = Other_Side
 dict_monstrous["Tenacious Zombie"] = Tenacious_Zombie
 dict_monstrous["Lord Demonos"] = Lord_Demonos
 dict_monstrous["Clever Satyr"] = Clever_Satyr

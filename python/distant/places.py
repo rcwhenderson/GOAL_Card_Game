@@ -22,16 +22,17 @@ class Place:
     
     def exile(self, have_to_select=True):
         if len(self) > 0:
-            target_place, target_number = self.ask_for_target(self.owner, [self.name], have_to_select)
-            if target_place == self.name:
+            name_for_owner = self.Game.place_mapping[self][self.owner]  # e.g. "Friendly Hand"
+            target_place, target_number = self.Game.ask_for_target(self.owner, [name_for_owner], have_to_select)
+            if target_place == name_for_owner:
                 self[target_number].move_to(self.Game.dict_players_places[self.owner]["Friendly Exile"])
                 for card_field in self.Game.dict_players_places[self.owner]["Friendly Field"]:
                     card_field.effect(step.exile, card_field)
                     
     def ask_play_from_here(self, for_card_name):
-        name_to_send = self.Game.get_gameboard_places_from_game_places(self)
+        name_to_send = self.Game.place_mapping[self][self.owner]
         if len(self) > 0:
-            self.Game.send({"action": "show_button", "place": name_to_send, "list": [card.name for card in self], "have_to_select": True, "select_for": for_card_name})
+            self.Game.send(self.owner, {"action": "show_button", "place": name_to_send, "list": [card.name for card in self], "have_to_select": True, "select_for": for_card_name})
 
 class Deck(Place):
     def __init__(self, Game, name, owner, cards):

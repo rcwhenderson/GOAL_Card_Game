@@ -96,13 +96,23 @@ class DisplayCard():
         self.add_to(place)
         
     def action_effect(self):
-        if self.Gameboard.interacting and not (self.Gameboard.choosing_position or self.Gameboard.targeting):
+        print(f"Action effect for {self.name} at number {self.number} and place {self.place.name}")
+        if self.Gameboard.deck_app != None:
+            n_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.ID == self.ID])
+            n_same_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.name == self.name])
+            limit_cards = 3 if self.rare == rare.substitute else (2 if self.rare == rare.starter else 1)
+            limit_ID = 15 if self.importance == "main" else (9 if self.importance == "secondary" else 6)
+            if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
+                self.Gameboard.deck_app.selected_cards.append(self)
+            self.Gameboard.deck_app.update_selected_treeview()
+        elif self.Gameboard.mulliganing:
+            if self.place.name == "Friendly Hand":
+                self.Gameboard.toggle_mulligan(self)
+        elif self.Gameboard.interactive and not (self.Gameboard.choosing_position or self.Gameboard.targeting):
             data = {"action": "main_action", "place": self.place.name, "number": self.number}
             self.Gameboard.send(data)
         elif self.Gameboard.targeting:
-            self.Gameboard.indicator_target.set(1)
-            self.Gameboard.target_place = self.place.name
-            self.Gameboard.target_number = self.number
+            self.Gameboard.submit_target(self.place.name, self.number)
             
     def change_position(self, new_position):
         self.position = new_position
@@ -136,9 +146,8 @@ class DisplayPlayerGear(DisplayCard):
         if (self.deactivated or self.position == pos.attack):
             self.defense_button.state(["disabled"])
             
-    def ask_for_position(self):
-        self.interactive = False
-        self.Gameboard.popup = Toplevel(self.game.root)
+    def position_window(self):
+        self.Gameboard.popup = Toplevel(self.Gameboard.root)
         self.Gameboard.popup.title("Change Position")
         self.Gameboard.popup.configure(bg="khaki")
         message_label = ttk.Label(self.Gameboard.popup, text="Do you want to change the position?", style="End.TLabel", background="khaki")
@@ -153,11 +162,10 @@ class DisplayPlayerGear(DisplayCard):
         self.Gameboard.popup.grid_rowconfigure(1, weight=1)
 
     def change_button_effect(self):
-        self.Gameboard.send({"action": "change_position_once", "place": self.place.name, "number": self.number})
+        self.Gameboard.send({"action": "position_decision", "place": self.place.name, "number": self.number})
         self.Gameboard.popup.destroy()
         
     def close_button_effect(self):
-        self.interactive = True
         self.Gameboard.popup.destroy()
 
     def deactivate(self):
@@ -196,17 +204,15 @@ class DisplayPlayerGear(DisplayCard):
         self.change_stats(self.attack.get() + attack, self.defense.get() + defense)
         
     def attack_effect(self):
-        if self.Gameboard.choosing_position and self.place == "Friendly Hand":
-            self.Gameboard.indicator_choosing_position.set(1)
-            self.Gameboard.chosen_position = pos.attack
-        elif self.Gameboard.interacting and not self.Gameboard.targeting:
+        if self.Gameboard.choosing_position and self.place.name == "Friendly Hand":
+            self.Gameboard.submit_position(pos.attack)
+        elif self.Gameboard.interactive and not (self.Gameboard.targeting or self.Gameboard.choosing_position):
             data = {"action": "attack", "place": self.place.name, "number": self.number}
             self.Gameboard.send(data)
         
     def defense_effect(self):
-        if self.Gameboard.choosing_position and self.place == "Friendly Hand":
-            self.Gameboard.indicator_choosing_position.set(1)
-            self.Gameboard.chosen_position = pos.defense
-        elif self.Gameboard.interacting and not self.Gameboard.targeting:
+        if self.Gameboard.choosing_position and self.place.name == "Friendly Hand":
+            self.Gameboard.submit_position(pos.defense)
+        elif self.Gameboard.interactive and not (self.Gameboard.targeting or self.Gameboard.choosing_position):
             data = {"action": "defense", "place": self.place.name, "number": self.number}
             self.Gameboard.send(data)

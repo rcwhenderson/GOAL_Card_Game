@@ -2,150 +2,121 @@ import socket
 import ssl
 import threading
 import queue
-import time
 import select
-import json
+import traceback
 from game import GOALGame
+from connection import LineConnection
 
 HOST = '127.0.0.1'
 PORT = 12345
 MAX_CONNECTIONS = 2
 
-active_connections = 0
+# Actions that must not wait for game_lock. "target" answers an ask_for_target, and the
+# thread asking holds game_lock while it waits, so taking the lock here would deadlock.
+# "chose_card_to_play" is the same for cards that make you pick from a list (Lord Demonos...).
+# The other two only read state.
+LOCK_FREE_ACTIONS = {"target", "chose_card_to_play", "show_button", "get_deck_size"}
+
 connection_lock = threading.Lock()
-client_queues = {}
+game_lock = threading.RLock()
+running = threading.Event()
+running.set()
 
-context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-context.load_cert_chain(certfile="server_cert.pem", keyfile="server_key.pem")
-
-server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server_socket.bind((HOST, PORT))
-server_socket.listen(5)
-print(f"Server listening on {HOST}:{PORT}")
-
-secure_socket = context.wrap_socket(server_socket, server_side=True)
-true_dict = [True]
-
+client_queues = {}  # addr -> outgoing queue of JSON strings (Game.send puts messages here)
 dict_addr = {}
-dict_player = {}
-list_sockets = []
+connections = []
 
-def client_sender(client_socket, addr, client_queue):
-    """
-    Dedicated thread to handle message sending for the client.
-    """
+Game = GOALGame()
+Game.dict_addr = dict_addr
+Game.dict_queues = client_queues
+
+
+def maybe_start_game():
+    """Start the game once both players have sent a deck. Call with game_lock held."""
+    if not Game.started and len(Game.P1_Deck) > 0 and len(Game.P2_Deck) > 0:
+        Game.started = True
+        Game.start_game(dict_addr, client_queues)
+
+
+def run_action(data, player):
     try:
-        while true_dict[0]:
-            # Check and send any queued messages for this client
-            while not client_queue.empty():
-                message = client_queue.get_nowait()
-                try:
-                    print(f"Sending message to {addr}: {message}")
-                    client_socket.sendall(message.encode('utf-8'))
-                except Exception as e:
-                    print(f"Error sending message to {addr}: {e}")
-                    break
-            time.sleep(0.1)  # Prevent excessive CPU usage in the sending loop
-    except Exception as e:
-        print(f"Error in sending thread for {addr}: {e}")
-    finally:
-        print(f"Exiting sending thread for {addr}.")
+        if data["action"] in LOCK_FREE_ACTIONS:
+            Game.act_on(data, player)
+        else:
+            with game_lock:
+                Game.act_on(data, player)
+                if data["action"] == "deck_name":
+                    maybe_start_game()
+    except Exception:
+        # One print call, so the traceback is not interleaved with other threads' output
+        print(f"Error while handling {data} from {player}:\n{traceback.format_exc()}", flush=True)
 
-def handle_client(client_socket, addr):
-    global active_connections
 
-    list_sockets.append(client_socket)
-    client_queue = queue.Queue()
-    client_queues[addr] = client_queue
-
+def add_client(client_socket, addr):
     with connection_lock:
-        active_connections += 1
-        print(f"Client connected from {addr}. Active connections: {active_connections}")
-        player = "Player 1" if active_connections == 1 else "Player 2"
-        client_queue.put(player)
-        dict_player[addr] = player
+        player = "Player 1" if "Player 1" not in dict_addr else "Player 2"
+        client_queues[addr] = queue.Queue()
         dict_addr[player] = addr
 
-    # Start the sending thread for this client
-    sending_thread = threading.Thread(target=client_sender, args=(client_socket, addr, client_queue))
-    sending_thread.daemon = True
-    sending_thread.start()
+    def on_message(data):
+        print(f"Received from {player}: {data}")
+        # Game logic can block (ask_for_target waits for the client's answer), so it runs in
+        # its own thread and the connection keeps reading, which is how that answer arrives.
+        threading.Thread(target=run_action, args=(data, player), daemon=True).start()
 
-    try:
-        while true_dict[0]:
-            if active_connections == 2:
-                if Game.ready < 999:
-                    Game.ready += 1
-                if Game.ready == 2:
-                    Game.ready = 999
-                    Game.start_game(dict_addr, client_queues)
-
-                # Use select to check if there's data to read without blocking
-                readable, _, _ = select.select([client_socket], [], [], 0.1)
-
-                if readable:
-                    # Receive data from the client
-                    data = json.loads(client_socket.recv(1024).decode('utf-8'))
-                    if not data:
-                        print(f"Client {addr} disconnected.")
-                        break
-                    print(f"Received from {addr}: {data}")
-
-                    # Offload act_on to a separate thread
-                    act_on_thread = threading.Thread(target=Game.act_on, args=(data, dict_player[addr]))
-                    act_on_thread.daemon = True
-                    act_on_thread.start()
-
-    except Exception as e:
-        print(f"Error with client {addr}: {e}")
-    finally:
-        with connection_lock:
-            disconnected_player = dict_player.get(addr)
-            if disconnected_player:
-                del dict_player[addr]
-                print(f"{disconnected_player} ({addr}) has disconnected.")
-
-        client_socket.close()
-        with connection_lock:
-            active_connections -= 1
-            print(f"Client {addr} disconnected. Active connections: {active_connections}")
-            del client_queues[addr]
-
+    def on_close():
+        print(f"{player} ({addr}) has disconnected.")
         shutdown_server()
 
-def shutdown_server():
-    """
-    Disconnect all clients and stop the server gracefully.
-    """
-    global active_connections
+    connection = LineConnection(client_socket, on_message, on_close, outbox=client_queues[addr])
     with connection_lock:
-        for client_socket in list_sockets:
-            try:
-                client_socket.close()
-            except Exception as e:
-                print(f"Error closing connection for a client: {e}")
-    true_dict[0] = False
-    Game.ready = 0
-    if active_connections == 0:
-        print("Server shutdown complete.")
+        connections.append(connection)
+    connection.send({"action": "assign_player", "player": player})
+    connection.start()
+    print(f"{player} connected from {addr}. Active connections: {len(connections)}")
 
-max_connections_reached = False
-Game = GOALGame()
 
-while true_dict[0]:
-    readable, _, _ = select.select([secure_socket], [], [], 1)
+def shutdown_server():
+    """Disconnect all clients and stop the server."""
+    running.clear()
+    with connection_lock:
+        for connection in connections:
+            connection.close()
 
-    if active_connections >= MAX_CONNECTIONS:
-        if not max_connections_reached:
-            print("Max connections reached. New clients must wait.")
-            max_connections_reached = True
-        time.sleep(1)
-    else:
-        if max_connections_reached:
-            max_connections_reached = False
 
-        if readable:
+def main():
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certfile="server_cert.pem", keyfile="server_key.pem")
+
+    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server_socket.bind((HOST, PORT))
+    server_socket.listen(5)
+    secure_socket = context.wrap_socket(server_socket, server_side=True)
+    print(f"Server listening on {HOST}:{PORT}")
+
+    while running.is_set():
+        readable, _, _ = select.select([secure_socket], [], [], 1)
+        if not readable:
+            continue
+        try:
             client_socket, addr = secure_socket.accept()
-            print(f"Accepted connection from {addr}")
-            client_thread = threading.Thread(target=handle_client, args=(client_socket, addr))
-            client_thread.start()
+        except OSError as e:
+            print(f"Failed connection attempt: {e}")
+            continue
+        with connection_lock:
+            full = len(connections) >= MAX_CONNECTIONS
+        if full:
+            print(f"Refusing {addr}: the game already has {MAX_CONNECTIONS} players.")
+            client_socket.close()
+            continue
+        add_client(client_socket, addr)
+
+    secure_socket.close()
+    for connection in connections:
+        connection.thread.join(timeout=2)
+    print("Server shutdown complete.")
+
+
+if __name__ == "__main__":
+    main()

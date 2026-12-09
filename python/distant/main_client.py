@@ -1,67 +1,72 @@
 import socket
 import ssl
-import json
-import threading
+import queue
+import traceback
+from tkinter import messagebox
 from gameboard import Gameboard
 from tools import initialize
-import tkinter as tk
-from tkinter import messagebox
-import queue
+from connection import LineConnection
 
 HOST = '127.0.0.1'
 PORT = 12345
+POLL_MS = 30  # how often the Tk main loop checks for server messages
 
-context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
-context.load_verify_locations('server_cert.pem')
 
-client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-secure_client_socket = context.wrap_socket(client_socket, server_hostname=HOST)
+def process_inbox(root, gameboard, inbox):
+    """Runs in the Tk main thread every POLL_MS and applies the waiting server messages.
 
-# Create a shared message queue
-message_queue = queue.Queue()
-
-def receive_messages():
+    Tkinter must only be touched from the main thread, so the connection thread never calls
+    the Gameboard: it only fills the inbox.
+    """
     while True:
         try:
-            instructions = json.loads(secure_client_socket.recv(1024).decode('utf-8'))
-            if instructions:
-                print(f"Received from server: {instructions}")
-                if gameboard.required_message == instructions["action"]:
-                    gameboard.queue.put(instructions)
-                else:
-                    gameboard.act_on(instructions)
-            else:
-                print("Server disconnected.")
-                break
-        except Exception as e:
-            print(f"Error receiving message: {e}")
+            instruction = inbox.get_nowait()
+        except queue.Empty:
             break
+        if instruction["action"] == "_disconnected":
+            print("Server disconnected.")
+            messagebox.showinfo("Disconnected", "The server has disconnected. The application will now close.")
+            root.quit()
+            return
+        print(f"Received from server: {instruction}")
+        try:
+            gameboard.act_on(instruction)
+        except Exception:
+            print(f"Error while handling {instruction}:\n{traceback.format_exc()}")
+    root.after(POLL_MS, process_inbox, root, gameboard, inbox)
 
-    # Gracefully shut down GUI if active
-    if root.winfo_exists():
-        messagebox.showinfo("Disconnected", "The server has disconnected. The application will now close.")
-        root.quit()  # Exit Tkinter loop
 
-try:
+def main():
+    context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
+    context.load_verify_locations('server_cert.pem')
+
     print(f"Attempting to connect to {HOST}:{PORT}...")
-    secure_client_socket.connect((HOST, PORT))
+    raw_socket = socket.create_connection((HOST, PORT))
+    secure_client_socket = context.wrap_socket(raw_socket, server_hostname=HOST)
     print("Connected securely to the server.")
-    
-    player = secure_client_socket.recv(1024).decode('utf-8')
-    print(f"Assigned player role: {player}")
-    
-    root, content, screen_width, screen_height, x_offset, y_offset = initialize()
-    root.title(f"GOAL: The Card Game - {player}")
-    
-    gameboard = Gameboard(root, content, screen_width, screen_height, secure_client_socket, player, message_queue)
 
-    receive_thread = threading.Thread(target=receive_messages, daemon=True)
-    receive_thread.start()
+    inbox = queue.Queue()
+    connection = LineConnection(secure_client_socket, inbox.put, lambda: inbox.put({"action": "_disconnected"}))
+    try:
+        first_message = connection.receive_one()
+        if first_message is None:
+            print("The server closed the connection (is the game already full?).")
+            return
+        player = first_message["player"]
+        print(f"Assigned player role: {player}")
 
-    root.mainloop()
+        root, content, screen_width, screen_height, x_offset, y_offset = initialize()
+        root.title(f"GOAL: The Card Game - {player}")
 
-except Exception as e:
-    print(f"Client error: {e}")
-finally:
-    secure_client_socket.close()
-    print("Connection closed.")
+        connection.start()
+        gameboard = Gameboard(root, content, screen_width, screen_height, connection, player)
+        root.after(POLL_MS, process_inbox, root, gameboard, inbox)
+
+        root.mainloop()
+    finally:
+        connection.close()
+        print("Connection closed.")
+
+
+if __name__ == "__main__":
+    main()

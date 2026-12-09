@@ -2,7 +2,8 @@ from tkinter import *
 from tkinter import ttk
 from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
 import numpy as np
-from tools import ID, configure_style, dict_ID_color, get_curr_screen_geometry
+from tools import ID, dict_ID_color, initialize
+from gameboard import Gameboard
 import json
 import gc
 import psutil
@@ -13,12 +14,13 @@ dict_abrev = {"WI": ID.wildlife, "HI": ID.historical, "FA": ID.fantasy, "FU": ID
 dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy, ID.futuristic: dict_futuristic, ID.monstrous: dict_monstrous}
 
 class DeckSelectionApp:
-    def __init__(self, root, loaded_deck=None):
-        self.screen_width, self.screen_height, self.x_offset, self.y_offset = get_curr_screen_geometry()
-        self.card_width = 140 / 1536 * self.screen_width
-        self.card_height = 200 / 864 * self.screen_height
-        self.hand_width = 1100 / 1536 * self.screen_width
-        self.hand_height = 210 / 864 * self.screen_height
+    def __init__(self, loaded_deck=None):
+        root, content, screen_width, screen_height, x_offset, y_offset = initialize()
+        self.Gameboard = Gameboard(root, content, screen_width, screen_height, None, "Player 1", deck_app=self)
+        self.card_width = 140 / 1536 * screen_width
+        self.card_height = 200 / 864 * screen_height
+        self.hand_width = 1100 / 1536 * screen_width
+        self.hand_height = 210 / 864 * screen_height
         self.root = root
         self.root.title("Deck Selection")
         self.selected_cards = []
@@ -143,16 +145,6 @@ class DeckSelectionApp:
         self.splash_cards = [card() for card in splash_cards_tocall]
         self.splash_cards.sort(key=lambda card: (card.cost, card.name))
 
-        for card in self.main_cards:
-            card.game = self
-            card.importance = "main"
-        for card in self.secondary_cards:
-            card.game = self
-            card.importance = "secondary"
-        for card in self.splash_cards:
-            card.game = self
-            card.importance = "splash"
-
         self.card_display_frame = Frame(self.root, borderwidth=2, relief="groove")
         self.card_display_frame.grid(row=1, column=0, columnspan=7, padx=5, pady=5, sticky=N + S + E + W)
 
@@ -174,8 +166,11 @@ class DeckSelectionApp:
         self.scrollbar_main.grid(row=1, column=0, sticky=N + S + E + W)
 
         for i, card in enumerate(self.main_cards):
-            card.display_card().tkinter_display(self.scrollable_frame_main)
-            card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
+            display_card = card.display_card()
+            display_card.add_gameboard(self.Gameboard)
+            display_card.tkinter_display(self.scrollable_frame_main)
+            display_card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
+            display_card.importance = "main"
 
         self.canvas_secondary = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
         self.scrollbar_secondary = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_secondary.xview)
@@ -195,8 +190,11 @@ class DeckSelectionApp:
         self.scrollbar_secondary.grid(row=3, column=0, sticky=N + S + E + W)
 
         for i, card in enumerate(self.secondary_cards):
-            card.display_card().tkinter_display(self.scrollable_frame_secondary)
-            card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
+            display_card = card.display_card()
+            display_card.add_gameboard(self.Gameboard)
+            display_card.tkinter_display(self.scrollable_frame_secondary)
+            display_card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
+            display_card.importance = "secondary"
 
         self.canvas_splash = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
         self.scrollbar_splash = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_splash.xview)
@@ -216,8 +214,11 @@ class DeckSelectionApp:
         self.scrollbar_splash.grid(row=5, column=0, sticky=N + S + E + W)
 
         for i, card in enumerate(self.splash_cards):
-            card.display_card().tkinter_display(self.scrollable_frame_splash)
-            card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
+            display_card = card.display_card()
+            display_card.add_gameboard(self.Gameboard)
+            display_card.tkinter_display(self.scrollable_frame_splash)
+            display_card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
+            display_card.importance = "splash"
 
         self.selected_treeview = ttk.Treeview(self.root, columns=("Name", "Cost"), show="headings")
         self.selected_treeview.heading("Name", text="Name")
@@ -243,9 +244,9 @@ class DeckSelectionApp:
     def update_selected_treeview(self):
         for item in self.selected_treeview.get_children():
             self.selected_treeview.delete(item)
-        self.selected_cards.sort(key=lambda card: (card.cost, card.name))
+        self.selected_cards.sort(key=lambda card: (card.cost.get(), card.name))
         for card in self.selected_cards:
-            self.selected_treeview.insert("", "end", values=(card.name, card.cost))
+            self.selected_treeview.insert("", "end", values=(card.name, card.cost.get()))
             self.selected_treeview.tag_configure(dict_ID_color[card.ID], background=dict_ID_color[card.ID])
             self.selected_treeview.item(self.selected_treeview.get_children()[-1], tags=(dict_ID_color[card.ID],))
 
@@ -297,9 +298,5 @@ class DeckSelectionApp:
 
 if __name__ == "__main__":
     
-    root = Tk()
-    root.columnconfigure(0, weight=1)
-    root.rowconfigure(0, weight=1)
-    configure_style(ttk.Style())
-    app = DeckSelectionApp(root)
-    root.mainloop()
+    app = DeckSelectionApp()
+    app.root.mainloop()

@@ -47,10 +47,8 @@ class ButtonPlace(GraphicPlace):
     def show(self, list_cards, to_choose=False, for_card_name=""):
         self.popup = Toplevel(self.Gameboard.root, background=self.background)
         self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
-        if list_cards == []:
-            self.listbox = Listbox(self.popup, height=10, listvariable=list_cards, background=self.background)
-        else:
-            self.listbox = Listbox(self.popup, height=10, listvariable=list_cards, width=max(list_cards, key=len), background=self.background)
+        width = max([len(card) for card in list_cards], default=20) + 2
+        self.listbox = Listbox(self.popup, height=10, listvariable=StringVar(value=list_cards), width=width, background=self.background)
         self.listbox.grid(row=0, column=0)
         if to_choose:
             ok_button = Button(self.popup, text="OK", command=self.create_OK_button_effect(for_card_name), background=self.background)
@@ -59,9 +57,12 @@ class ButtonPlace(GraphicPlace):
             close_button = Button(self.popup, text="Close", command=self.popup.destroy, background=self.background)
             close_button.grid(row=1, column=0)
             
-    def create_OK_button_effect(self, for_card_name):    
-        def OK_button_effect(self):
-            data = {"action": "chose_card_to_play", "card": self.listbox.get(self.listbox.curselection()), "place": self.name, "select_for": for_card_name}
+    def create_OK_button_effect(self, for_card_name):
+        def OK_button_effect():
+            selection = self.listbox.curselection()
+            if not selection:
+                return  # a card has to be chosen
+            data = {"action": "chose_card_to_play", "card": self.listbox.get(selection[0]), "place": self.name, "select_for": for_card_name}
             self.Gameboard.send(data)
             self.popup.destroy()
         return OK_button_effect
@@ -93,9 +94,8 @@ class OpponentInfo(ButtonPlace):
         self.Gameboard.dict_places["Opposing Hospital"] = self.opposing_hospital
         self.Gameboard.dict_places["Opposing Exile"] = self.opposing_exile
         self.Gameboard.dict_places["Opposing Deck"] = self.opposing_deck
+        # The answer ("deck_size") updates self.opposing_deck when it arrives.
         self.Gameboard.send({"action": "get_deck_size", "player": self.Gameboard.opposing_player})
-        message_deck_size = self.Gameboard.get_specific_message("deck_size")
-        self.opposing_deck.display_size.set(message_deck_size["size"])
         close_button = Button(self.popup, text="Close", command=self.popup.destroy, background="lightcoral")
         close_button.grid(row=1, column=0, columnspan=4)        
 
@@ -151,13 +151,12 @@ class GenInfo(GraphicPlace):
         turn_number.grid(column=1, row=3)
 
     def action(self):
-        if self.Gameboard.targeting:
-            self.Gameboard.indicator_target.set(1)
-            self.Gameboard.target_place = self.name
-            self.Gameboard.target_number = -999
+        if self.Gameboard.mulliganing:
+            self.Gameboard.end_mulligan()
+        elif self.Gameboard.targeting:
+            self.Gameboard.submit_target(self.name, -999)
         elif self.Gameboard.choosing_position:
-            self.Gameboard.indicator_choosing_position.set(1)
-            self.Gameboard.chosen_position = pos.none
+            self.Gameboard.submit_position(pos.none)
         elif self.Gameboard.interactive:
             self.Gameboard.interactive = False
             data = {"action": "info_button", "name": self.name}

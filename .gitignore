@@ -1,2 +1,5 @@
 
 *.pyc
+
+# TLS private key: each host generates its own (see openssl.cnf)
+server_key.pem

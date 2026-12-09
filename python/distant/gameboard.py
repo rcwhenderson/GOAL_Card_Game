@@ -1,62 +1,116 @@
 from tkinter import *
 from tkinter import ttk
 import numpy as np
-import socket
-import ssl
 import json
-import time
-import queue
 from tools import *
 from display_places import GraphicPlace, ButtonPlace, GraphicDeck, GenInfo, OpponentInfo
-from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstrous, dict_wildlife
-dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstrous, **dict_wildlife}
+from display_card_classes import DisplayCard, DisplayPlayerGear
     
 class Gameboard:
-    def __init__(self, root, content, screen_width, screen_height, socket, player, queue):
-        self.socket = socket
+    def __init__(self, root, content, screen_width, screen_height, connection, player, deck_app=None):
+        self.connection = connection
         self.player = player
         self.opposing_player = "Player 1" if player == "Player 2" else "Player 2"
         self.root = root
         self.content = content
-        self.queue = queue
-        self.required_message = ""
         self.card_width = 150/1536*screen_width
         self.card_height = 220/864*screen_height
         self.hand_width = 1150/1536*screen_width
         self.hand_height = 240/864*screen_height
-        self.create_board()
+        self.deck_app = deck_app
         self.interactive = False
+        # The server asked us to pick a target: (tag, allowed places, have_to_select)
         self.targeting = False
+        self.target_request = None
+        # The server asked for the position of a player being played: (place, number)
         self.choosing_position = False
-        self.target_place = ""
-        self.target_number = -999
-        self.chosen_position = pos.none
-        self.indicator_target = IntVar()
-        self.indicator_target.set(0)
-        self.indicator_choosing_position = IntVar()
-        self.indicator_choosing_position.set(0)
+        self.position_request = None
+        # Start of game: hand cards clicked to be sent back to the deck
+        self.mulliganing = False
+        self.mulligan_selection = []
+        if deck_app == None:
+            # Deck builder mode (deck_app given) has no server to talk to.
+            self.ask_for_deck_name()
+            print(f"Deck name: {self.deck_name}")
+            self.send({"action": "deck_name", "deck_name": self.deck_name})
+            self.create_board()
 
-    def get_target(self, places, have_to_select=False):
-        self.targeting = True
-        while True:
-            self.root.wait_variable(self.indicator_target)
-            self.indicator_target.set(0)
-            if self.target_place in places or (self.target_place == "Infos" and not have_to_select):
-                chosen_target_place = self.target_place
-                chosen_target_number = self.target_number
-                self.target_place = ""
-                self.target_number = -999
-                self.targeting = False
-                return chosen_target_place, chosen_target_number
-    
-    def get_position_for_choice(self):
-        self.choosing_position = True
-        self.root.wait_variable(self.indicator_choosing_position)
-        position_to_send = self.chosen_position
-        self.chosen_position = pos.none
+    def ask_for_deck_name(self):
+        with open('decks.json', 'r') as file:
+            deck_names = [deck["name"] for deck in json.load(file)]
+
+        def submit(event=None):
+            selection = listbox.curselection()
+            if not selection:
+                error_label.config(text="Please pick a deck.")
+                return
+            self.deck_name = deck_names[selection[0]]
+            deck_window.destroy()
+
+        deck_window = Toplevel(self.root)
+        deck_window.title("Choose your deck")
+
+        label = Label(deck_window, text="Choose your deck:")
+        label.pack(pady=10, padx=20)
+
+        list_frame = Frame(deck_window)
+        list_frame.pack(padx=20, pady=5, fill=BOTH, expand=True)
+        listbox = Listbox(list_frame, height=min(max(len(deck_names), 3), 15), width=max([len(name) for name in deck_names], default=20) + 4, exportselection=False)
+        scrollbar = Scrollbar(list_frame, orient=VERTICAL, command=listbox.yview)
+        listbox.configure(yscrollcommand=scrollbar.set)
+        listbox.pack(side=LEFT, fill=BOTH, expand=True)
+        scrollbar.pack(side=RIGHT, fill=Y)
+        for name in deck_names:
+            listbox.insert(END, name)
+        if deck_names:
+            listbox.selection_set(0)
+            listbox.focus_set()
+        listbox.bind("<Double-Button-1>", submit)
+        listbox.bind("<Return>", submit)
+
+        submit_button = Button(deck_window, text="Play", command=submit)
+        submit_button.pack(pady=10)
+
+        error_label = Label(deck_window, text="" if deck_names else "No decks found in decks.json", fg="red")
+        error_label.pack(pady=5)
+        
+        deck_window.transient(self.root)
+        deck_window.grab_set()
+        self.root.wait_window(deck_window)
+
+    def submit_target(self, place_name, number):
+        """Called when something is clicked while targeting; ignored if not a valid target."""
+        tag, places, have_to_select = self.target_request
+        if place_name in places or (place_name == "Infos" and not have_to_select):
+            self.targeting = False
+            self.target_request = None
+            self.send({"action": "target", "tag": tag, "place": place_name, "number": number})
+
+    def submit_position(self, position):
+        """Called when a position is chosen for the player being played (pos.none cancels)."""
+        place, number = self.position_request
+        print("Position chosen:", position)
         self.choosing_position = False
-        return position_to_send
-    
+        self.position_request = None
+        self.send({"action": "position_chosen", "place": place, "number": number, "position": position})
+
+    def toggle_mulligan(self, card):
+        if card in self.mulligan_selection:
+            self.mulligan_selection.remove(card)
+            card.change_position(pos.none)
+        else:
+            self.mulligan_selection.append(card)
+            card.change_position(pos.highlighted)
+
+    def end_mulligan(self):
+        numbers = [card.number for card in self.mulligan_selection]
+        for card in self.mulligan_selection:
+            card.change_position(pos.none)
+        self.mulligan_selection = []
+        self.mulliganing = False
+        self.infos.general_info_button.configure(text="End turn", state="disabled", background="lightgray")
+        self.send({"action": "mulligan", "numbers": numbers})
+
     def create_board(self):
         self.opposing_field = GraphicPlace(self, self.content, "mistyrose", 0, 0, self.hand_width, self.hand_height, "Opposing Field")
         self.friendly_field = GraphicPlace(self, self.content, "honeydew", 1, 0, self.hand_width, self.hand_height, "Friendly Field")
@@ -70,6 +124,10 @@ class Gameboard:
         self.dict_places = {"Opposing Field": self.opposing_field, "Friendly Field": self.friendly_field, "Friendly Hand": self.hand, "Opposing Team Infos": self.opposing_box, "Infos": self.infos, "Friendly Bench": self.bench, "Friendly Hospital": self.hospital, "Friendly Deck": self.deck, "Friendly Exile": self.exile}
         
     def act_on(self, instruction):
+        if instruction["action"] == "mulligan":
+            self.mulliganing = True
+            self.mulligan_selection = []
+            self.infos.general_info_button.configure(text="End mulligan", state="normal", background="khaki")
         if instruction["action"] == "interact":
             self.interactive = True
             self.infos.general_info_button.configure(state="normal", background="khaki")
@@ -80,12 +138,14 @@ class Gameboard:
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.move_to(self.dict_places[instruction["new_place"]])
         if instruction["action"] == "create":
-            card = dict_all[instruction["card_name"]]().display_card()
+            card = self.display_card_from_data(instruction["card"])
             card.add_gameboard(self)
             card.move_to(self.dict_places[instruction["place"]])
         if instruction["action"] == "remove":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.remove_from_place()
+            if card.graphic != None:
+                card.graphic.destroy()  # the server sends "create" if the card shows up again
         if instruction["action"] == "give_stats":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.give_stats(instruction["attack"], instruction["defense"])
@@ -119,37 +179,49 @@ class Gameboard:
                 self.infos.display_score.set(instruction["P2_score"])
                 self.infos.display_opp_score.set(instruction["P1_score"])
         if instruction["action"] == "ask_for_target":
-            tag = instruction["tag"]
-            places = instruction["place"]
-            have_to_select = instruction["have_to_select"]
-            target_place, target_number = self.get_target(places, have_to_select)
-            self.send({"action": "target", "tag": tag, "place": target_place, "number": target_number})
+            self.target_request = (instruction["tag"], instruction["place"], instruction["have_to_select"])
+            self.targeting = True
         if instruction["action"] == "ask_for_position":
-            position_to_send = self.get_position_for_choice()
-            self.send({"action": "position_chosen", "place": instruction["place"], "number": instruction["number"], "position": position_to_send})
+            self.position_request = (instruction["place"], instruction["number"])
+            self.choosing_position = True
+        if instruction["action"] == "deck_size":
+            if "Opposing Deck" in self.dict_places:
+                self.dict_places["Opposing Deck"].display_size.set(instruction["size"])
         if instruction["action"] == "change_position":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.change_position(instruction["new_position"])
         if instruction["action"] == "new_description":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.change_description(instruction["description"])
+        if instruction["action"] == "game_over":
+            self.game_over_screen(instruction)
         if instruction["action"] == "position_decision":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.position_window()
             
+    def display_card_from_data(self, data):
+        """Build the client card from the server's description of it, current stats included."""
+        if "attack" in data:
+            return DisplayPlayerGear(data["ID"], data["name"], data["rare"], data["cost"], data["attack"], data["defense"], data["descript"], data["type"], data["position"])
+        return DisplayCard(data["ID"], data["name"], data["rare"], data["cost"], data["descript"], data["type"], data["position"])
+
+    def game_over_screen(self, result):
+        self.interactive = False
+        if result["winner"] is None:
+            title = "It's a tie!"
+        elif result["winner"] == self.player:
+            title = "You win!"
+        else:
+            title = "You lose..."
+        own = result["P1_score"] if self.player == "Player 1" else result["P2_score"]
+        opp = result["P2_score"] if self.player == "Player 1" else result["P1_score"]
+        popup = Toplevel(self.root, background="khaki")
+        popup.title("Game Over")
+        popup.transient(self.root)
+        Label(popup, text=title, background="khaki", font=("Arial", 28, "bold")).grid(row=0, column=0, padx=40, pady=(30, 10))
+        Label(popup, text=f"Final score: {own} - {opp}", background="khaki", font=("Arial", 16)).grid(row=1, column=0, padx=40, pady=5)
+        Label(popup, text=f"After round {result['round']}", background="khaki", font=("Arial", 12)).grid(row=2, column=0, padx=40, pady=5)
+        Button(popup, text="Quit", command=self.root.quit, font=("Arial", 12)).grid(row=3, column=0, pady=(10, 30))
+
     def send(self, instruction):
-        self.socket.sendall(json.dumps(instruction).encode('utf-8'))
-        
-    def get_specific_message(self, main_command):
-        self.required_message = main_command
-        while True:
-            try:
-                message = self.queue.get(timeout=1)
-                if message["action"] == main_command:
-                    self.required_message = ""
-                    return message
-                else:
-                    time.sleep(0.1)
-                    self.queue.put(message)
-            except queue.Empty:
-                print("Waiting for specific message with main command:", main_command)
+        self.connection.send(instruction)
