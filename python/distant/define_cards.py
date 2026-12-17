@@ -1170,18 +1170,18 @@ def effect_lord_demonos(step_given, itself):
         target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
         for n in range(5):
-            if len(target_exiled) == 0:
+            # Lord Demonos can't be chosen: stop when nothing else is left, or the game would wait forever
+            playable_exiled = [card for card in target_exiled if card.name != "Lord Demonos"]
+            if len(playable_exiled) == 0:
                 break
             if itself.owner == itself.Game.active_player:
-                if len(target_exiled) > 0:
-                    target_exiled.ask_play_from_here("Lord Demonos")
-                    while itself.Game.dict_card_choices["Lord Demonos"] == []:
-                        time.sleep(0.1)
-                    n_target = itself.Game.dict_card_choices["Lord Demonos"][0]
-                    itself.Game.dict_card_choices["Lord Demonos"] = []
+                target_exiled.ask_play_from_here("Lord Demonos", playable_exiled)
+                while itself.Game.dict_card_choices["Lord Demonos"] == []:
+                    time.sleep(0.1)
+                n_target = itself.Game.dict_card_choices["Lord Demonos"][0]
+                itself.Game.dict_card_choices["Lord Demonos"] = []
             else:
-                if len(target_exiled) > 0:
-                    n_target = random.randint(0, len(target_exiled) - 1)
+                n_target = random.choice(playable_exiled).number
             target = target_exiled[n_target]
             if target.type == "PLAYER":
                 if target.attack >= target.defense:
