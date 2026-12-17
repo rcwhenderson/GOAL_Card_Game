@@ -395,7 +395,7 @@ def effect_last_emperor(step_given, itself):
             target_deck.draw()
             target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
             for card in target_field:
-                card.tired = False
+                card.wake_up()
             itself.Game.send(itself.Game.active_player, {"action": "activate_all"})
             itself.Game.thinking[itself.owner][0] = itself.Game.round + itself.Game.bonus_thinking[itself.owner]
             itself.Game.thinking[itself.owner][1] = itself.Game.round + itself.Game.bonus_thinking[itself.owner]

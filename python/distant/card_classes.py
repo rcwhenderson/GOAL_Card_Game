@@ -109,6 +109,7 @@ class Player(Card):
         self.base_defense = DEF
         self.init_cost = Cost
         self.tired = True
+        self.has_attacked = False  # since it last woke up
         self.gear = None
         self.type = typecard.player
         
@@ -121,8 +122,14 @@ class Player(Card):
     def all_keywords(self):
         return self.keywords + self.gear.keywords if self.gear != None else self.keywords
     
+    def wake_up(self):
+        """Let this player attack or change position (again)."""
+        self.tired = False
+        self.has_attacked = False
+
     def combat(self, opponent):
         self.tired = True
+        self.has_attacked = True
         to_remove = []
         self.Game.send_cards_event("combat", [self, opponent])
         # Damage is simultaneous: both amounts come from the stats before the fight,
@@ -168,7 +175,7 @@ class Player(Card):
                     self.Game.send(self.owner, {"action": "deactivate", "place": self.Game.place_mapping[self.place][self.owner], "number": self.number})
         if self.place == target_field:
             if (key.speed in self.all_keywords()) and (not self.Game.last_chance):
-                self.tired = False
+                self.wake_up()
                 self.Game.send(self.owner, {"action": "activate", "place": self.Game.place_mapping[self.place][self.owner], "number": self.number})
             self.change_position(position)
             if self.tired:
@@ -197,6 +204,7 @@ class Player(Card):
     
     def reset(self):
         self.tired = True
+        self.has_attacked = False
         self.position = pos.none
         self.attack = self.init_attack
         self.defense = self.init_defense

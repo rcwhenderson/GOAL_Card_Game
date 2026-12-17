@@ -222,7 +222,7 @@ class GOALGame:
             opponent_notice = "Your opponent's deck is empty: they lose a goal!\n"
         field = self.dict_players_places[player]["Friendly Field"]
         for card in field:
-            card.tired = False
+            card.wake_up()
         for card in list(field):
             if card in field:
                 card.effect(step.start_turn, card)
@@ -655,7 +655,9 @@ class GOALGame:
                     else:
                         card.play_effect(pos.none)
             if instruction["place"] == "Friendly Field":
-                if card.tired == False and self.changed_position:
+                if card.has_attacked:
+                    self.notify(player, f"{card.name} already attacked this turn: it can't change position")
+                elif card.tired == False and self.changed_position:
                     self.notify(player, "You can only change the position of one player per turn")
                 elif card.tired == False:
                     self.send(player, {"action": "position_decision", "place": instruction["place"], "number": card.number})
