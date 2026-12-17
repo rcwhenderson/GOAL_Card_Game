@@ -2,7 +2,7 @@ from tkinter import *
 from tkinter import ttk
 from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
 import numpy as np
-from tools import ID, dict_ID_color, initialize
+from tools import ID, dict_ID_color, initialize, when_resized
 from gameboard import Gameboard
 import json
 import gc
@@ -15,10 +15,8 @@ dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fan
 
 class DeckSelectionApp:
     def __init__(self, loaded_deck=None):
-        root, content, screen_width, screen_height, x_offset, y_offset = initialize()
+        root, content, screen_width, screen_height = initialize()
         self.Gameboard = Gameboard(root, content, screen_width, screen_height, None, "Player 1", deck_app=self)
-        self.card_width = 140 / 1536 * screen_width
-        self.card_height = 200 / 864 * screen_height
         self.hand_width = 1100 / 1536 * screen_width
         self.hand_height = 210 / 864 * screen_height
         self.root = root
@@ -28,6 +26,7 @@ class DeckSelectionApp:
         self.main = None
         self.secondary = None
         self.splash = None
+        self.card_display_frame = None
         self.create_initial_widgets()
         self.loaded_deck = loaded_deck
 
@@ -119,7 +118,7 @@ class DeckSelectionApp:
             return
         deck_data = [deck for deck in all_decks if deck["name"] == deck_name][0]
         for card_name in deck_data["cards"]:
-            card = dict_dicts[card_name[0]][card_name[1]]()
+            card = dict_dicts[card_name[0]][card_name[1]]().display_card()  # like the cards clicked in the window
             self.selected_cards.append(card)
         self.update_selected_treeview()
         self.deck_name_entry.insert(0, deck_name[:-len(self.suffix)])
@@ -145,7 +144,13 @@ class DeckSelectionApp:
         self.splash_cards = [card() for card in splash_cards_tocall]
         self.splash_cards.sort(key=lambda card: (card.cost, card.name))
 
+        if self.card_display_frame != None:
+            self.card_display_frame.destroy()  # the identities were changed
+        self.display_cards = []
         self.card_display_frame = Frame(self.root, borderwidth=2, relief="groove")
+        self.card_display_frame.grid_columnconfigure(0, weight=1)
+        for row in (0, 2, 4):  # the three canvases, with their scrollbars in between
+            self.card_display_frame.grid_rowconfigure(row, weight=1, uniform="canvases")
         self.card_display_frame.grid(row=1, column=0, columnspan=7, padx=5, pady=5, sticky=N + S + E + W)
 
         self.canvas_main = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
@@ -171,6 +176,7 @@ class DeckSelectionApp:
             display_card.tkinter_display(self.scrollable_frame_main)
             display_card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
             display_card.importance = "main"
+            self.display_cards.append(display_card)
 
         self.canvas_secondary = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
         self.scrollbar_secondary = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_secondary.xview)
@@ -195,6 +201,7 @@ class DeckSelectionApp:
             display_card.tkinter_display(self.scrollable_frame_secondary)
             display_card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
             display_card.importance = "secondary"
+            self.display_cards.append(display_card)
 
         self.canvas_splash = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
         self.scrollbar_splash = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_splash.xview)
@@ -219,6 +226,7 @@ class DeckSelectionApp:
             display_card.tkinter_display(self.scrollable_frame_splash)
             display_card.graphic.grid(row=0, column=i, sticky=(N, S, E, W))
             display_card.importance = "splash"
+            self.display_cards.append(display_card)
 
         self.selected_treeview = ttk.Treeview(self.root, columns=("Name", "Cost"), show="headings")
         self.selected_treeview.heading("Name", text="Name")
@@ -238,8 +246,19 @@ class DeckSelectionApp:
         # Configure grid weights to make the listboxes expand with the window
         for i in range(8):
             self.root.grid_columnconfigure(i, weight=1)
-        for i in range(8):
-            self.root.grid_rowconfigure(i, weight=1)
+        self.root.grid_rowconfigure(0, weight=0)
+        self.root.grid_rowconfigure(1, weight=1)  # the cards take all the height they can
+        self.root.minsize(900, 600)
+        when_resized(self.canvas_main, self.resize_cards)
+
+    def resize_cards(self, width, height):
+        """Make the cards as high as the canvases, with their normal proportions."""
+        board = self.Gameboard
+        board.card_height = height
+        board.card_width = round(height * board.normal_card_width / board.normal_card_height)
+        board.scale_fonts()
+        for card in self.display_cards:
+            card.resize()
 
     def update_selected_treeview(self):
         for item in self.selected_treeview.get_children():

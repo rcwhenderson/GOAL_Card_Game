@@ -7,6 +7,9 @@ from display_places import GraphicPlace, FieldPlace, LastTactic, ButtonPlace, Gr
 from display_card_classes import DisplayCard, DisplayPlayerGear
 from animations import GLOW_COLOR
 
+PLACE_PAD = 5  # empty space around each place of the board
+HAND_SIZE = 7  # cards that must fit in the hand
+MIN_BOARD_SIZE = (1000, 620)  # smaller, the texts would not fit any more
 INJURY_MS = 700  # how long injured cards stay visible, in red, before they leave
     
 class Gameboard:
@@ -16,10 +19,12 @@ class Gameboard:
         self.opposing_player = "Player 1" if player == "Player 2" else "Player 2"
         self.root = root
         self.content = content
-        self.card_width = 150/1536*screen_width
-        self.card_height = 220/864*screen_height
-        self.hand_width = 1150/1536*screen_width
-        self.hand_height = 240/864*screen_height
+        # Card size at which the fonts have their normal size
+        self.normal_card_width = 150/1536*screen_width
+        self.normal_card_height = 220/864*screen_height
+        self.card_width = round(self.normal_card_width)
+        self.card_height = round(self.normal_card_height)
+        self.normal_board_size = (round(1450/1536*screen_width) + 6 * PLACE_PAD, round(720/864*screen_height) + 6 * PLACE_PAD)
         self.deck_app = deck_app
         self.interactive = False
         self.active_player = None
@@ -148,25 +153,58 @@ class Gameboard:
 
     def show_opposing_preview(self, cards):
         """Cover the (still empty) opposing field with some cards of the opposing deck."""
-        self.opposing_preview = GraphicPlace(self, self.content, "mistyrose", 0, 0, self.hand_width, self.hand_height, "Opposing Deck Preview")
+        self.opposing_preview = GraphicPlace(self, self.content, "mistyrose", 0, 0, self.hand_width, self.place_height, "Opposing Deck Preview")
         for data in cards:
             card = self.display_card_from_data(data)
             card.add_gameboard(self)
             card.move_to(self.opposing_preview)
 
+    def scale_fonts(self):
+        """Fonts follow the width of the cards (names are on one line), or their area if they are
+        shorter than normal (descriptions wrap, so they can use the width)."""
+        width = self.card_width / self.normal_card_width
+        height = self.card_height / self.normal_card_height
+        scale_fonts(self.root, min(width, (width * height) ** 0.5))
+
+    def compute_sizes(self, width, height):
+        """Sizes of everything, to fill a board of this size."""
+        width -= 6 * PLACE_PAD  # 3 columns and 3 rows
+        height -= 6 * PLACE_PAD
+        self.side_width = int(width * 150 / 1450)  # the two columns on the right
+        self.hand_width = width - 2 * self.side_width
+        self.place_height = height // 3
+        # Cards have 5 pixels of space on each side, and places a border of 5
+        self.card_width = max(min(self.side_width, (self.hand_width - 20) // HAND_SIZE - 10), 1)
+        self.card_height = max(self.place_height - 20, 1)
+
+    def resize_board(self, width, height):
+        self.compute_sizes(width, height)
+        self.scale_fonts()
+        for place in (self.opposing_field, self.friendly_field, *self.last_tactics.values()):
+            place.resize()
+        for place in (self.hand, self.opposing_preview):
+            if place != None:
+                place.resize(self.hand_width, self.place_height)
+        for place in (self.opposing_box, self.infos, self.bench, self.hospital, self.deck, self.exile):
+            place.resize(self.side_width, self.place_height)
+
     def create_board(self):
-        self.opposing_field = FieldPlace(self, self.content, "mistyrose", 0, 0, self.hand_height, "Opposing Field")
-        self.friendly_field = FieldPlace(self, self.content, "honeydew", 1, 0, self.hand_height, "Friendly Field")
+        self.compute_sizes(*self.normal_board_size)
+        self.root.geometry("{}x{}".format(*self.normal_board_size))
+        self.root.minsize(*MIN_BOARD_SIZE)
+        self.opposing_field = FieldPlace(self, self.content, "mistyrose", 0, 0, "Opposing Field")
+        self.friendly_field = FieldPlace(self, self.content, "honeydew", 1, 0, "Friendly Field")
         self.last_tactics = {"Opposing": LastTactic(self, self.content, "mistyrose", 0, 0, "Opposing Last Tactic"),
                              "Friendly": LastTactic(self, self.content, "honeydew", 1, 0, "Friendly Last Tactic")}
-        self.hand = GraphicPlace(self, self.content, "azure", 2, 0, self.hand_width, self.hand_height, "Friendly Hand")
-        self.opposing_box = OpponentInfo(self, self.content, "mistyrose", 0, 1, self.card_width, self.hand_height, "Opposing Team Infos")
-        self.infos = GenInfo(self, self.content, "khaki", 0, 2, self.card_width, self.hand_height, "Infos")
-        self.bench = ButtonPlace(self, self.content, "honeydew", 1, 1, self.card_width, self.hand_height, "Friendly Bench")
-        self.hospital = ButtonPlace(self, self.content, "honeydew", 1, 2, self.card_width, self.hand_height, "Friendly Hospital")
-        self.deck = GraphicDeck(self, self.content, "darkslateblue", 2, 1, self.card_width, self.hand_height, "Friendly Deck", "white")
-        self.exile = ButtonPlace(self, self.content, "skyblue", 2, 2, self.card_width, self.hand_height, "Friendly Exile")
+        self.hand = GraphicPlace(self, self.content, "azure", 2, 0, self.hand_width, self.place_height, "Friendly Hand")
+        self.opposing_box = OpponentInfo(self, self.content, "mistyrose", 0, 1, self.side_width, self.place_height, "Opposing Team Infos")
+        self.infos = GenInfo(self, self.content, "khaki", 0, 2, self.side_width, self.place_height, "Infos")
+        self.bench = ButtonPlace(self, self.content, "honeydew", 1, 1, self.side_width, self.place_height, "Friendly Bench")
+        self.hospital = ButtonPlace(self, self.content, "honeydew", 1, 2, self.side_width, self.place_height, "Friendly Hospital")
+        self.deck = GraphicDeck(self, self.content, "darkslateblue", 2, 1, self.side_width, self.place_height, "Friendly Deck", "white")
+        self.exile = ButtonPlace(self, self.content, "skyblue", 2, 2, self.side_width, self.place_height, "Friendly Exile")
         self.dict_places = {"Opposing Field": self.opposing_field, "Friendly Field": self.friendly_field, "Friendly Hand": self.hand, "Opposing Team Infos": self.opposing_box, "Infos": self.infos, "Friendly Bench": self.bench, "Friendly Hospital": self.hospital, "Friendly Deck": self.deck, "Friendly Exile": self.exile}
+        when_resized(self.content, self.resize_board)
         
     def act_on(self, instruction):
         self.apply_instruction(instruction)

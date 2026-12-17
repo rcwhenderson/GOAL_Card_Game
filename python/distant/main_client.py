@@ -9,7 +9,7 @@ from connection import LineConnection
 
 HOST = '127.0.0.1'
 PORT = 12345
-POLL_MS = 30  # how often the Tk main loop checks for server messages
+POLL_MS = 10  # how often the Tk main loop checks for server messages
 
 
 def process_inbox(root, gameboard, inbox):
@@ -59,7 +59,7 @@ def main():
         player = first_message["player"]
         print(f"Assigned player role: {player}")
 
-        root, content, screen_width, screen_height, x_offset, y_offset = initialize()
+        root, content, screen_width, screen_height = initialize()
         root.title(f"GOAL: The Card Game - {player}")
 
         connection.start()

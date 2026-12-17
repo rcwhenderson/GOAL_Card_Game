@@ -1,11 +1,40 @@
 import json
 import queue
+import select
+import socket
 import ssl
 import threading
 
 # Protocol: every message, in both directions, is one JSON object followed by "\n".
 
-POLL_SECONDS = 0.05  # max delay before a queued outgoing message is sent
+
+class Outbox(queue.Queue):
+    """Outgoing messages (JSON strings, no "\n"). Filling it wakes the I/O thread up, so
+    messages leave at once instead of when that thread next looks."""
+
+    def __init__(self):
+        super().__init__()
+        self.wake_receiver, self.wake_sender = socket.socketpair()
+        self.wake_receiver.setblocking(False)
+        self.wake_sender.setblocking(False)
+
+    def put(self, item, block=True, timeout=None):
+        super().put(item, block, timeout)
+        self.wake()
+
+    def wake(self):
+        try:
+            self.wake_sender.send(b"x")
+        except OSError:
+            pass  # already full of wake-ups (or closed): nothing to add
+
+    def clear_wake(self):
+        """Call before emptying the queue, so that a later put() is never missed."""
+        try:
+            while self.wake_receiver.recv(4096):
+                pass
+        except BlockingIOError:
+            pass
 
 
 class LineConnection:
@@ -20,7 +49,9 @@ class LineConnection:
         self.sock = sock
         self.on_message = on_message  # called with each received dict, in the I/O thread
         self.on_close = on_close      # called once, in the I/O thread, when the connection ends
-        self.outbox = outbox if outbox is not None else queue.Queue()  # JSON strings, no "\n"
+        self.outbox = outbox if outbox is not None else Outbox()
+        # Send small messages right away instead of waiting to group them
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.buffer = b""
         self.stopping = threading.Event()
         self.thread = None
@@ -45,34 +76,46 @@ class LineConnection:
     def close(self):
         """Ask the I/O thread to stop; it closes the socket on its way out."""
         self.stopping.set()
+        self.outbox.wake()
         if self.thread is None:
             self.sock.close()
 
     def _flush_outbox(self):
-        self.sock.settimeout(None)  # a send interrupted by a timeout would corrupt the stream
+        self.outbox.clear_wake()
+        messages = []
         while True:
             try:
-                message = self.outbox.get_nowait()
+                messages.append(self.outbox.get_nowait() + "\n")
             except queue.Empty:
-                return
-            self.sock.sendall((message + "\n").encode("utf-8"))
+                break
+        if messages:
+            self.sock.settimeout(None)  # a send interrupted by a timeout would corrupt the stream
+            self.sock.sendall("".join(messages).encode("utf-8"))
+
+    def _read_available(self):
+        """Handle everything already received, without waiting. False once the other side has closed."""
+        self.sock.settimeout(0)
+        while True:
+            try:
+                data = self.sock.recv(65536)
+            except (BlockingIOError, ssl.SSLWantReadError):
+                return True
+            if not data:
+                return False
+            self.buffer += data
+            while b"\n" in self.buffer:
+                line, self.buffer = self.buffer.split(b"\n", 1)
+                if line.strip():
+                    self.on_message(json.loads(line))
 
     def _run(self):
         try:
             while not self.stopping.is_set():
                 self._flush_outbox()
-                self.sock.settimeout(POLL_SECONDS)
-                try:
-                    data = self.sock.recv(65536)
-                except (TimeoutError, ssl.SSLWantReadError):
-                    continue
-                if not data:
+                # Read before waiting: TLS may hold data that select() can't see
+                if not self._read_available():
                     break
-                self.buffer += data
-                while b"\n" in self.buffer:
-                    line, self.buffer = self.buffer.split(b"\n", 1)
-                    if line.strip():
-                        self.on_message(json.loads(line))
+                select.select([self.sock, self.outbox.wake_receiver], [], [])
             if self.stopping.is_set():
                 self._flush_outbox()  # deliver what was queued before close()
         except (OSError, ValueError) as e:

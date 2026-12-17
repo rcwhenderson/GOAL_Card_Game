@@ -1,4 +1,3 @@
-import time
 import json
 import itertools
 import threading
@@ -22,6 +21,7 @@ class GOALGame:
         self.dict_queues = {}
         self.holder = []
         self.targets = np.array([["", 0]] * 100000, dtype=object)
+        self.answer_arrived = threading.Condition()  # notified when a client answers a target or card choice
         self.tags = itertools.count()  # both players can be asked for a target at the same time
         self.dict_card_choices = {"Lord Demonos": [], "Actually Fine": [], "Sketchy Miracle": [], "Rise Of The Deads": []}
         self.create_places()
@@ -553,8 +553,8 @@ class GOALGame:
             self.waiting_for_target = True
             self.send(player, {"action": "ask_for_target", "tag": tag, "place": places, "targets": legal, "have_to_select": have_to_select, "message": message, "button": button})
             print(f"Waiting for target from {player}")
-            while self.targets[tag][0] == "" and self.targets[tag][1] == 0:
-                time.sleep(0.1)
+            with self.answer_arrived:
+                self.answer_arrived.wait_for(lambda: self.targets[tag][0] != "" or self.targets[tag][1] != 0)
             target_place, target_number = self.targets[tag]
             print(f"Target for {player}: {target_place} {target_number}")
             self.targets[tag] = ["", 0]
@@ -575,6 +575,15 @@ class GOALGame:
                 target_place = real_places[place_number]
                 target_number = random.choice(legal[target_place])
         return target_place, target_number
+
+    def wait_for_card_choice(self, for_card_name):
+        """Number of the card picked in the list opened by Place.ask_play_from_here."""
+        choices = self.dict_card_choices
+        with self.answer_arrived:
+            self.answer_arrived.wait_for(lambda: choices[for_card_name] != [])
+            number = choices[for_card_name][0]
+            choices[for_card_name] = []
+        return number
 
     def fill_deck(self, player, deck_name):
         self.deck_names[player] = deck_name
@@ -610,12 +619,16 @@ class GOALGame:
             deck = self.P1_Deck if instruction["player"] == "Player 1" else self.P2_Deck
             self.send_deck_size(player, deck)
         if action == "target":
-            self.targets[instruction["tag"]] = [instruction["place"], instruction["number"]]
+            with self.answer_arrived:
+                self.targets[instruction["tag"]] = [instruction["place"], instruction["number"]]
+                self.answer_arrived.notify_all()
         if action == "chose_card_to_play":
             place = self.dict_players_places[player][instruction["place"]]
             for card in place:
                 if card.name == instruction["card"] and self.dict_card_choices[instruction["select_for"]] == [] and not card.name == instruction["select_for"]:
-                    self.dict_card_choices[instruction["select_for"]] = [card.number]
+                    with self.answer_arrived:
+                        self.dict_card_choices[instruction["select_for"]] = [card.number]
+                        self.answer_arrived.notify_all()
         if action == "deck_name":
             self.fill_deck(player, instruction["deck_name"])
         if action == "mulligan" and self.started:

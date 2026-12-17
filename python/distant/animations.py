@@ -1,5 +1,6 @@
 """Small Tk animations (glows, flashes, floating text). They only run on the clients."""
 from tkinter import Label
+from tools import scaled_font
 
 FRAME_MS = 40
 
@@ -72,7 +73,7 @@ class Glow:
 
 def float_text(parent, text, color, slot=0, on_click=None, on_end=None, duration_ms=1400):
     """Text rising over a widget, then disappearing. slot: 1, 2... to start lower than other texts."""
-    label = Label(parent, text=text, background=color, foreground="white" if color == GLOW_COLOR["loss"] else "black", font=("Arial", 16, "bold"), borderwidth=2, relief="raised", padx=4)
+    label = Label(parent, text=text, background=color, foreground="white" if color == GLOW_COLOR["loss"] else "black", font=scaled_font(16, "bold"), borderwidth=2, relief="raised", padx=4)
     if on_click != None:
         label.bind("<Button-1>", lambda e: on_click())
 

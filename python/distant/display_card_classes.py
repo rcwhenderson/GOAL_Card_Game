@@ -47,16 +47,16 @@ class DisplayCard():
         self.inner_card.grid_columnconfigure(1, weight=1)
         self.inner_card.grid(column=0, row=0, padx=10 - RING_WIDTH, pady=10 - RING_WIDTH, sticky=(N, S, E, W))
         self.inner_card.bind("<Button-1>", lambda e: self.action_effect())
-        self.name_wdg = Label(self.inner_card, text=self.name, background=dict_ID_color[self.ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[self.rare])
+        self.name_wdg = Label(self.inner_card, text=self.name, background=dict_ID_color[self.ID], font=scaled_font(9, "bold"), anchor="w", foreground=dict_rare_color[self.rare])
         self.name_wdg.grid(column=0, row=0, sticky=(W))
         self.name_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        self.cost_wdg = Label(self.inner_card, textvariable=self.cost, background=dict_ID_color[self.ID], font=("Arial", 10), foreground="darkblue")
+        self.cost_wdg = Label(self.inner_card, textvariable=self.cost, background=dict_ID_color[self.ID], font=scaled_font(10), foreground="darkblue")
         self.cost_wdg.grid(column=1, row=0, sticky=(E))
         self.cost_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        self.type_wdg = Label(self.inner_card, text=self.type, background=dict_ID_color[self.ID], font=("Arial", 8, "bold"), anchor="center", foreground=dict_type_color[self.type])
+        self.type_wdg = Label(self.inner_card, text=self.type, background=dict_ID_color[self.ID], font=scaled_font(8, "bold"), anchor="center", foreground=dict_type_color[self.type])
         self.type_wdg.grid(column=0, row=1, columnspan=2)
         self.type_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        self.description_wdg = Text(self.inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=("Arial", 10))
+        self.description_wdg = Text(self.inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=scaled_font(10))
         self.description_wdg.insert(1.0, self.descript)
         apply_bold_to_all_words(self.description_wdg)
         self.description_wdg['state'] = 'disabled'
@@ -64,6 +64,10 @@ class DisplayCard():
         self.description_wdg.bind("<Button-1>", lambda e: self.action_effect())
         self.glow = Glow([self.inner_card, self.name_wdg, self.cost_wdg, self.type_wdg, self.description_wdg], background_inner)
         return self.graphic
+
+    def resize(self):
+        """Take the card size of the board again. The texts follow through the scaled fonts."""
+        self.graphic.configure(width=self.Gameboard.card_width, height=self.Gameboard.card_height)
 
     def paint_border(self):
         """Border: position color inside, ring (target/playable) outside, both covered by a combat flash."""

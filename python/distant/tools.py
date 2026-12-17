@@ -2,6 +2,48 @@ import numpy as np
 import random
 from tkinter import *
 from tkinter import ttk
+from tkinter.font import Font
+
+MIN_FONT_PIXELS = 10  # letters lose parts below this size
+scaled_fonts = {}  # (size, weight) -> Font whose size follows the size of the board
+
+def scaled_font(size, weight="normal"):
+    """Font for anything that has to grow and shrink with the board. Sizes are in points at the normal scale."""
+    if (size, weight) not in scaled_fonts:
+        scaled_fonts[size, weight] = Font(family="Arial", size=size, weight=weight)
+    return scaled_fonts[size, weight]
+
+def scale_fonts(root, scale):
+    """Change the size of the scaled fonts: every widget using them follows by itself."""
+    pixels_per_point = root.winfo_fpixels("1i") / 72
+    for (size, _), font in scaled_fonts.items():
+        new_size = -max(round(size * pixels_per_point * scale), MIN_FONT_PIXELS)  # negative: in pixels
+        if font["size"] != new_size:
+            font.configure(size=new_size)
+
+RESIZE_MS = 40  # at most one new layout per RESIZE_MS while a window is being resized
+
+def when_resized(widget, callback):
+    """Call callback(width, height) when the size of a widget changes, but not for every pixel."""
+    last_size = None
+    pending = False
+
+    def on_configure(event):
+        nonlocal pending
+        if event.widget == widget and not pending:
+            pending = True
+            widget.after(RESIZE_MS, apply)
+
+    def apply():
+        nonlocal last_size, pending
+        pending = False
+        size = widget.winfo_width(), widget.winfo_height()
+        if size != last_size and min(size) > 1:
+            last_size = size
+            callback(*size)
+
+    widget.bind("<Configure>", on_configure, add="+")
+    widget.after(RESIZE_MS, apply)  # in case it got its size before this call
 
 dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTROUS": "silver"}
 dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
@@ -9,10 +51,10 @@ dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "choc
 dict_type_color = {"TACTIC": "darkgreen", "GEAR": "darkblue", "PLAYER": "darkred"}
 
 def configure_style(style):
-    style.configure("Attack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 8, "bold"))
+    style.configure("Attack.TButton", background="lightcoral", foreground="darkred", font=scaled_font(8, "bold"))
     style.configure("BigAttack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 24, "bold"))
     style.map("Attack.TButton", background=[("disabled", "mistyrose")], foreground=[("disabled", "darkred")])
-    style.configure("Defense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 8, "bold"))
+    style.configure("Defense.TButton", background="greenyellow", foreground="darkgreen", font=scaled_font(8, "bold"))
     style.configure("BigDefense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 24, "bold"))
     style.map("Defense.TButton", background=[("disabled", "mintcream")], foreground=[("disabled", "darkgreen")])
 
@@ -20,7 +62,7 @@ def configure_style(style):
     for kind in ("Attack", "Defense"):
         for change, color, size in (("Same", "black", 8), ("Up", "#006400", 11), ("Down", "#B00000", 11)):
             name = f"{change}.{kind}.TButton"
-            style.configure(name, foreground=color, font=("Arial", size, "bold"))
+            style.configure(name, foreground=color, font=scaled_font(size, "bold"))
             style.map(name, foreground=[("disabled", color)])
 
 class State:
@@ -126,7 +168,6 @@ class Step:
 step = Step()
 
 def apply_bold_to_word(word, text_widget):
-    text_widget.tag_configure("bold", font=("Helvetica", 10, "bold"))
     start = "1.0"
     while True:
         start = text_widget.search(word, start, stopindex=END)
@@ -138,24 +179,28 @@ def apply_bold_to_word(word, text_widget):
 
 def apply_bold_to_all_words(text_widget):
     list_words = ["Entrance:", "Injury:", "Last chance", "Distance", "Speed", "Flying", "GEAR:", "Entrance", "Injury"]
+    text_widget.tag_configure("bold", font=scaled_font(10, "bold"))
     for word in list_words:
         apply_bold_to_word(word, text_widget)
 
-def get_curr_screen_geometry():
-    rootgeo = Tk()
-    rootgeo.update_idletasks()
-    rootgeo.attributes('-fullscreen', True)
-    rootgeo.state('iconic')
-    geometry = rootgeo.winfo_geometry()
-    rootgeo.destroy()
-    width, height, x_offset, y_offset = map(int, geometry.replace('x', '+').split('+'))
-    return width, height, x_offset, y_offset
+def get_screen_size(root):
+    """Size of the screen. With several monitors side by side, some systems give their total
+    width: the result is never wider than 16:9, so that the window fits on one of them."""
+    height = root.winfo_screenheight()
+    return min(root.winfo_screenwidth(), round(height * 16 / 9)), height
 
 def initialize():
     root = Tk()
+    # Linux: otherwise every new widget waits for the keyboard input method (ibus...), about 10 ms
+    # each, so cards appear slowly. The only loss is accents typed with dead keys or compose.
+    root.tk.call("tk", "useinputmethods", False)
     root.columnconfigure(0, weight=1)
     root.rowconfigure(0, weight=1)
     root.title("GOAL: The Card Game")
+    # Never displayed: they keep the default fonts loaded. Otherwise Tk loads them again for each
+    # new Label or Text, even if it is given another font, which takes most of the time to draw a card.
+    Label(root)
+    Text(root)
     content = ttk.Frame(root)
     content.grid(column=0, row=0, sticky=(N, S, E, W))
     content.columnconfigure(0, weight=1)
@@ -165,6 +210,6 @@ def initialize():
     style = ttk.Style()
     configure_style(style)
     
-    screen_width, screen_height, x_offset, y_offset = get_curr_screen_geometry()
-    
-    return root, content, screen_width, screen_height, x_offset, y_offset
+    screen_width, screen_height = get_screen_size(root)
+
+    return root, content, screen_width, screen_height

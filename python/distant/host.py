@@ -1,11 +1,10 @@
 import socket
 import ssl
 import threading
-import queue
 import select
 import traceback
 from game import GOALGame
-from connection import LineConnection
+from connection import LineConnection, Outbox
 
 HOST = '127.0.0.1'
 PORT = 12345
@@ -55,7 +54,7 @@ def run_action(data, player):
 def add_client(client_socket, addr):
     with connection_lock:
         player = "Player 1" if "Player 1" not in dict_addr else "Player 2"
-        client_queues[addr] = queue.Queue()
+        client_queues[addr] = Outbox()
         dict_addr[player] = addr
 
     def on_message(data):

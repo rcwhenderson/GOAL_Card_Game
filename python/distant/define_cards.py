@@ -1,6 +1,5 @@
 from card_classes import Player, Gear, Tactic
 from tools import *
-import time
 
 dict_wildlife = {}
 dict_historical = {}
@@ -1193,10 +1192,7 @@ def effect_lord_demonos(step_given, itself):
                 break
             if itself.owner == itself.Game.active_player:
                 target_exiled.ask_play_from_here("Lord Demonos", playable_exiled)
-                while itself.Game.dict_card_choices["Lord Demonos"] == []:
-                    time.sleep(0.1)
-                n_target = itself.Game.dict_card_choices["Lord Demonos"][0]
-                itself.Game.dict_card_choices["Lord Demonos"] = []
+                n_target = itself.Game.wait_for_card_choice("Lord Demonos")
             else:
                 n_target = random.choice(playable_exiled).number
             target = target_exiled[n_target]
@@ -1352,10 +1348,7 @@ def effect_actually_fine(step_given, itself):
     if itself.Game.active_player == itself.owner:
         if len(target_hospital) > 0:
             target_hospital.ask_play_from_here("Actually Fine")
-            while itself.Game.dict_card_choices["Actually Fine"] == []:
-                time.sleep(0.1)
-            n_target = itself.Game.dict_card_choices["Actually Fine"][0]
-            itself.Game.dict_card_choices["Actually Fine"] = []
+            n_target = itself.Game.wait_for_card_choice("Actually Fine")
     else:
         if len(target_hospital) > 0:
             n_target = random.randint(0, len(target_hospital) - 1)
@@ -1391,10 +1384,7 @@ def effect_sketchy_miracle(step_given, itself):
             played = False
             while not played:
                 target_hospital.ask_play_from_here("Sketchy Miracle", playable_target_hospital)
-                while itself.Game.dict_card_choices["Sketchy Miracle"] == []:
-                    time.sleep(0.1)
-                n_target = itself.Game.dict_card_choices["Sketchy Miracle"][0]
-                itself.Game.dict_card_choices["Sketchy Miracle"] = []
+                n_target = itself.Game.wait_for_card_choice("Sketchy Miracle")
                 target = target_hospital[n_target]
                 if target.cost <= current_thinking:
                     played = True
@@ -1457,10 +1447,7 @@ def effect_rise_of_the_deads(step_given, itself):
         if itself.Game.active_player == itself.owner:
             if len(target_hospital) > 0:
                 target_hospital.ask_play_from_here("Rise Of The Deads")
-                while itself.Game.dict_card_choices["Rise Of The Deads"] == []:
-                    time.sleep(0.1)
-                n_target = itself.Game.dict_card_choices["Rise Of The Deads"][0]
-                itself.Game.dict_card_choices["Rise Of The Deads"] = []
+                n_target = itself.Game.wait_for_card_choice("Rise Of The Deads")
         else:
             if len(target_hospital) > 0:
                 n_target = random.randint(0, len(target_hospital) - 1)
