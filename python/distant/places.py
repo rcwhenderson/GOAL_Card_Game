@@ -29,10 +29,13 @@ class Place:
                 for card_field in self.Game.dict_players_places[self.owner]["Friendly Field"]:
                     card_field.effect(step.exile, card_field)
                     
-    def ask_play_from_here(self, for_card_name):
+    def ask_play_from_here(self, for_card_name, cards=None):
+        """Ask the owner to pick a card of this place, among `cards` if given (default: all)."""
         name_to_send = self.Game.place_mapping[self][self.owner]
-        if len(self) > 0:
-            self.Game.send(self.owner, {"action": "show_button", "place": name_to_send, "list": [card.name for card in self], "have_to_select": True, "select_for": for_card_name})
+        cards = list(self) if cards is None else cards
+        if len(cards) > 0:
+            self.Game.send(self.owner, {"action": "message", "text": f"{for_card_name}: choose a card in the window that just opened, then click OK"})
+            self.Game.send(self.owner, {"action": "show_button", "place": name_to_send, "list": [card.name for card in cards], "have_to_select": True, "select_for": for_card_name})
 
 class Deck(Place):
     def __init__(self, Game, name, owner, cards):

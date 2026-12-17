@@ -248,5 +248,880 @@
                 "Starving Heya"
             ]
         ]
+    },
+    {
+        "name": "Gears_HIFAFU",
+        "cards": [
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "FANTASY",
+                "Lucky Charm"
+            ],
+            [
+                "FANTASY",
+                "Lucky Charm"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "HISTORICAL",
+                "Old Compass"
+            ],
+            [
+                "HISTORICAL",
+                "Old Compass"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FUTURISTIC",
+                "Thundertroner"
+            ],
+            [
+                "FUTURISTIC",
+                "Thundertroner"
+            ],
+            [
+                "FUTURISTIC",
+                "Thundertroner"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "FANTASY",
+                "Toy Creator"
+            ],
+            [
+                "FANTASY",
+                "Toy Creator"
+            ],
+            [
+                "HISTORICAL",
+                "Pharaoh Sceptre"
+            ]
+        ]
+    },
+    {
+        "name": "Control_FUFAMO",
+        "cards": [
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "FUTURISTIC",
+                "Electrotrap"
+            ],
+            [
+                "MONSTROUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTROUS",
+                "Floor Is Lava"
+            ],
+            [
+                "MONSTROUS",
+                "Hungry Vampire"
+            ],
+            [
+                "MONSTROUS",
+                "Hungry Vampire"
+            ],
+            [
+                "FUTURISTIC",
+                "Time Rewind"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Supercomputer"
+            ],
+            [
+                "FUTURISTIC",
+                "Supercomputer"
+            ],
+            [
+                "FUTURISTIC",
+                "Supercomputer"
+            ],
+            [
+                "FANTASY",
+                "Witch Glare"
+            ],
+            [
+                "FANTASY",
+                "Witch Glare"
+            ],
+            [
+                "FUTURISTIC",
+                "Sentient Barrier"
+            ],
+            [
+                "FANTASY",
+                "Sleeping Dragon"
+            ],
+            [
+                "FANTASY",
+                "Sleeping Dragon"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "FUTURISTIC",
+                "Nuclear Bomb"
+            ],
+            [
+                "MONSTROUS",
+                "Unsummoner"
+            ],
+            [
+                "MONSTROUS",
+                "Unsummoner"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
+            ]
+        ]
+    },
+    {
+        "name": "Combo_HIWIFA",
+        "cards": [
+            [
+                "HISTORICAL",
+                "Leech Treatment"
+            ],
+            [
+                "HISTORICAL",
+                "Leech Treatment"
+            ],
+            [
+                "HISTORICAL",
+                "Leech Treatment"
+            ],
+            [
+                "HISTORICAL",
+                "Shadowy Steps"
+            ],
+            [
+                "HISTORICAL",
+                "Shadowy Steps"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Jump Attack"
+            ],
+            [
+                "WILDLIFE",
+                "Jump Attack"
+            ],
+            [
+                "WILDLIFE",
+                "Jump Attack"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "WILDLIFE",
+                "Intimidation"
+            ],
+            [
+                "WILDLIFE",
+                "Intimidation"
+            ],
+            [
+                "HISTORICAL",
+                "Lead General"
+            ],
+            [
+                "HISTORICAL",
+                "Lead General"
+            ],
+            [
+                "FANTASY",
+                "Mystical Dance"
+            ],
+            [
+                "FANTASY",
+                "Mystical Dance"
+            ],
+            [
+                "FANTASY",
+                "Mystical Dance"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "HISTORICAL",
+                "Hidden Treasure"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "HISTORICAL",
+                "Philosopher"
+            ],
+            [
+                "HISTORICAL",
+                "Philosopher"
+            ],
+            [
+                "HISTORICAL",
+                "Philosopher"
+            ],
+            [
+                "WILDLIFE",
+                "Starving Heya"
+            ]
+        ]
+    },
+    {
+        "name": "Aggro_WIHIMO",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Old Archer"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Necrophagous Swarm"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "MONSTROUS",
+                "Thin Dirt"
+            ],
+            [
+                "WILDLIFE",
+                "Locusa Empressa"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
+            ]
+        ]
+    },
+    {
+        "name": "Resuraggro_MOWIFU",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "MONSTROUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTROUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTROUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Necrophagous Swarm"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Thin Dirt"
+            ],
+            [
+                "MONSTROUS",
+                "Thin Dirt"
+            ],
+            [
+                "WILDLIFE",
+                "Baby Orca"
+            ],
+            [
+                "WILDLIFE",
+                "Baby Orca"
+            ],
+            [
+                "WILDLIFE",
+                "Locusa Empressa"
+            ],
+            [
+                "MONSTROUS",
+                "The Soulglomeration"
+            ],
+            [
+                "MONSTROUS",
+                "Rise Of The Deads"
+            ]
+        ]
+    },
+    {
+        "name": "Ramp_FAHIFU",
+        "cards": [
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Morphing Chimera"
+            ],
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "HISTORICAL",
+                "Escape Smoke"
+            ],
+            [
+                "FANTASY",
+                "Heart of the Land"
+            ],
+            [
+                "FUTURISTIC",
+                "Time Rewind"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FUTURISTIC",
+                "Lightning Barrage"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FUTURISTIC",
+                "General Bzorg"
+            ],
+            [
+                "FANTASY",
+                "Guarded Princess"
+            ],
+            [
+                "FANTASY",
+                "Guarded Princess"
+            ],
+            [
+                "FANTASY",
+                "Arwen, Queen of Love"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "HISTORICAL",
+                "Pharaoh Sceptre"
+            ],
+            [
+                "FUTURISTIC",
+                "Giant Metal Robot"
+            ],
+            [
+                "FANTASY",
+                "Ancient Professor"
+            ],
+            [
+                "FANTASY",
+                "Ancient Professor"
+            ],
+            [
+                "HISTORICAL",
+                "Last Emperor"
+            ]
+        ]
+    },
+    {
+        "name": "Resurrect_FAMOFU",
+        "cards": [
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "FANTASY",
+                "Magic Brew"
+            ],
+            [
+                "FANTASY",
+                "Mystical Dance"
+            ],
+            [
+                "FANTASY",
+                "Mystical Dance"
+            ],
+            [
+                "FANTASY",
+                "Mystical Dance"
+            ],
+            [
+                "MONSTROUS",
+                "Second Heart"
+            ],
+            [
+                "MONSTROUS",
+                "Second Heart"
+            ],
+            [
+                "MONSTROUS",
+                "Second Heart"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FANTASY",
+                "Wizard Apprentice"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "MONSTROUS",
+                "Actually Fine"
+            ],
+            [
+                "MONSTROUS",
+                "Actually Fine"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FANTASY",
+                "Scared Fairy"
+            ],
+            [
+                "FUTURISTIC",
+                "Sentient Bomb"
+            ],
+            [
+                "FUTURISTIC",
+                "Sentient Bomb"
+            ],
+            [
+                "MONSTROUS",
+                "Dracola"
+            ],
+            [
+                "FUTURISTIC",
+                "King Blobst III"
+            ],
+            [
+                "FANTASY",
+                "Magic Mirror"
+            ],
+            [
+                "FANTASY",
+                "Dwarf Prince"
+            ],
+            [
+                "FANTASY",
+                "Dwarf Prince"
+            ],
+            [
+                "MONSTROUS",
+                "Rise Of The Deads"
+            ]
+        ]
     }
 ]

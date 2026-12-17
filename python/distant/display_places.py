@@ -31,6 +31,26 @@ class GraphicPlace:
     def __getitem__(self, key):
         return self.list_gridded[key]
 
+FIELD_SIZE = 5  # players a team can have on the field
+
+class FieldPlace(GraphicPlace):
+    """A field row sized for exactly FIELD_SIZE cards, centred, with an outlined slot
+    wherever there is no player, so a full field is obvious at a glance."""
+    def __init__(self, Gameboard, frame, background, row, column, height, name):
+        width = FIELD_SIZE * (Gameboard.card_width + 10) + 20  # cards are gridded with padx=5, plus the frame border
+        super().__init__(Gameboard, frame, background, row, column, width, height, name)
+
+    def display(self):
+        self.graphic = Frame(self.frame, borderwidth=5, relief="sunken", background=self.background, width=self.width, height=self.height)
+        self.graphic.grid_propagate(False)
+        # N+S only: keeps its own width and stays centred instead of stretching to the hand's width
+        self.graphic.grid(column=self.column, row=self.row, sticky=(N, S), padx=5, pady=5)
+        for i in range(FIELD_SIZE):
+            slot = Frame(self.graphic, width=self.Gameboard.card_width, height=self.Gameboard.card_height,
+                         background=self.background, borderwidth=2, relief="groove")
+            slot.grid(column=i, row=0, padx=5, pady=5)
+            slot.lower()  # cards placed in the same cell are drawn on top of it
+
 class ButtonPlace(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
         super().__init__(Gameboard, frame, background, row, column, width, height, name)
@@ -45,26 +65,32 @@ class ButtonPlace(GraphicPlace):
         self.graphic.bind('<Leave>', lambda e: self.button.configure(text=self.name))
     
     def show(self, list_cards, to_choose=False, for_card_name=""):
-        self.popup = Toplevel(self.Gameboard.root, background=self.background)
-        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        # Local variables, not attributes: two windows of the same place can be open at once
+        popup = Toplevel(self.Gameboard.root, background=self.background)
+        popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        popup.title(f"{for_card_name}: choose a card to play" if to_choose else self.name)
         width = max([len(card) for card in list_cards], default=20) + 2
-        self.listbox = Listbox(self.popup, height=10, listvariable=StringVar(value=list_cards), width=width, background=self.background)
-        self.listbox.grid(row=0, column=0)
+        listbox = Listbox(popup, height=10, listvariable=StringVar(value=list_cards), width=width, background=self.background)
+        listbox.grid(row=0, column=0)
         if to_choose:
-            ok_button = Button(self.popup, text="OK", command=self.create_OK_button_effect(for_card_name), background=self.background)
+            popup.transient(self.Gameboard.root)
+            popup.lift()
+            if list_cards:
+                listbox.selection_set(0)
+            ok_button = Button(popup, text="OK", command=self.create_OK_button_effect(for_card_name, popup, listbox), background=self.background)
             ok_button.grid(row=1, column=0)
         else:
-            close_button = Button(self.popup, text="Close", command=self.popup.destroy, background=self.background)
+            close_button = Button(popup, text="Close", command=popup.destroy, background=self.background)
             close_button.grid(row=1, column=0)
             
-    def create_OK_button_effect(self, for_card_name):
+    def create_OK_button_effect(self, for_card_name, popup, listbox):
         def OK_button_effect():
-            selection = self.listbox.curselection()
+            selection = listbox.curselection()
             if not selection:
                 return  # a card has to be chosen
-            data = {"action": "chose_card_to_play", "card": self.listbox.get(selection[0]), "place": self.name, "select_for": for_card_name}
+            data = {"action": "chose_card_to_play", "card": listbox.get(selection[0]), "place": self.name, "select_for": for_card_name}
             self.Gameboard.send(data)
-            self.popup.destroy()
+            popup.destroy()
         return OK_button_effect
     
     def action(self):
@@ -150,6 +176,12 @@ class GenInfo(GraphicPlace):
         turn_number = Label(self.graphic, textvariable=self.display_turn, background=self.background, foreground="darkblue", font=("Arial", 12, "bold"))
         turn_number.grid(column=1, row=3)
 
+    def update_instructions(self, text):
+        self.text_instructions['state'] = 'normal'
+        self.text_instructions.delete(1.0, END)
+        self.text_instructions.insert(1.0, text)
+        self.text_instructions['state'] = 'disabled'
+
     def action(self):
         if self.Gameboard.mulliganing:
             self.Gameboard.end_mulligan()
@@ -158,7 +190,21 @@ class GenInfo(GraphicPlace):
         elif self.Gameboard.choosing_position:
             self.Gameboard.submit_position(pos.none)
         elif self.Gameboard.interactive:
+            self.confirm_end_turn()
+
+    def confirm_end_turn(self):
+        popup = Toplevel(self.Gameboard.root, background="khaki")
+        popup.title("End turn")
+        popup.transient(self.Gameboard.root)
+
+        def end_turn():
+            popup.destroy()
             self.Gameboard.interactive = False
-            data = {"action": "info_button", "name": self.name}
-            self.Gameboard.send(data)
+            self.Gameboard.send({"action": "info_button", "name": self.name})
+
+        Label(popup, text="Are you sure you want to end your turn?", background="khaki", font=("Arial", 14)).grid(row=0, column=0, columnspan=2, padx=30, pady=20)
+        Button(popup, text="End turn", command=end_turn, font=("Arial", 12)).grid(row=1, column=0, padx=20, pady=(0, 20))
+        Button(popup, text="Cancel", command=popup.destroy, font=("Arial", 12)).grid(row=1, column=1, padx=20, pady=(0, 20))
+        popup.wait_visibility()
+        popup.grab_set()  # nothing else can be clicked until this is answered
             

@@ -3,7 +3,7 @@ from tkinter import ttk
 import numpy as np
 import json
 from tools import *
-from display_places import GraphicPlace, ButtonPlace, GraphicDeck, GenInfo, OpponentInfo
+from display_places import GraphicPlace, FieldPlace, ButtonPlace, GraphicDeck, GenInfo, OpponentInfo
 from display_card_classes import DisplayCard, DisplayPlayerGear
     
 class Gameboard:
@@ -28,6 +28,7 @@ class Gameboard:
         # Start of game: hand cards clicked to be sent back to the deck
         self.mulliganing = False
         self.mulligan_selection = []
+        self.opposing_preview = None  # cards of the opposing deck shown during the mulligan
         if deck_app == None:
             # Deck builder mode (deck_app given) has no server to talk to.
             self.ask_for_deck_name()
@@ -84,6 +85,7 @@ class Gameboard:
         if place_name in places or (place_name == "Infos" and not have_to_select):
             self.targeting = False
             self.target_request = None
+            self.infos.update_instructions("")
             self.send({"action": "target", "tag": tag, "place": place_name, "number": number})
 
     def submit_position(self, position):
@@ -108,12 +110,24 @@ class Gameboard:
             card.change_position(pos.none)
         self.mulligan_selection = []
         self.mulliganing = False
+        if self.opposing_preview != None:
+            self.opposing_preview.graphic.destroy()
+            self.opposing_preview = None
         self.infos.general_info_button.configure(text="End turn", state="disabled", background="lightgray")
+        self.infos.update_instructions("Waiting for your opponent's mulligan...")
         self.send({"action": "mulligan", "numbers": numbers})
 
+    def show_opposing_preview(self, cards):
+        """Cover the (still empty) opposing field with some cards of the opposing deck."""
+        self.opposing_preview = GraphicPlace(self, self.content, "mistyrose", 0, 0, self.hand_width, self.hand_height, "Opposing Deck Preview")
+        for data in cards:
+            card = self.display_card_from_data(data)
+            card.add_gameboard(self)
+            card.move_to(self.opposing_preview)
+
     def create_board(self):
-        self.opposing_field = GraphicPlace(self, self.content, "mistyrose", 0, 0, self.hand_width, self.hand_height, "Opposing Field")
-        self.friendly_field = GraphicPlace(self, self.content, "honeydew", 1, 0, self.hand_width, self.hand_height, "Friendly Field")
+        self.opposing_field = FieldPlace(self, self.content, "mistyrose", 0, 0, self.hand_height, "Opposing Field")
+        self.friendly_field = FieldPlace(self, self.content, "honeydew", 1, 0, self.hand_height, "Friendly Field")
         self.hand = GraphicPlace(self, self.content, "azure", 2, 0, self.hand_width, self.hand_height, "Friendly Hand")
         self.opposing_box = OpponentInfo(self, self.content, "mistyrose", 0, 1, self.card_width, self.hand_height, "Opposing Team Infos")
         self.infos = GenInfo(self, self.content, "khaki", 0, 2, self.card_width, self.hand_height, "Infos")
@@ -127,7 +141,11 @@ class Gameboard:
         if instruction["action"] == "mulligan":
             self.mulliganing = True
             self.mulligan_selection = []
+            self.show_opposing_preview(instruction["opposing_cards"])
+            self.infos.update_instructions("Mulligan: click the cards you want to shuffle back into your deck, then click End mulligan.\nTop row: some cards of your opponent's deck")
             self.infos.general_info_button.configure(text="End mulligan", state="normal", background="khaki")
+        if instruction["action"] == "message":
+            self.infos.update_instructions(instruction["text"])
         if instruction["action"] == "interact":
             self.interactive = True
             self.infos.general_info_button.configure(state="normal", background="khaki")
@@ -167,7 +185,7 @@ class Gameboard:
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.activate()
         if instruction["action"] == "update_round":
-            player_abrev = "P1"  if instruction["active_player"] == "Player 1" else "P2"
+            player_abrev = {"Player 1": "P1", "Player 2": "P2", "Both": "P1+P2"}[instruction["active_player"]]
             self.infos.display_turn.set(f"R{instruction["round"]} {player_abrev} ({instruction["turn"]})")
         if instruction["action"] == "update_thinking":
             self.infos.display_thinking.set(f"{instruction['thinking'][0]}/{instruction['thinking'][1]}")
@@ -181,6 +199,7 @@ class Gameboard:
         if instruction["action"] == "ask_for_target":
             self.target_request = (instruction["tag"], instruction["place"], instruction["have_to_select"])
             self.targeting = True
+            self.infos.update_instructions(instruction.get("message", "Choose a target"))
         if instruction["action"] == "ask_for_position":
             self.position_request = (instruction["place"], instruction["number"])
             self.choosing_position = True

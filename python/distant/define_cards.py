@@ -113,8 +113,8 @@ def Hungry_Vulture():
 
 def effect_proud_lynx(step_given, itself):
     if step_given == step.entrance:
-        max_cost_friendly = max([card.cost for card in itself.Game.dict_players_places[itself.owner]["Friendly Field"] if not card == itself])
-        max_cost_opposing = max([card.cost for card in itself.Game.dict_players_places[itself.owner]["Opposing Field"] if not card == itself])
+        max_cost_friendly = max([card.cost for card in itself.Game.dict_players_places[itself.owner]["Friendly Field"] if not card == itself], default=0)
+        max_cost_opposing = max([card.cost for card in itself.Game.dict_players_places[itself.owner]["Opposing Field"] if not card == itself], default=0)
         if itself.cost > max(max_cost_friendly, max_cost_opposing):
             itself.give_stats(2, 1)
     check_keywords(step_given, itself)
@@ -170,7 +170,7 @@ def effect_final_charge(step_given, itself):
     for card in target_field:
         card.give_stats(3, 0)
     itself.Game.only_highest_attack = True
-    itself.Game.two_goals[itself.owner] = True
+    itself.Game.two_goals = {"Player 1": True, "Player 2": True}  # whoever has the highest attack
 def Final_Charge():
     return Tactic(ID.wildlife, "Final Charge", rare.star, 7, "Last chance, Give your players +3;0, only the highest attack scores this round, for 2 goals", effect_final_charge, [key.last_chance])
 
@@ -283,9 +283,9 @@ def effect_yoga_ninja(step_given, itself):
         if (len(target_field) > 0):
             target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
             target = target_field[target_number]
-            if target.position == pos.attack:
+            if target.position == pos.attack and key.stuck_attack not in target.all_keywords():
                 target.change_position(pos.defense)
-            elif target.position == pos.defense:
+            elif target.position == pos.defense and key.stuck_defense not in target.all_keywords():
                 target.change_position(pos.attack)
             if target.should_die():
                 itself.Game.injure_step([target])
@@ -439,12 +439,12 @@ def effect_escape_smoke(step_given, itself):
     opposing_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if len(friendly_field) > 0:
         staying = friendly_field[random.randint(0, len(friendly_field) - 1)]
-        for card in friendly_field:
+        for card in list(friendly_field):  # a copy, since cards leave the field during the loop
             if card != staying:
-                card.move_to(itself.Game.dict_players_places[itself.owner]["Opposing Bench"])
+                card.move_to(itself.Game.dict_players_places[itself.owner]["Friendly Bench"])
     if len(opposing_field) > 0:
         staying = opposing_field[random.randint(0, len(opposing_field) - 1)]
-        for card in opposing_field:
+        for card in list(opposing_field):
             if card != staying:
                 card.move_to(itself.Game.dict_players_places[itself.owner]["Opposing Bench"])
 def Escape_Smoke():
@@ -541,7 +541,6 @@ dict_historical["Greedy Pirate"] = Greedy_Pirate
 dict_historical["Yoga Ninja"] = Yoga_Ninja
 dict_historical["Fancy Merchant"] = Fancy_Merchant
 dict_historical["Nepolaon"] = Nepolaon
-dict_historical["Army"] = Army
 dict_historical["Lead General"] = Lead_General
 dict_historical["Musketeer"] = Musketeer
 dict_historical["Zealous Monk"] = Zealous_Monk
@@ -676,7 +675,8 @@ def Wooden_Chest():
 
 def effect_ancient_professor(step_given, itself):
     if step_given == step.entrance:
-        itself.Game.bonus_thinking[itself.owner][0] = itself.Game.round
+        itself.Game.thinking[itself.owner][0] = itself.Game.round
+        itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
     check_keywords(step_given, itself)
 def Ancient_Professor():
     return Player(ID.fantasy, "Ancient Professor", rare.starter, 8, 4, 5, "Entrance: Sets your thinking to the turn number", effect_ancient_professor, [])
@@ -802,12 +802,10 @@ def Heart_of_the_Land():
     return Gear(ID.fantasy, "Heart of the Land", rare.star, 3, 1, 1, "At the end of your turn, set your attack and defense to the highest on the field", [key.set_max_stats])
 
 dict_fantasy["Elise, Ice Princess"] = Elise_Ice_Princess
-dict_fantasy["Iceman"] = Iceman
 dict_fantasy["Bothered Ogre"] = Bothered_Ogre
 dict_fantasy["Wizard Apprentice"] = Wizard_Apprentice
 dict_fantasy["Sleeping Dragon"] = Sleeping_Dragon
 dict_fantasy["Dwarf Prince"] = Dwarf_Prince
-dict_fantasy["Reflection"] = Reflection
 dict_fantasy["Scared Fairy"] = Scared_Fairy
 dict_fantasy["Elf Archer"] = Elf_Archer
 dict_fantasy["Morphing Chimera"] = Morphing_Chimera
@@ -895,9 +893,9 @@ def effect_napping_martian(step_given, itself):
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         target_hand = itself.Game.dict_players_places[itself.owner]["Opposing Hand"]
         target_exiled = itself.Game.dict_players_places[itself.owner]["Opposing Exile"]
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
-        target = target_field[target_number]
-        if not target == None:
+        if len(target_field) > 0:
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+            target = target_field[target_number]
             if target.cost <= 2:
                 target.remove_gear()
                 target.keywords = target.init_keywords
@@ -1008,7 +1006,7 @@ def effect_mini_disintegration(step_given, itself):
         if not target.gear == None:
             gear = target.gear
             target.remove_gear()
-            target_exiled.add_card(gear)
+            gear.move_to(target_exiled)
             if target.should_die():
                 itself.Game.injure_step([target])
             for card in target_field:
@@ -1082,7 +1080,7 @@ def effect_lost_aliens(step_given, itself):
     other_player = "Player 2" if itself.owner == "Player 1" else "Player 1"
     for n in range(5 - len(itself.Game.dict_players_places[itself.owner]["Friendly Field"])):
         itself.Game.summon(itself.owner, Alien(), position=pos.attack)
-    for n in range(5 - len(itself.Game.dict_players_places[other_player]["Opposing Field"])):
+    for n in range(5 - len(itself.Game.dict_players_places[other_player]["Friendly Field"])):
         itself.Game.summon(other_player, Alien(), position=pos.attack)
 def Lost_Aliens():
     return Tactic(ID.futuristic, "Lost Aliens", rare.starter, 4, "Fill remaining spaces on both fields by summoning 1;1 Aliens (ATK)", effect_lost_aliens, [])
@@ -1191,7 +1189,7 @@ def effect_lord_demonos(step_given, itself):
                     target.play_effect(pos.defense)
             else:
                 target.play_effect()
-        for card in target_hand:
+        for card in list(target_hand):  # a copy: moving cards out of the list being looped over skips every other one
             card.move_to(target_exiled)
             for card_field in target_field:
                 card_field.effect(step.exile, card_field)
@@ -1366,6 +1364,7 @@ def effect_sketchy_miracle(step_given, itself):
     current_thinking = itself.Game.thinking[itself.owner][0]
     playable_target_hospital = [card for card in target_hospital if card.cost <= current_thinking]
     if len(playable_target_hospital) == 0:
+        itself.Game.send(itself.owner, {"action": "message", "text": f"Sketchy Miracle: no player in your hospital costs {current_thinking} or less, so nothing is played (your thinking is still lost)"})
         itself.Game.thinking[itself.owner][0] = 0
         itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
         return
@@ -1373,7 +1372,7 @@ def effect_sketchy_miracle(step_given, itself):
         if len(playable_target_hospital) > 0:
             played = False
             while not played:
-                target_hospital.ask_play_from_here("Sketchy Miracle")
+                target_hospital.ask_play_from_here("Sketchy Miracle", playable_target_hospital)
                 while itself.Game.dict_card_choices["Sketchy Miracle"] == []:
                     time.sleep(0.1)
                 n_target = itself.Game.dict_card_choices["Sketchy Miracle"][0]
@@ -1567,9 +1566,8 @@ def check_keywords(step_given, card):
             max_defense = max(max_defense, card_field.defense)
         card.give_stats(max_attack - card.attack, max_defense - card.defense)
     if key.give_stat_when_injured in card.all_keywords() and step_given == step.injury:
-        if card.attack == 0:
+        # The card's own stats are already reset here: use those it had when it was injured
+        position_stat, other_stat = card.stats_when_injured
+        if position_stat <= 0 and other_stat > 0:
             for card_field in field_side_card:
-                card_field.give_stats(card.defense, card.defense)
-        elif card.defense == 0:
-            for card_field in field_side_card:
-                card_field.give_stats(card.attack, card.attack)
+                card_field.give_stats(other_stat, other_stat)

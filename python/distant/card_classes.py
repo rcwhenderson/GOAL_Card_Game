@@ -151,7 +151,7 @@ class Player(Card):
         if len(target_field) < 5:
             self.move_to(target_field)
         else:
-            to_bench_place, to_bench_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced)
+            to_bench_place, to_bench_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced, message=f"Your field is full (5 players): choose a player to send to the bench to make room for {self.name}")
             if to_bench_place == "Friendly Field":
                 target_field[to_bench_number].move_to(target_bench)
                 self.move_to(target_field)
@@ -229,7 +229,7 @@ class Gear(Card):
         from_hand = (self.place == self.Game.dict_players_places[self.owner]["Friendly Hand"])
         if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
             self.change_position(pos.highlighted)
-            gear_target_place, gear_target_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced)
+            gear_target_place, gear_target_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced, message=f"Choose the player who will wear {self.name}")
             self.change_position(pos.none)
             if gear_target_place == "Friendly Field" and target_field[gear_target_number].gear == None:
                 gear_target = target_field[gear_target_number]
