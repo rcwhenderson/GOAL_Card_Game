@@ -29,6 +29,11 @@ class Card:
     def all_keywords(self):
         return self.keywords
 
+    def has_legal_target(self):
+        """False if this card needs a target and there is none: it can't be played then.
+        Players can always be played, even if their Entrance effect has no target."""
+        return True
+
     def add_to_game(self, Game):
         self.Game = Game
         
@@ -242,16 +247,17 @@ class Gear(Card):
     def __str__(self):
         return f"({self.cost}) {self.name}: {self.attack}/{self.defense}"
 
+    def has_legal_target(self):
+        return any(card.gear == None for card in self.Game.dict_players_places[self.owner]["Friendly Field"])
+
     def play_effect(self, position=pos.none, forced=False):
         target_field = self.Game.dict_players_places[self.owner]["Friendly Field"]
         from_hand = (self.place == self.Game.dict_players_places[self.owner]["Friendly Hand"])
         if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
             self.change_position(pos.highlighted)
             gear_target_place, gear_target_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced, message=f"Choose the player who will wear {self.name}", valid=lambda card: card.gear == None)
-            while forced and target_field[gear_target_number].gear != None:
-                gear_target_place, gear_target_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced, message=f"This player already wears a gear: choose another one for {self.name}", valid=lambda card: card.gear == None)
             self.change_position(pos.none)
-            if gear_target_place == "Friendly Field" and target_field[gear_target_number].gear == None:
+            if gear_target_place == "Friendly Field":
                 gear_target = target_field[gear_target_number]
                 self.remove_from_place()
                 gear_target.add_gear(self)
@@ -265,8 +271,10 @@ class Gear(Card):
         return DisplayPlayerGear(self.ID, self.name, self.rare, self.cost, self.attack, self.defense, self.descript, self.type, self.position)
     
 class Tactic(Card):
-    def __init__(self, Identity, Name, Rarity, Cost, Description, Effect, Keywords, Position=pos.none):
+    def __init__(self, Identity, Name, Rarity, Cost, Description, Effect, Keywords, Position=pos.none, legal_target=None):
+        """legal_target(itself): whether there is something to target, for tactics that need it."""
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
+        self.legal_target = legal_target
         self.effect = Effect
         self.init_effect = Effect
         self.init_cost = Cost
@@ -276,6 +284,9 @@ class Tactic(Card):
     def __str__(self):
         return f"({self.cost}) {self.name}"
     
+    def has_legal_target(self):
+        return self.legal_target is None or self.legal_target(self)
+
     def play_effect(self, position=pos.none, forced=False):
         from_hand = (self.place == self.Game.dict_players_places[self.owner]["Friendly Hand"])
         self.remove_from_place()

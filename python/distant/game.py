@@ -105,10 +105,9 @@ class GOALGame:
         self.send(player, {"action": "message", "text": text})
 
     def playable_cards(self, player):
-        """The hand cards a player can pay for, gears only if someone can wear them."""
-        free_for_gear = any(card.gear == None for card in self.dict_players_places[player]["Friendly Field"])
+        """The hand cards a player can pay for and that have a legal target, if they need one."""
         return [card for card in self.dict_players_places[player]["Friendly Hand"]
-                if self.real_cost(player, card) <= self.thinking[player][0] and (card.type != typecard.gear or free_for_gear)]
+                if self.real_cost(player, card) <= self.thinking[player][0] and card.has_legal_target()]
 
     def send_deck_size(self, player, deck):
         self.send(player, {"action": "deck_size", "place": self.place_mapping[deck][player], "size": len(deck)})
@@ -295,7 +294,7 @@ class GOALGame:
 
     def can_choose_last_chance(self, player, card):
         """Last chance cards are paid with the thinking left, plus some of the next round's."""
-        return key.last_chance in card.all_keywords() and self.real_cost(player, card) <= self.thinking[player][0] + int(self.round / 2)
+        return key.last_chance in card.all_keywords() and self.real_cost(player, card) <= self.thinking[player][0] + int(self.round / 2) and card.has_legal_target()
 
     def choose_last_chance(self, player, still_choosing):
         """Let a player pick (or not) a Last chance card. Runs in one thread per player."""
@@ -539,8 +538,11 @@ class GOALGame:
 
     def ask_for_target(self, player, places, have_to_select=False, message=None, valid=None, button="Cancel"):
         """button: text of the button that answers without choosing a card (unless have_to_select).
-        valid(card) tells which cards of the places can be chosen (default: all). It is only
-        used to show them to the player: the caller still has to check the answer."""
+        valid(card) tells which cards of the places can be chosen (default: all).
+        Returns (place, number) of one of those cards, or ("Infos", -999) if none was chosen."""
+        legal = {place: [card.number for card in self.dict_players_places[player][place] if valid is None or valid(card)] for place in places}
+        if have_to_select and not any(legal.values()):
+            return "Infos", -999  # nothing to choose: don't wait for an answer that can't come
         if message is None:
             message = "Choose a card in: " + ", ".join(place.lower() for place in places)
         if not have_to_select and "button above" not in message:
@@ -549,8 +551,7 @@ class GOALGame:
             print(f"Ask for target for {player}")
             tag = next(self.tags) % len(self.targets)
             self.waiting_for_target = True
-            targets = {place: [card.number for card in self.dict_players_places[player][place] if valid is None or valid(card)] for place in places}
-            self.send(player, {"action": "ask_for_target", "tag": tag, "place": places, "targets": targets, "have_to_select": have_to_select, "message": message, "button": button})
+            self.send(player, {"action": "ask_for_target", "tag": tag, "place": places, "targets": legal, "have_to_select": have_to_select, "message": message, "button": button})
             print(f"Waiting for target from {player}")
             while self.targets[tag][0] == "" and self.targets[tag][1] == 0:
                 time.sleep(0.1)
@@ -558,15 +559,21 @@ class GOALGame:
             print(f"Target for {player}: {target_place} {target_number}")
             self.targets[tag] = ["", 0]
             self.waiting_for_target = False
+            if target_number not in legal.get(target_place, []):
+                if have_to_select or target_place != "Infos":
+                    # The client only lets legal targets be clicked, but its answer is never trusted
+                    print(f"Illegal target from {player}, asking again")
+                    return self.ask_for_target(player, places, have_to_select, message, valid, button)
+                target_number = -999
         else:
-            real_places = [place for place in places if len(self.dict_players_places[player][place]) > 0]
+            real_places = [place for place in places if legal[place]]
             if len(real_places) == 0:
                 target_place = "Infos"
                 target_number = -999
             else:
                 place_number = random.randint(0, len(real_places) - 1)
                 target_place = real_places[place_number]
-                target_number = random.randint(0, len(self.dict_players_places[player][target_place]) - 1)
+                target_number = random.choice(legal[target_place])
         return target_place, target_number
 
     def fill_deck(self, player, deck_name):
@@ -646,7 +653,9 @@ class GOALGame:
                 return
             if instruction["place"] == "Friendly Hand" and self.pending_position[player] == None:
                 if self.thinking[player][0] >= self.real_cost(player, card):
-                    if card.type == typecard.player:
+                    if not card.has_legal_target():
+                        self.notify(player, f"{card.name} has no legal target: it can't be played now")
+                    elif card.type == typecard.player:
                         # Remember the card: the answer only says which position was chosen
                         self.pending_position[player] = card
                         self.activate_buttons(card)
@@ -701,10 +710,9 @@ class GOALGame:
                 defender = self.get_card(player, target_place, target_number) if target_place == "Opposing Field" else None
                 if defender == None or attacker.place != self.dict_players_places[player]["Friendly Field"]:
                     return  # cancelled, or something moved while choosing
-                if can_be_attacked(defender):
-                    attacker.combat(defender)
-                    if attacker.place == self.dict_players_places[player]["Friendly Field"]:
-                        self.deactivate_buttons(attacker)
+                attacker.combat(defender)
+                if attacker.place == self.dict_players_places[player]["Friendly Field"]:
+                    self.deactivate_buttons(attacker)
         if action == "position_decision":
             card = self.get_card(player, instruction["place"], instruction["number"])
             if card == None or instruction["place"] != "Friendly Field":

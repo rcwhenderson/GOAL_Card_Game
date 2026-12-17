@@ -8,6 +8,35 @@ dict_fantasy = {}
 dict_futuristic = {}
 dict_monstrous = {}
 
+def target_in(*places, legal=lambda card: True):
+    """legal_target of a tactic that needs a card accepted by `legal` in one of these places."""
+    return lambda itself: any(legal(card) for place in places for card in itself.Game.dict_players_places[itself.owner][place])
+
+def target_on_both_fields(itself):
+    return target_in("Friendly Field")(itself) and target_in("Opposing Field")(itself)
+
+def can_be_moved(card):
+    """Whether an effect can change the position of this player."""
+    stuck = key.stuck_attack if card.position == pos.attack else key.stuck_defense
+    return stuck not in card.all_keywords()
+
+def is_attacking(card):
+    return card.position == pos.attack
+
+def has_defense(card):
+    return card.defense > 0
+
+def wears_gear(card):
+    return card.gear != None
+
+def costs_2_or_less(card):
+    return card.cost <= 2
+
+def sketchy_miracle_target(itself):
+    # Its effect only counts the thinking left once Sketchy Miracle is paid
+    thinking_left = itself.Game.thinking[itself.owner][0] - itself.cost
+    return target_in("Friendly Hospital", legal=lambda card: card.cost <= thinking_left)(itself)
+
 ############################################################################################
 # WILDLIFE
 ############################################################################################
@@ -158,7 +187,7 @@ def effect_intimidation(step_given, itself):
         if target.should_die():
             itself.Game.injure_step([target])
 def Intimidation():
-    return Tactic(ID.wildlife, "Intimidation", rare.starter, 2, "Last chance, Give 0;-3 to an opposing player", effect_intimidation, [key.last_chance])
+    return Tactic(ID.wildlife, "Intimidation", rare.starter, 2, "Last chance, Give 0;-3 to an opposing player", effect_intimidation, [key.last_chance], legal_target=target_in("Opposing Field"))
 
 def effect_fox_brilliance(step_given, itself):
     itself.Game.two_goals[itself.owner] = True
@@ -221,7 +250,7 @@ def effect_jump_attack(step_given, itself):
         if other_target.should_die():
             itself.Game.injure_step([other_target])
 def Jump_Attack():
-    return Tactic(ID.wildlife, "Jump Attack", rare.substitute, 1, "Choose of of your players, with ATK=X, give -X;-X to an opposing player", effect_jump_attack, [])
+    return Tactic(ID.wildlife, "Jump Attack", rare.substitute, 1, "Choose of of your players, with ATK=X, give -X;-X to an opposing player", effect_jump_attack, [], legal_target=target_on_both_fields)
 
 # GEARS ###################################################################################
 
@@ -280,13 +309,10 @@ def Greedy_Pirate():
 def effect_yoga_ninja(step_given, itself):
     if step_given == step.entrance:
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
-        if (len(target_field) > 0):
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+        if any(can_be_moved(card) for card in target_field):
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=can_be_moved)
             target = target_field[target_number]
-            if target.position == pos.attack and key.stuck_attack not in target.all_keywords():
-                target.change_position(pos.defense)
-            elif target.position == pos.defense and key.stuck_defense not in target.all_keywords():
-                target.change_position(pos.attack)
+            target.change_position(pos.defense if target.position == pos.attack else pos.attack)
             if target.should_die():
                 itself.Game.injure_step([target])
     check_keywords(step_given, itself)
@@ -453,16 +479,15 @@ def Escape_Smoke():
 def effect_leech_treatment(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     target_deck = itself.Game.dict_players_places[itself.owner]["Friendly Deck"]
-    if len(target_field) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True)
+    if any(has_defense(card) for card in target_field):
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, valid=has_defense)
         target = target_field[target_number]
-        if target.defense > 0:
-            target.give_stats(0, -1)
-            if target.should_die():
-                itself.Game.injure_step([target])
-            target_deck.draw()
+        target.give_stats(0, -1)
+        if target.should_die():
+            itself.Game.injure_step([target])
+        target_deck.draw()
 def Leech_Treatment():
-    return Tactic(ID.historical, "Leech Treatment", rare.substitute, 0, "Give 0;-1 to a friendly player (with DEF > 0), then draw a card", effect_leech_treatment, [])
+    return Tactic(ID.historical, "Leech Treatment", rare.substitute, 0, "Give 0;-1 to a friendly player (with DEF > 0), then draw a card", effect_leech_treatment, [], legal_target=target_in("Friendly Field", legal=has_defense))
 
 def effect_backstabbing(step_given, itself):
     friendly_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
@@ -477,21 +502,18 @@ def effect_backstabbing(step_given, itself):
         if target.should_die():
             itself.Game.injure_step([target])
 def Backstabbing():
-    return Tactic(ID.historical, "Backstabbing", rare.starter, 2, "Last chance, Inflict damage to the position stat of a player equal to its other stat", effect_backstabbing, [key.last_chance])
+    return Tactic(ID.historical, "Backstabbing", rare.starter, 2, "Last chance, Inflict damage to the position stat of a player equal to its other stat", effect_backstabbing, [key.last_chance], legal_target=target_in("Friendly Field", "Opposing Field"))
 
 def effect_stance_change(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
-    if len(target_field) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True)
+    if any(can_be_moved(card) for card in target_field):
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, valid=can_be_moved)
         target = target_field[target_number]
-        if (target.position == pos.attack) and (not (key.stuck_attack in target.all_keywords())):
-            target.change_position(pos.defense)
-        elif (target.position == pos.defense) and (not (key.stuck_defense in target.all_keywords())):
-            target.change_position(pos.attack)
+        target.change_position(pos.defense if target.position == pos.attack else pos.attack)
         if target.should_die():
             itself.Game.injure_step([target])
 def Stance_Change():
-    return Tactic(ID.historical, "Stance Change", rare.starter, 1, "Last chance, Change a friendly player's position", effect_stance_change, [key.last_chance])
+    return Tactic(ID.historical, "Stance Change", rare.starter, 1, "Last chance, Change a friendly player's position", effect_stance_change, [key.last_chance], legal_target=target_in("Friendly Field", legal=can_be_moved))
 
 def effect_shadowy_steps(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
@@ -511,7 +533,7 @@ def effect_shadowy_steps(step_given, itself):
             for card in target_field:
                 card.effect(step.exile, card)
 def Shadowy_Steps():
-    return Tactic(ID.historical, "Shadowy Steps", rare.starter, 0, "Choose a friendly player to send it to your hand, reduce its cost by 1", effect_shadowy_steps, [])
+    return Tactic(ID.historical, "Shadowy Steps", rare.starter, 0, "Choose a friendly player to send it to your hand, reduce its cost by 1", effect_shadowy_steps, [], legal_target=target_in("Friendly Field"))
 
 def effect_specialization(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
@@ -781,7 +803,7 @@ def effect_aura_projection(step_given, itself):
                     to_remove.append(card)
             itself.Game.injure_step(to_remove)
 def Aura_Projection():
-    return Tactic(ID.fantasy, "Aura Projection", rare.starter, 3, "Give -1;-1 to a friendly player, then give -X;-X to all opposing players, with X your selected player's position stat", effect_aura_projection, [])
+    return Tactic(ID.fantasy, "Aura Projection", rare.starter, 3, "Give -1;-1 to a friendly player, then give -X;-X to all opposing players, with X your selected player's position stat", effect_aura_projection, [], legal_target=target_in("Friendly Field"))
 
 def effect_goblin_swarm(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
@@ -893,19 +915,18 @@ def effect_napping_martian(step_given, itself):
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         target_hand = itself.Game.dict_players_places[itself.owner]["Opposing Hand"]
         target_exiled = itself.Game.dict_players_places[itself.owner]["Opposing Exile"]
-        if len(target_field) > 0:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+        if any(costs_2_or_less(card) for card in target_field):
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=costs_2_or_less)
             target = target_field[target_number]
-            if target.cost <= 2:
-                target.remove_gear()
-                target.keywords = target.init_keywords
-                target.reset()
-                if len(target_hand) < 7:
-                    target.move_to(target_hand)
-                else:
-                    target.move_to(target_exiled)
-                    for card in target_field:
-                        card.effect(step.exile, card)
+            target.remove_gear()
+            target.keywords = target.init_keywords
+            target.reset()
+            if len(target_hand) < 7:
+                target.move_to(target_hand)
+            else:
+                target.move_to(target_exiled)
+                for card in target_field:
+                    card.effect(step.exile, card)
     check_keywords(step_given, itself)
 def Napping_Martian():
     return Player(ID.futuristic, "Napping Martian", rare.substitute, 2, 1, 2, "Entrance: Send an opposing player costing 2 or less to its hand", effect_napping_martian, [])
@@ -943,14 +964,13 @@ def General_Bzorg():
 def effect_small_vacuum(step_given, itself):
     if step_given == step.entrance:
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
-        if len(target_field) > 0:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+        if any(costs_2_or_less(card) for card in target_field):
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=costs_2_or_less)
             target = target_field[target_number]
-            if target.cost <= 2:
-                itself.give_stats(target.attack, target.defense)
-                target.give_stats(-target.attack, -target.defense)
-                if target.should_die():
-                    itself.Game.injure_step([target])
+            itself.give_stats(target.attack, target.defense)
+            target.give_stats(-target.attack, -target.defense)
+            if target.should_die():
+                itself.Game.injure_step([target])
     check_keywords(step_given, itself)
 def Small_Vacuum():
     return Player(ID.futuristic, "Small Vacuum", rare.substitute, 4, 1, 1, "Entrance: Steal the stats of an opposing player costing 2 or less", effect_small_vacuum, [])
@@ -996,34 +1016,31 @@ def effect_reprogram(step_given, itself):
         if target.should_die():
             itself.Game.injure_step([target])
 def Reprogram():
-    return Tactic(ID.futuristic, "Reprogram", rare.substitute, 1, "Last chance, Exchange a player's ATK and DEF", effect_reprogram, [key.last_chance])
+    return Tactic(ID.futuristic, "Reprogram", rare.substitute, 1, "Last chance, Exchange a player's ATK and DEF", effect_reprogram, [key.last_chance], legal_target=target_in("Friendly Field", "Opposing Field"))
 
 def effect_mini_disintegration(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     target_exiled = itself.Game.dict_players_places[itself.owner]["Opposing Exile"]
-    if len(target_field) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+    if any(wears_gear(card) for card in target_field):
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=wears_gear)
         target = target_field[target_number]
-        if not target.gear == None:
-            gear = target.gear
-            target.remove_gear()
-            gear.move_to(target_exiled)
-            if target.should_die():
-                itself.Game.injure_step([target])
-            for card in target_field:
-                card.effect(step.exile, card)
+        gear = target.gear
+        target.remove_gear()
+        gear.move_to(target_exiled)
+        if target.should_die():
+            itself.Game.injure_step([target])
+        for card in target_field:
+            card.effect(step.exile, card)
 def Mini_Disintegration():
-    return Tactic(ID.futuristic, "Mini Disintegration", rare.starter, 2, "Exile an opposing player's gear", effect_mini_disintegration, [])
+    return Tactic(ID.futuristic, "Mini Disintegration", rare.starter, 2, "Exile an opposing player's gear", effect_mini_disintegration, [], legal_target=target_in("Opposing Field", legal=wears_gear))
 
 def effect_electrotrap(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
-    if len([card for card in target_field if card.position == pos.attack]) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
-        target = target_field[target_number]
-        if target.position == pos.attack:
-            itself.Game.injure_step([target])
+    if any(is_attacking(card) for card in target_field):
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=is_attacking)
+        itself.Game.injure_step([target_field[target_number]])
 def Electrotrap():
-    return Tactic(ID.futuristic, "Electrotrap", rare.substitute, 3, "Injure an opposing player in attack position", effect_electrotrap, [])
+    return Tactic(ID.futuristic, "Electrotrap", rare.substitute, 3, "Injure an opposing player in attack position", effect_electrotrap, [], legal_target=target_in("Opposing Field", legal=is_attacking))
 
 def effect_laser_beam(step_given, itself):
     self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
@@ -1035,7 +1052,7 @@ def effect_laser_beam(step_given, itself):
         if target.should_die():
             itself.Game.injure_step([target])
 def Laser_Beam():
-    return Tactic(ID.futuristic, "Laser Beam", rare.substitute, 2, "Give -3;-3 to a player", effect_laser_beam, [])
+    return Tactic(ID.futuristic, "Laser Beam", rare.substitute, 2, "Give -3;-3 to a player", effect_laser_beam, [], legal_target=target_in("Friendly Field", "Opposing Field"))
 
 def effect_lightning_barrage(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
@@ -1075,7 +1092,7 @@ def effect_alien_abduction(step_given, itself):
             for card in target_field:
                 card.effect(step.exile, card)
 def Alien_Abduction():
-    return Tactic(ID.futuristic, "Alien Abduction", rare.starter, 3, "Last chance, Send an opposing player to its hand", effect_alien_abduction, [key.last_chance])
+    return Tactic(ID.futuristic, "Alien Abduction", rare.starter, 3, "Last chance, Send an opposing player to its hand", effect_alien_abduction, [key.last_chance], legal_target=target_in("Opposing Field"))
 
 def effect_lost_aliens(step_given, itself):
     other_player = "Player 2" if itself.owner == "Player 1" else "Player 1"
@@ -1346,7 +1363,7 @@ def effect_actually_fine(step_given, itself):
     target.move_to(target_bench)
     target.give_stats(-1, -1)
 def Actually_Fine():
-    return Tactic(ID.monstrous, "Actually Fine", rare.starter, 3, "Return a player from your hospital to your bench, give it -1;-1", effect_actually_fine, []) 
+    return Tactic(ID.monstrous, "Actually Fine", rare.starter, 3, "Return a player from your hospital to your bench, give it -1;-1", effect_actually_fine, [], legal_target=target_in("Friendly Hospital")) 
 
 def effect_floor_is_lava(step_given, itself):
     to_remove = []
@@ -1396,7 +1413,7 @@ def effect_sketchy_miracle(step_given, itself):
     itself.Game.thinking[itself.owner][0] = 0
     itself.Game.send_thinking(itself.owner)
 def Sketchy_Miracle():
-    return Tactic(ID.monstrous, "Sketchy Miracle", rare.substitute, 1, "Lose all your thinking, then play a player from your hospital that costs less", effect_sketchy_miracle, [])
+    return Tactic(ID.monstrous, "Sketchy Miracle", rare.substitute, 1, "Lose all your thinking, then play a player from your hospital that costs less", effect_sketchy_miracle, [], legal_target=sketchy_miracle_target)
 
 def effect_soul_fog(step_given, itself):
     target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
@@ -1453,7 +1470,7 @@ def effect_rise_of_the_deads(step_given, itself):
         else:
             target.play_effect(pos.defense)
 def Rise_of_the_Deads():
-    return Tactic(ID.monstrous, "Rise Of The Deads", rare.star, 8, "Play 5 players from your hospital", effect_rise_of_the_deads, [])
+    return Tactic(ID.monstrous, "Rise Of The Deads", rare.star, 8, "Play 5 players from your hospital", effect_rise_of_the_deads, [], legal_target=target_in("Friendly Hospital"))
 
 def effect_small_sacrifice(step_given, itself):
     self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
@@ -1469,7 +1486,7 @@ def effect_small_sacrifice(step_given, itself):
         to_remove.append(other_target)
         itself.Game.injure_step(to_remove)
 def Small_Sacrifice():
-    return Tactic(ID.monstrous, "Small Sacrifice", rare.substitute, 3, "Last chance, Injure a friendly (chosen first) and opposing player (both must happen)", effect_small_sacrifice, [key.last_chance])
+    return Tactic(ID.monstrous, "Small Sacrifice", rare.substitute, 3, "Last chance, Injure a friendly (chosen first) and opposing player (both must happen)", effect_small_sacrifice, [key.last_chance], legal_target=target_on_both_fields)
 
 def effect_thin_dirt(step_given, itself):
     for n in range(3):

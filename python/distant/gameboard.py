@@ -92,7 +92,11 @@ class Gameboard:
     def submit_target(self, place_name, number):
         """Called when something is clicked while targeting; ignored if not a valid target."""
         tag, places, have_to_select, _ = self.target_request
-        if place_name in places or (place_name == "Infos" and not have_to_select):
+        if place_name == "Infos":
+            allowed = not have_to_select
+        else:
+            allowed = place_name in places and self.dict_places[place_name][number] in self.target_cards
+        if allowed:
             self.targeting = False
             self.target_request = None
             self.target_cards = []
