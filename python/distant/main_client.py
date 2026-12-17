@@ -18,7 +18,8 @@ def process_inbox(root, gameboard, inbox):
     Tkinter must only be touched from the main thread, so the connection thread never calls
     the Gameboard: it only fills the inbox.
     """
-    while True:
+    gameboard.paused = False
+    while not gameboard.paused:
         try:
             instruction = inbox.get_nowait()
         except queue.Empty:
@@ -33,7 +34,10 @@ def process_inbox(root, gameboard, inbox):
             gameboard.act_on(instruction)
         except Exception:
             print(f"Error while handling {instruction}:\n{traceback.format_exc()}")
-    root.after(POLL_MS, process_inbox, root, gameboard, inbox)
+        if gameboard.pause_ms > 0:
+            gameboard.paused = True  # let an animation finish before applying what follows
+    delay, gameboard.pause_ms = gameboard.pause_ms or POLL_MS, 0
+    root.after(delay, process_inbox, root, gameboard, inbox)
 
 
 def main():

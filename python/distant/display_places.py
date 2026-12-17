@@ -3,6 +3,7 @@ from tkinter import ttk
 import numpy as np
 import json
 from tools import pos
+from animations import Glow, GLOW_COLOR
 
 class GraphicPlace:
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
@@ -50,6 +51,43 @@ class FieldPlace(GraphicPlace):
                          background=self.background, borderwidth=2, relief="groove")
             slot.grid(column=i, row=0, padx=5, pady=5)
             slot.lower()  # cards placed in the same cell are drawn on top of it
+        # Totals used for scoring, in the empty space on the left of the field
+        totals = Frame(self.frame, background=self.background, borderwidth=2, relief="groove")
+        totals.grid(column=self.column, row=self.row, sticky=W, padx=15)
+        self.total_attack = self.create_total(totals, "ATK", "darkred", 0)
+        self.total_defense = self.create_total(totals, "DEF", "darkgreen", 2)
+
+    def create_total(self, box, title, color, row):
+        variable = IntVar(value=0)
+        Label(box, text=title, background=self.background, foreground=color, font=("Arial", 14, "bold")).grid(row=row, column=0, padx=10, pady=(5, 0))
+        Label(box, textvariable=variable, background=self.background, foreground=color, font=("Arial", 30, "bold"), width=3).grid(row=row + 1, column=0, padx=10, pady=(0, 5))
+        return variable
+
+    def refresh_totals(self):
+        """Attack of the attacking players, defense of the defending ones."""
+        self.total_attack.set(sum(card.attack.get() for card in self if card.position == pos.attack))
+        self.total_defense.set(sum(card.defense.get() for card in self if card.position == pos.defense))
+
+class LastTactic(GraphicPlace):
+    """Shows the last tactic a team played, in the empty space on the right of its field."""
+    def __init__(self, Gameboard, frame, background, row, column, name):
+        super().__init__(Gameboard, frame, background, row, column, Gameboard.card_width + 10, Gameboard.card_height + 10, name)
+
+    def display(self):
+        self.graphic = Frame(self.frame, background=self.background, width=self.width, height=self.height)
+        self.graphic.grid_propagate(False)
+        self.graphic.grid(column=self.column, row=self.row, sticky=E)
+        slot = Frame(self.graphic, width=self.Gameboard.card_width, height=self.Gameboard.card_height,
+                     background=self.background, borderwidth=2, relief="groove")
+        slot.grid(column=0, row=0, padx=5, pady=5)
+        Label(slot, text="Last tactic", background=self.background, foreground="gray40", font=("Arial", 11)).place(relx=0.5, rely=0.5, anchor="center")
+
+    def show(self, card):
+        for old_card in list(self):
+            old_card.remove_from_place()
+            old_card.graphic.destroy()
+        card.action_effect = lambda: None  # only there to be read: clicking it does nothing
+        card.move_to(self)
 
 class ButtonPlace(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
@@ -141,6 +179,10 @@ class GraphicDeck(GraphicPlace):
         self.text_deck.grid(column=0, row=0)
         self.ncards = Label(self.graphic, textvariable=self.display_size, background=self.background, foreground=self.text_color)
         self.ncards.grid(column=0, row=1)
+        self.glow = Glow([self.graphic, self.text_deck, self.ncards], self.background)
+
+# Background of the infos panel for each goal difference (a 3-goal lead wins the game)
+LEAD_COLOR = {-2: "#F4A090", -1: "#F9D3C4", 1: "#D3EFB8", 2: "#A0DC84"}
 
 class GenInfo(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
@@ -159,7 +201,7 @@ class GenInfo(GraphicPlace):
         self.create_infos()
     
     def create_infos(self):
-        self.general_info_button = Button(self.graphic, text="End turn", background=self.background, command=self.action)
+        self.general_info_button = Button(self.graphic, text="Please wait", state="disabled", background="lightgray", command=self.action)
         self.general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2)
         self.text_instructions = Text(self.graphic, background=self.background, height=5, width=40, wrap="word", font=("Arial", 15), padx=5, pady=5)
         self.text_instructions.tag_configure("center", justify='center')
@@ -175,6 +217,28 @@ class GenInfo(GraphicPlace):
         friendly_thinking.grid(column=0, row=3)
         turn_number = Label(self.graphic, textvariable=self.display_turn, background=self.background, foreground="darkblue", font=("Arial", 12, "bold"))
         turn_number.grid(column=1, row=3)
+        self.button_glow = Glow([self.general_info_button], self.background)
+        self.score_glow = Glow([friendly_score], self.background)
+        self.opp_score_glow = Glow([opposing_score], self.background)
+        self.lead_widgets = [self.graphic, self.text_instructions, friendly_thinking, turn_number]
+
+    def update_scores(self, own, opponent):
+        """Color the panel by who leads, then flash the score that changed: green for good news, red for bad."""
+        self.show_lead(own - opponent)
+        for variable, new, glow, sign in ((self.display_score, own, self.score_glow, 1), (self.display_opp_score, opponent, self.opp_score_glow, -1)):
+            change = (new - variable.get()) * sign
+            variable.set(new)
+            if change != 0:
+                glow.start(GLOW_COLOR["gain" if change > 0 else "loss"], duration_ms=2400, times=3)
+
+    def show_lead(self, lead):
+        """Green when ahead, red when behind, stronger at 2 goals: one more ends the game."""
+        color = LEAD_COLOR.get(max(-2, min(lead, 2)), self.background)
+        for widget in self.lead_widgets:
+            widget.configure(background=color)
+        for glow in (self.score_glow, self.opp_score_glow):
+            glow.base_color = color  # the color the flashes come back to
+            glow.set_color(color)
 
     def update_instructions(self, text):
         self.text_instructions['state'] = 'normal'
@@ -182,14 +246,43 @@ class GenInfo(GraphicPlace):
         self.text_instructions.insert(1.0, text)
         self.text_instructions['state'] = 'disabled'
 
+    def button_state(self):
+        """(text, enabled) of the button: what a click does right now. Must match action()."""
+        board = self.Gameboard
+        if board.game_over:
+            return "Game over", False
+        if board.mulliganing:
+            return "End mulligan", True
+        if board.targeting:
+            _, _, have_to_select, button_text = board.target_request
+            return ("Choose a target", False) if have_to_select else (button_text, True)
+        if board.choosing_position:
+            return "Cancel", True
+        if board.active_player == board.opposing_player:
+            return "Opponent's turn", False
+        if board.interactive and board.active_player == board.player:
+            return "End turn", True
+        return "Please wait", False
+
+    def refresh_button(self):
+        text, enabled = self.button_state()
+        button = self.general_info_button
+        button.configure(text=text)
+        # The color is only touched when the state changes, to leave a running glow alone
+        if enabled != (button["state"] == "normal"):
+            self.button_glow.stop()
+            button.configure(state="normal" if enabled else "disabled", background=self.background if enabled else "lightgray")
+
     def action(self):
+        if self.Gameboard.paused:
+            return
         if self.Gameboard.mulliganing:
             self.Gameboard.end_mulligan()
         elif self.Gameboard.targeting:
             self.Gameboard.submit_target(self.name, -999)
         elif self.Gameboard.choosing_position:
             self.Gameboard.submit_position(pos.none)
-        elif self.Gameboard.interactive:
+        elif self.Gameboard.interactive and self.Gameboard.active_player == self.Gameboard.player:
             self.confirm_end_turn()
 
     def confirm_end_turn(self):
@@ -200,11 +293,19 @@ class GenInfo(GraphicPlace):
         def end_turn():
             popup.destroy()
             self.Gameboard.interactive = False
+            self.refresh_button()
             self.Gameboard.send({"action": "info_button", "name": self.name})
 
-        Label(popup, text="Are you sure you want to end your turn?", background="khaki", font=("Arial", 14)).grid(row=0, column=0, columnspan=2, padx=30, pady=20)
+        def give_up():
+            popup.destroy()
+            self.Gameboard.interactive = False
+            self.refresh_button()
+            self.Gameboard.send({"action": "give_up"})
+
+        Label(popup, text="Are you sure you want to end your turn?", background="khaki", font=("Arial", 14)).grid(row=0, column=0, columnspan=3, padx=30, pady=20)
         Button(popup, text="End turn", command=end_turn, font=("Arial", 12)).grid(row=1, column=0, padx=20, pady=(0, 20))
         Button(popup, text="Cancel", command=popup.destroy, font=("Arial", 12)).grid(row=1, column=1, padx=20, pady=(0, 20))
+        Button(popup, text="Give up", command=give_up, font=("Arial", 12), background="darkred", foreground="white").grid(row=1, column=2, padx=20, pady=(0, 20))
         popup.wait_visibility()
         popup.grab_set()  # nothing else can be clicked until this is answered
             

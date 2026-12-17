@@ -399,7 +399,7 @@ def effect_last_emperor(step_given, itself):
             itself.Game.send(itself.Game.active_player, {"action": "activate_all"})
             itself.Game.thinking[itself.owner][0] = itself.Game.round + itself.Game.bonus_thinking[itself.owner]
             itself.Game.thinking[itself.owner][1] = itself.Game.round + itself.Game.bonus_thinking[itself.owner]
-            itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
+            itself.Game.send_thinking(itself.owner)
     check_keywords(step_given, itself)
 def Last_Emperor():
     return Player(ID.historical, "Last Emperor", rare.star, 10, 5, 5, "Entrance: If you are losing, start a new turn", effect_last_emperor, [])
@@ -575,7 +575,7 @@ def effect_elise_ice_princess(step_given, itself):
         thinking = itself.Game.thinking[itself.owner][0]
         if thinking > 0:
             itself.Game.thinking[itself.owner][0] = 0
-            itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": 0})
+            itself.Game.send_thinking(itself.owner)
             itself.Game.summon(itself.owner, Iceman(thinking), position=pos.attack)
     check_keywords(step_given, itself)
 def Elise_Ice_Princess():
@@ -599,7 +599,7 @@ def effect_wizard_apprentice(step_given, itself):
     if step_given == step.start_turn:
         thinking = itself.Game.thinking[itself.owner][0]
         itself.Game.thinking[itself.owner][0] = thinking + 1
-        itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": thinking + 1})
+        itself.Game.send_thinking(itself.owner)
     check_keywords(step_given, itself)
 def Wizard_Apprentice():
     return Player(ID.fantasy, "Wizard Apprentice", rare.substitute, 2, 1, 2, "Gain 1 thinking at the start of your turn", effect_wizard_apprentice, [])
@@ -650,7 +650,7 @@ def effect_morphing_chimera(step_given, itself):
     if step_given == step.entrance:
         thinking = itself.Game.thinking[itself.owner][0]
         itself.Game.thinking[itself.owner][0] = 0
-        itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": 0})
+        itself.Game.send_thinking(itself.owner)
         itself.give_stats(-itself.attack + thinking, -itself.defense + thinking)
         if itself.should_die():
             itself.Game.injure_step([itself])
@@ -676,7 +676,7 @@ def Wooden_Chest():
 def effect_ancient_professor(step_given, itself):
     if step_given == step.entrance:
         itself.Game.thinking[itself.owner][0] = itself.Game.round
-        itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
+        itself.Game.send_thinking(itself.owner)
     check_keywords(step_given, itself)
 def Ancient_Professor():
     return Player(ID.fantasy, "Ancient Professor", rare.starter, 8, 4, 5, "Entrance: Sets your thinking to the turn number", effect_ancient_professor, [])
@@ -743,7 +743,7 @@ def Magic_Mirror():
 
 def effect_mystical_dance(step_given, itself):
         itself.Game.thinking[itself.owner][0] += 3
-        itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner][0]})
+        itself.Game.send_thinking(itself.owner)
 def Mystical_Dance():
     return Tactic(ID.fantasy, "Mystical Dance", rare.substitute, 2, "Gain 3 thinking this turn", effect_mystical_dance, [])
 
@@ -976,10 +976,11 @@ def effect_time_rewind(step_given, itself):
     other_score = itself.Game.score[other_player]
     self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
-    self_attack = sum([card.attack for card in self_field])
-    other_attack = sum([card.attack for card in other_field])
-    self_defense = sum([card.defense for card in self_field])
-    other_defense = sum([card.defense for card in other_field])
+    # Same totals as for scoring: attack of the attackers, defense of the defenders
+    self_attack = sum([card.attack for card in self_field if card.position == pos.attack])
+    other_attack = sum([card.attack for card in other_field if card.position == pos.attack])
+    self_defense = sum([card.defense for card in self_field if card.position == pos.defense])
+    other_defense = sum([card.defense for card in other_field if card.position == pos.defense])
     if (self_score < other_score) and (self_attack < other_attack) and (self_defense < other_defense) and (itself.Game.round < 8):
         itself.Game.remove_goal(other_player)
 def Time_Rewind():
@@ -1364,9 +1365,9 @@ def effect_sketchy_miracle(step_given, itself):
     current_thinking = itself.Game.thinking[itself.owner][0]
     playable_target_hospital = [card for card in target_hospital if card.cost <= current_thinking]
     if len(playable_target_hospital) == 0:
-        itself.Game.send(itself.owner, {"action": "message", "text": f"Sketchy Miracle: no player in your hospital costs {current_thinking} or less, so nothing is played (your thinking is still lost)"})
+        itself.Game.notify(itself.owner, f"Sketchy Miracle: no player in your hospital costs {current_thinking} or less, so nothing is played (your thinking is still lost)")
         itself.Game.thinking[itself.owner][0] = 0
-        itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
+        itself.Game.send_thinking(itself.owner)
         return
     if itself.Game.active_player == itself.owner:
         if len(playable_target_hospital) > 0:
@@ -1393,7 +1394,7 @@ def effect_sketchy_miracle(step_given, itself):
     else:
         target.play_effect(pos.defense)
     itself.Game.thinking[itself.owner][0] = 0
-    itself.Game.send(itself.owner, {"action": "update_thinking", "thinking": itself.Game.thinking[itself.owner]})
+    itself.Game.send_thinking(itself.owner)
 def Sketchy_Miracle():
     return Tactic(ID.monstrous, "Sketchy Miracle", rare.substitute, 1, "Lose all your thinking, then play a player from your hospital that costs less", effect_sketchy_miracle, [])
 
@@ -1405,7 +1406,8 @@ def effect_soul_fog(step_given, itself):
     to_exile = []
     done = False
     while not done:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Hand"])
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Hand"], button=f"Exile {len(to_exile)} card(s)",
+                                                                 message="Soul Fog: click the cards to exile (again to unselect).\nClick the button above when done")
         if target_place != "Infos":
             target_card = target_hand[target_number]
             if not target_card in to_exile:

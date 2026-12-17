@@ -16,6 +16,13 @@ def configure_style(style):
     style.configure("BigDefense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 24, "bold"))
     style.map("Defense.TButton", background=[("disabled", "mintcream")], foreground=[("disabled", "darkgreen")])
 
+    # Stats on a card: black as printed, green if higher, red if lower
+    for kind in ("Attack", "Defense"):
+        for change, color, size in (("Same", "black", 8), ("Up", "#006400", 11), ("Down", "#B00000", 11)):
+            name = f"{change}.{kind}.TButton"
+            style.configure(name, foreground=color, font=("Arial", size, "bold"))
+            style.map(name, foreground=[("disabled", color)])
+
 class State:
     def __init__(self):
         self.base = "BASE"

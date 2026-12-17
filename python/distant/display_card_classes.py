@@ -2,6 +2,10 @@ import numpy as np
 from tkinter import *
 from tkinter import ttk
 from tools import *
+from animations import Animation, Glow, GLOW_COLOR, float_text, mix_colors, round_trip
+
+RING_WIDTH = 4  # outer ring of a card: gold if it can be targeted, blue if it can be played
+RING_COLOR = {"target": "gold", "playable": "deepskyblue"}
 
 class DisplayCard():
     def __init__(self, Identity, Name, Rarity, Cost, Description, Type, Position=pos.none):
@@ -16,6 +20,11 @@ class DisplayCard():
         self.number = -999
         self.place = None
         self.type = Type
+        self.playable = False
+        self.ring = None  # "target", "playable" or None
+        self.flash_strength = 0  # 0: normal border, 1: fully in the combat color
+        self.flash_animation = None
+        self.n_floating = 0
         
     def __str__(self):
         return f"({self.cost.get()}) {self.name}"
@@ -26,7 +35,8 @@ class DisplayCard():
     def tkinter_display_base(self, frame):
         self.display_cost = IntVar()
         self.display_cost.set(self.cost)
-        self.graphic = Frame(frame, bg=dict_pos_color[self.position], width=self.Gameboard.card_width, height=self.Gameboard.card_height)
+        self.graphic = Frame(frame, width=self.Gameboard.card_width, height=self.Gameboard.card_height, highlightthickness=RING_WIDTH)
+        self.paint_border()
         background_inner = dict_ID_color[self.ID]
         self.graphic.grid_propagate(False)
         self.graphic.grid_rowconfigure(0, weight=1)
@@ -35,7 +45,7 @@ class DisplayCard():
         self.inner_card.grid_rowconfigure(2, weight=1)
         self.inner_card.grid_columnconfigure(0, weight=5)
         self.inner_card.grid_columnconfigure(1, weight=1)
-        self.inner_card.grid(column=0, row=0, padx=10, pady=10, sticky=(N, S, E, W))
+        self.inner_card.grid(column=0, row=0, padx=10 - RING_WIDTH, pady=10 - RING_WIDTH, sticky=(N, S, E, W))
         self.inner_card.bind("<Button-1>", lambda e: self.action_effect())
         self.name_wdg = Label(self.inner_card, text=self.name, background=dict_ID_color[self.ID], font=("Arial", 9, "bold"), foreground=dict_rare_color[self.rare])
         self.name_wdg.grid(column=0, row=0, sticky=(W))
@@ -52,7 +62,36 @@ class DisplayCard():
         self.description_wdg['state'] = 'disabled'
         self.description_wdg.grid(column=0, row=2, columnspan=2)
         self.description_wdg.bind("<Button-1>", lambda e: self.action_effect())
+        self.glow = Glow([self.inner_card, self.name_wdg, self.cost_wdg, self.type_wdg, self.description_wdg], background_inner)
         return self.graphic
+
+    def paint_border(self):
+        """Border: position color inside, ring (target/playable) outside, both covered by a combat flash."""
+        border = dict_pos_color[self.position]
+        ring = RING_COLOR.get(self.ring, border)
+        if self.flash_strength > 0:
+            border = mix_colors(self.graphic, border, dict_pos_color["COMBAT"], self.flash_strength)
+            ring = mix_colors(self.graphic, ring, dict_pos_color["COMBAT"], self.flash_strength)
+        self.graphic.config(bg=border, highlightbackground=ring, highlightcolor=ring)
+
+    def set_ring(self, ring):
+        if ring != self.ring:
+            self.ring = ring
+            self.paint_border()
+
+    def flash_border(self):
+        def apply(progress):
+            self.flash_strength = round_trip(progress * 2 % 1)  # two flashes
+            self.paint_border()
+        if self.flash_animation != None:
+            self.flash_animation.cancel()
+        self.flash_animation = Animation(self.graphic, 1200, apply)
+
+    def float_stats(self, attack, defense, color):
+        def end():
+            self.n_floating -= 1
+        float_text(self.graphic, f"{attack:+d} / {defense:+d}", color, slot=self.n_floating % 3, on_click=self.action_effect, on_end=end)
+        self.n_floating += 1
     
     def tkinter_display(self, frame):
         self.tkinter_display_base(frame)
@@ -96,6 +135,8 @@ class DisplayCard():
         self.add_to(place)
         
     def action_effect(self):
+        if self.Gameboard.paused:
+            return
         print(f"Action effect for {self.name} at number {self.number} and place {self.place.name}")
         if self.Gameboard.deck_app != None:
             n_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.ID == self.ID])
@@ -116,11 +157,14 @@ class DisplayCard():
             
     def change_position(self, new_position):
         self.position = new_position
-        self.graphic.config(bg=dict_pos_color[self.position])
+        self.paint_border()
 
 class DisplayPlayerGear(DisplayCard):
-    def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Type, Position=pos.none):
+    def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Type, Position=pos.none, base_attack=None, base_defense=None):
         super().__init__(Identity, Name, Rarity, Cost, Description, Type, Position)
+        # Printed stats, to show in color those that have changed
+        self.base_attack = ATK if base_attack is None else base_attack
+        self.base_defense = DEF if base_defense is None else base_defense
         self.attack = IntVar()
         self.attack.set(ATK)
         self.defense = IntVar()
@@ -145,6 +189,13 @@ class DisplayPlayerGear(DisplayCard):
         self.defense_button.grid(column=1, row=0, sticky=(N, S, E, W))
         if (self.deactivated or self.position == pos.attack):
             self.defense_button.state(["disabled"])
+        self.color_stats()
+
+    def color_stats(self):
+        for button, style, value, base in ((self.attack_button, "Attack.TButton", self.attack.get(), self.base_attack),
+                                           (self.defense_button, "Defense.TButton", self.defense.get(), self.base_defense)):
+            change = "Up." if value > base else ("Down." if value < base else "Same.")
+            button.configure(style=change + style)
             
     def position_window(self):
         self.Gameboard.popup = Toplevel(self.Gameboard.root)
@@ -162,6 +213,8 @@ class DisplayPlayerGear(DisplayCard):
         self.Gameboard.popup.grid_rowconfigure(1, weight=1)
 
     def change_button_effect(self):
+        if self.Gameboard.paused:
+            return
         self.Gameboard.send({"action": "position_decision", "place": self.place.name, "number": self.number})
         self.Gameboard.popup.destroy()
         
@@ -187,7 +240,7 @@ class DisplayPlayerGear(DisplayCard):
 
     def change_position(self, new_position):
         self.position = new_position
-        self.graphic.config(bg=dict_pos_color[self.position])
+        self.paint_border()
         if self.deactivated == False:
             if self.position == pos.attack:
                 self.attack_button.state(["!disabled"])
@@ -199,11 +252,18 @@ class DisplayPlayerGear(DisplayCard):
     def change_stats(self, new_attack, new_defense):
         self.attack.set(new_attack)
         self.defense.set(new_defense)
+        self.color_stats()
         
     def give_stats(self, attack, defense):
         self.change_stats(self.attack.get() + attack, self.defense.get() + defense)
+        total = attack + defense
+        color = GLOW_COLOR["gain" if total > 0 else ("loss" if total < 0 else "mixed")]
+        self.glow.start(color)
+        self.float_stats(attack, defense, color)
         
     def attack_effect(self):
+        if self.Gameboard.paused:
+            return
         if self.Gameboard.choosing_position and self.place.name == "Friendly Hand":
             self.Gameboard.submit_position(pos.attack)
         elif self.Gameboard.interactive and not (self.Gameboard.targeting or self.Gameboard.choosing_position):
@@ -211,6 +271,8 @@ class DisplayPlayerGear(DisplayCard):
             self.Gameboard.send(data)
         
     def defense_effect(self):
+        if self.Gameboard.paused:
+            return
         if self.Gameboard.choosing_position and self.place.name == "Friendly Hand":
             self.Gameboard.submit_position(pos.defense)
         elif self.Gameboard.interactive and not (self.Gameboard.targeting or self.Gameboard.choosing_position):

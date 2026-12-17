@@ -54,6 +54,8 @@ class Deck(Place):
             else:
                 card = card_to_draw
             print("Player {} draws {}".format(self.owner, card.name))
+            if self.Game.round > 0:  # not for the starting hand and the mulligan
+                self.Game.send(self.owner, {"action": "draw"})
             target_hand = self.Game.dict_players_places[self.owner]["Friendly Hand"]
             target_field = self.Game.dict_players_places[self.owner]["Friendly Field"]
             target_exiled = self.Game.dict_players_places[self.owner]["Friendly Exile"]

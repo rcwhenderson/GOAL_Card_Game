@@ -38,6 +38,7 @@ class Card:
         self.place = place
         self.number = len(place.cards)
         place.cards.append(self)
+        self.Game.deck_changed(place)
         
     def remove_from_place(self):
         if self.place in self.Game.list_graphic_places:
@@ -47,6 +48,7 @@ class Card:
             # Keep numbers equal to list indices, as the clients do on their side.
             for i, card in enumerate(self.place.cards):
                 card.number = i
+            self.Game.deck_changed(self.place)
         self.place = None
         self.number = -999
         
@@ -65,7 +67,7 @@ class Card:
             reduction = len([friendly_field[i] for i in range(len(friendly_field)) if key.reduce_gear_cost in friendly_field[i].all_keywords()]) if self.type == typecard.gear else 0
             real_cost = max(self.cost - reduction, 0)
             self.Game.thinking[self.owner][0] -= real_cost
-            self.Game.send(self.owner, {"action": "update_thinking", "thinking": self.Game.thinking[self.owner]})
+            self.Game.send_thinking(self.owner)
         if hasattr(self, "effect"):
             self.effect(step.entrance, self)
         step_played = step.player_played if self.type == typecard.player else (step.tactic_played if self.type == typecard.tactic else step.gear_played)
@@ -82,6 +84,8 @@ class Card:
         if hasattr(self, "attack"):
             data["attack"] = self.attack
             data["defense"] = self.defense
+            data["base_attack"] = self.base_attack
+            data["base_defense"] = self.base_defense
         return data
 
     def change_cost(self, new_cost):
@@ -101,6 +105,8 @@ class Player(Card):
         self.defense = DEF
         self.init_attack = ATK
         self.init_defense = DEF
+        self.base_attack = ATK  # printed stats: never change, unlike init_attack/init_defense
+        self.base_defense = DEF
         self.init_cost = Cost
         self.tired = True
         self.gear = None
@@ -118,14 +124,15 @@ class Player(Card):
     def combat(self, opponent):
         self.tired = True
         to_remove = []
+        self.Game.send_cards_event("combat", [self, opponent])
         # Damage is simultaneous: both amounts come from the stats before the fight,
-        # and each hits both stats of the other player.
+        # and each only lowers the position stat of the other player.
         damage_to_opponent = self.get_position_stat()
         damage_to_self = opponent.get_position_stat() if not (key.distance in self.all_keywords()) else 0
         if damage_to_self > 0:
-            self.give_stats(-damage_to_self, -damage_to_self)
+            self.give_position_stat(-damage_to_self)
         if damage_to_opponent > 0:
-            opponent.give_stats(-damage_to_opponent, -damage_to_opponent)
+            opponent.give_position_stat(-damage_to_opponent)
         if opponent.should_die():
             to_remove.append(opponent)
         else:
@@ -198,6 +205,7 @@ class Player(Card):
     def add_gear(self, gear):
         self.gear = gear
         self.give_stats(gear.attack, gear.defense)
+        self.Game.send_card_update(self, {"action": "gear_equipped"})
         self.descript += "\nGEAR: " + gear.descript
         self.Game.send_card_update(self, {"action": "new_description", "description": self.descript})
 
@@ -216,6 +224,8 @@ class Gear(Card):
         self.defense = DEF
         self.init_attack = ATK
         self.init_defense = DEF
+        self.base_attack = ATK  # printed stats: never change, unlike init_attack/init_defense
+        self.base_defense = DEF
         self.init_cost = Cost
         self.tired = True
         self.gear = None
@@ -229,15 +239,14 @@ class Gear(Card):
         from_hand = (self.place == self.Game.dict_players_places[self.owner]["Friendly Hand"])
         if len([target_field.cards[i] for i in range(len(target_field.cards)) if target_field.cards[i].gear == None]) > 0:
             self.change_position(pos.highlighted)
-            gear_target_place, gear_target_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced, message=f"Choose the player who will wear {self.name}")
+            gear_target_place, gear_target_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced, message=f"Choose the player who will wear {self.name}", valid=lambda card: card.gear == None)
+            while forced and target_field[gear_target_number].gear != None:
+                gear_target_place, gear_target_number = self.Game.ask_for_target(self.owner, ["Friendly Field"], forced, message=f"This player already wears a gear: choose another one for {self.name}", valid=lambda card: card.gear == None)
             self.change_position(pos.none)
             if gear_target_place == "Friendly Field" and target_field[gear_target_number].gear == None:
                 gear_target = target_field[gear_target_number]
                 self.remove_from_place()
                 gear_target.add_gear(self)
-                self.once_card_played(change_thinking=(from_hand & (not self.Game.last_chance)))
-            elif forced:
-                self.remove_from_place()
                 self.once_card_played(change_thinking=(from_hand & (not self.Game.last_chance)))
         else:
             if forced:
@@ -262,6 +271,9 @@ class Tactic(Card):
     def play_effect(self, position=pos.none, forced=False):
         from_hand = (self.place == self.Game.dict_players_places[self.owner]["Friendly Hand"])
         self.remove_from_place()
+        self.position = pos.none  # it was highlighted if chosen as a Last chance card
+        for player in ("Player 1", "Player 2"):
+            self.Game.send(player, {"action": "tactic_played", "player": self.owner, "card": self.display_data()})
         self.once_card_played(change_thinking=(from_hand & (not self.Game.last_chance)))
     
     def display_card(self):

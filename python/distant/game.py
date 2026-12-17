@@ -15,6 +15,7 @@ class GOALGame:
         self.game_over = False
         self.in_mulligan = False
         self.mulligan_done = {"Player 1": False, "Player 2": False}
+        self.notice_sent = False  # a message the next hint must not replace
         self.deck_names = {"Player 1": "", "Player 2": ""}
         self.pending_position = {"Player 1": None, "Player 2": None}  # card waiting for its position
         self.dict_addr = {}
@@ -94,6 +95,43 @@ class GOALGame:
         print(f"Putting {instructions} in queue of {player}")
         self.dict_queues[self.dict_addr[player]].put(json.dumps(instructions))
 
+    def send_thinking(self, player):
+        """Show a player their current thinking (left / total)."""
+        self.send(player, {"action": "update_thinking", "thinking": self.thinking[player]})
+
+    def notify(self, player, text):
+        """Send a message that stays on screen instead of the hint for the current action."""
+        self.notice_sent = True
+        self.send(player, {"action": "message", "text": text})
+
+    def playable_cards(self, player):
+        """The hand cards a player can pay for, gears only if someone can wear them."""
+        free_for_gear = any(card.gear == None for card in self.dict_players_places[player]["Friendly Field"])
+        return [card for card in self.dict_players_places[player]["Friendly Hand"]
+                if self.real_cost(player, card) <= self.thinking[player][0] and (card.type != typecard.gear or free_for_gear)]
+
+    def send_deck_size(self, player, deck):
+        self.send(player, {"action": "deck_size", "place": self.place_mapping[deck][player], "size": len(deck)})
+
+    def deck_changed(self, place):
+        """Called when a card enters or leaves a place: if it is a deck, show its new size to both players."""
+        if self.started and place in (self.P1_Deck, self.P2_Deck):  # not while the decks are being filled
+            for player in ("Player 1", "Player 2"):
+                self.send_deck_size(player, place)
+
+    def send_playable(self, player):
+        self.send(player, {"action": "playable", "numbers": [card.number for card in self.playable_cards(player)]})
+
+    def hint(self, player):
+        """What the active player can still do this turn."""
+        field = self.dict_players_places[player]["Friendly Field"]
+        if self.playable_cards(player):
+            return "Want to play a card? Click on it!"
+        targets = [card for card in self.dict_players_places[player]["Opposing Field"] if key.untargetable_combat not in card.all_keywords()]
+        if targets and any(self.can_attack(card) for card in field):
+            return "Don't forget to attack!"
+        return "Not much left to do..."
+
     def send_card_update(self, card, message):
         """Send a change to a card to both players, for those who can see the card."""
         if card.place not in self.list_graphic_places:
@@ -102,6 +140,15 @@ class GOALGame:
             place_name = self.place_mapping[card.place][player]
             if place_name != "Opposing Hand":
                 self.send(player, {**message, "place": place_name, "number": card.number})
+
+    def send_cards_event(self, action, cards):
+        """Tell both players that something happens to several cards at once (combat, injuries)."""
+        cards = [card for card in cards if card.place in self.list_graphic_places]
+        for player in ("Player 1", "Player 2"):
+            visible = [{"place": self.place_mapping[card.place][player], "number": card.number} for card in cards
+                       if self.place_mapping[card.place][player] != "Opposing Hand"]
+            if visible:
+                self.send(player, {"action": action, "cards": visible})
 
     def start_game(self, dict_addr, dict_queues):
         self.dict_addr = dict_addr
@@ -157,8 +204,8 @@ class GOALGame:
         self.start_new_round()
         self.send("Player 1", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
         self.send("Player 2", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
-        self.send("Player 1", {"action": "update_thinking", "thinking": self.thinking["Player 1"]})
-        self.send("Player 2", {"action": "update_thinking", "thinking": self.thinking["Player 2"]})
+        self.send_thinking("Player 1")
+        self.send_thinking("Player 2")
         self.send(self.other_player(self.active_player), {"action": "dont_interact"})
         self.start_turn()
 
@@ -180,9 +227,10 @@ class GOALGame:
             if card in field:
                 card.effect(step.start_turn, card)
         self.send(player, {"action": "interact"})
-        self.send(player, {"action": "message", "text": own_notice + "Your turn: play cards, attack, then click End turn"})
+        self.send(player, {"action": "message", "text": own_notice + "Your turn! " + self.hint(player)})
         self.send(self.other_player(player), {"action": "message", "text": opponent_notice + "Opponent's turn..."})
         self.refresh_buttons(player)
+        self.send_playable(player)
 
     def can_attack(self, card):
         return not card.tired and (card.position == pos.attack or key.defender_attack in card.all_keywords())
@@ -233,8 +281,8 @@ class GOALGame:
         self.current_turn = "1st"
         self.send("Player 1", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
         self.send("Player 2", {"action": "update_round", "round": self.round, "turn": "1st", "active_player": self.active_player})
-        self.send("Player 1", {"action": "update_thinking", "thinking": self.thinking["Player 1"]})
-        self.send("Player 2", {"action": "update_thinking", "thinking": self.thinking["Player 2"]})
+        self.send_thinking("Player 1")
+        self.send_thinking("Player 2")
         self.start_turn()
 
     def real_cost(self, player, card):
@@ -253,7 +301,9 @@ class GOALGame:
         """Let a player pick (or not) a Last chance card. Runs in one thread per player."""
         self.send(player, {"action": "interact"})
         while True:
-            target_place, target_number = self.ask_for_target(player, ["Friendly Hand"], message="Last chance: click a Last chance card to choose it (again to unselect).\nClick the button above when done")
+            button = "Skip Last chance" if self.last_chance_card[player] is None else "Confirm Last chance"
+            target_place, target_number = self.ask_for_target(player, ["Friendly Hand"], button=button, message="Last chance: click a Last chance card to choose it (again to unselect).\nClick the button above when done",
+                                                             valid=lambda card: self.can_choose_last_chance(player, card))
             if target_place == "Infos":
                 break
             card = self.get_card(player, target_place, target_number)
@@ -297,15 +347,16 @@ class GOALGame:
             thread.join()
         for player in [first_activating_player, second_activating_player]:
             self.active_player = player
+            # forced: the card was already chosen and paid for, so playing it cannot be cancelled
             if self.last_chance_card[player] != None:
                 self.send(player, {"action": "interact"})
                 if self.last_chance_card[player].type == typecard.player:
                     if self.last_chance_card[player].attack >= self.last_chance_card[player].defense:
-                        self.last_chance_card[player].play_effect(pos.attack)
+                        self.last_chance_card[player].play_effect(pos.attack, forced=True)
                     else:
-                        self.last_chance_card[player].play_effect(pos.defense)
+                        self.last_chance_card[player].play_effect(pos.defense, forced=True)
                 else:
-                    self.last_chance_card[player].play_effect(pos.none)
+                    self.last_chance_card[player].play_effect(pos.none, forced=True)
                 self.send(player, {"action": "dont_interact"})
         self.last_chance = False
 
@@ -368,23 +419,28 @@ class GOALGame:
         P1, P2 = self.score["Player 1"], self.score["Player 2"]
         if P1 >= P2 + 3 or P2 >= P1 + 3 or self.round > 10:
             winner = "Player 1" if P1 > P2 else ("Player 2" if P2 > P1 else None)
-            print(f"Game over after round {self.round - 1}: {P1}-{P2}, winner: {winner}")
-            self.game_over = True
-            self.save_game_result(winner)
-            for player in ("Player 1", "Player 2"):
-                self.send(player, {"action": "dont_interact"})
-                self.send(player, {"action": "game_over", "winner": winner, "P1_score": P1, "P2_score": P2, "round": self.round - 1})
+            self.finish_game(winner, self.round - 1)
             return True
         return False
 
-    def save_game_result(self, winner):
+    def finish_game(self, winner, final_round, gave_up=False):
+        """Save the result and show both players their end screen. gave_up: the loser conceded."""
+        P1, P2 = self.score["Player 1"], self.score["Player 2"]
+        print(f"Game over in round {final_round}: {P1}-{P2}, winner: {winner}{' (opponent gave up)' if gave_up else ''}")
+        self.game_over = True
+        self.save_game_result(winner, final_round)
+        for player in ("Player 1", "Player 2"):
+            self.send(player, {"action": "dont_interact"})
+            self.send(player, {"action": "game_over", "winner": winner, "P1_score": P1, "P2_score": P2, "round": final_round, "gave_up": gave_up})
+
+    def save_game_result(self, winner, final_round):
         """Add this game to game_results.json, which summary_results.py turns into tables."""
         result = {
             "deck_P1": self.deck_names["Player 1"],
             "deck_P2": self.deck_names["Player 2"],
             "score_P1": self.score["Player 1"],
             "score_P2": self.score["Player 2"],
-            "final_turn": self.round - 1,
+            "final_turn": final_round,
             "winner": {"Player 1": "P1", "Player 2": "P2", None: "Tie"}[winner],
         }
         try:
@@ -462,6 +518,7 @@ class GOALGame:
 
     def injure_step(self, array_cards):
         array_cards = list(array_cards)  # a copy: callers may pass a field, which empties as cards are injured
+        self.send_cards_event("injured", array_cards)
         self.injure_all(array_cards)
         for card in array_cards:
             card.effect(step.injury, card)
@@ -480,7 +537,10 @@ class GOALGame:
         card.play_effect(position, forced=True)
         return card
 
-    def ask_for_target(self, player, places, have_to_select=False, message=None):
+    def ask_for_target(self, player, places, have_to_select=False, message=None, valid=None, button="Cancel"):
+        """button: text of the button that answers without choosing a card (unless have_to_select).
+        valid(card) tells which cards of the places can be chosen (default: all). It is only
+        used to show them to the player: the caller still has to check the answer."""
         if message is None:
             message = "Choose a card in: " + ", ".join(place.lower() for place in places)
         if not have_to_select and "button above" not in message:
@@ -489,7 +549,8 @@ class GOALGame:
             print(f"Ask for target for {player}")
             tag = next(self.tags) % len(self.targets)
             self.waiting_for_target = True
-            self.send(player, {"action": "ask_for_target", "tag": tag, "place": places, "have_to_select": have_to_select, "message": message})
+            targets = {place: [card.number for card in self.dict_players_places[player][place] if valid is None or valid(card)] for place in places}
+            self.send(player, {"action": "ask_for_target", "tag": tag, "place": places, "targets": targets, "have_to_select": have_to_select, "message": message, "button": button})
             print(f"Waiting for target from {player}")
             while self.targets[tag][0] == "" and self.targets[tag][1] == 0:
                 time.sleep(0.1)
@@ -540,7 +601,7 @@ class GOALGame:
             self.send_to_show(player, instruction["name"])
         if action == "get_deck_size":
             deck = self.P1_Deck if instruction["player"] == "Player 1" else self.P2_Deck
-            self.send(player, {"action": "deck_size", "size": len(deck)})
+            self.send_deck_size(player, deck)
         if action == "target":
             self.targets[instruction["tag"]] = [instruction["place"], instruction["number"]]
         if action == "chose_card_to_play":
@@ -553,15 +614,20 @@ class GOALGame:
         if action == "mulligan" and self.started:
             self.mulligan(player, instruction.get("numbers", []))
 
-        turn_actions = ("main_action", "position_chosen", "info_button", "attack", "defense", "position_decision")
+        turn_actions = ("main_action", "position_chosen", "info_button", "give_up", "attack", "defense", "position_decision")
         if action in turn_actions and (not self.started or self.game_over or self.in_mulligan or player != self.active_player or self.last_chance):
             print(f"Ignoring {action} from {player}: not their turn")
             return
         if action in turn_actions:
+            self.notice_sent = False
             self.turn_action(action, instruction, player)
             # Whatever the action did, a field player left with 0 in its position stat is injured
             if not self.game_over:
                 self.check_injuries()
+                if action != "info_button" and not self.notice_sent:  # start_turn has its own message
+                    self.send(player, {"action": "message", "text": self.hint(player)})
+                if action != "info_button":  # start_turn already did it
+                    self.send_playable(player)
 
     def check_injuries(self):
         """Injure every field player whose position stat is 0. Injury effects can lower other
@@ -584,12 +650,13 @@ class GOALGame:
                         # Remember the card: the answer only says which position was chosen
                         self.pending_position[player] = card
                         self.activate_buttons(card)
+                        self.notify(player, f"Choose the position of {card.name}: click its attack or defense\n(click the button above to cancel)")
                         self.send(player, {"action": "ask_for_position", "place": card.place.name, "number": card.number})
                     else:
                         card.play_effect(pos.none)
             if instruction["place"] == "Friendly Field":
                 if card.tired == False and self.changed_position:
-                    self.send(player, {"action": "message", "text": "You can only change the position of one player per turn"})
+                    self.notify(player, "You can only change the position of one player per turn")
                 elif card.tired == False:
                     self.send(player, {"action": "position_decision", "place": instruction["place"], "number": card.number})
         if action == "position_chosen":
@@ -613,17 +680,26 @@ class GOALGame:
                 self.end_turn_first_player()
             else:
                 self.end_turn_second_player()
+        if action == "give_up":
+            # The score is kept as it is: only the winner is decided by giving up
+            self.finish_game(self.other_player(player), self.round, gave_up=True)
         if action in ("attack", "defense"):
             attacker = self.get_card(player, "Friendly Field", instruction["number"])
             if attacker == None:
                 return
             allowed = action == "attack" or key.defender_attack in attacker.all_keywords()
             if allowed and attacker.tired == False and len(self.dict_players_places[player]["Opposing Field"]) > 0:
-                target_place, target_number = self.ask_for_target(player, ["Opposing Field"], message=f"Choose the opposing player {attacker.name} attacks")
+                # Defenders must be attacked first, except those that can't be targeted: they protect nobody
+                blocked = any(card.position == pos.defense and key.untargetable_combat not in card.all_keywords()
+                              for card in self.dict_players_places[player]["Opposing Field"])
+
+                def can_be_attacked(card):
+                    return (card.position == pos.defense or not blocked or key.flying in attacker.all_keywords()) and key.untargetable_combat not in card.all_keywords()
+                target_place, target_number = self.ask_for_target(player, ["Opposing Field"], message=f"Choose the opposing player {attacker.name} attacks", valid=can_be_attacked)
                 defender = self.get_card(player, target_place, target_number) if target_place == "Opposing Field" else None
                 if defender == None or attacker.place != self.dict_players_places[player]["Friendly Field"]:
                     return  # cancelled, or something moved while choosing
-                if (defender.position == pos.defense or len([card for card in self.dict_players_places[player]["Opposing Field"] if card.position == pos.defense]) == 0 or key.flying in attacker.all_keywords()) and not key.untargetable_combat in defender.all_keywords():
+                if can_be_attacked(defender):
                     attacker.combat(defender)
                     if attacker.place == self.dict_players_places[player]["Friendly Field"]:
                         self.deactivate_buttons(attacker)
