@@ -1,3 +1,4 @@
+import argparse
 import socket
 import ssl
 import queue
@@ -41,12 +42,30 @@ def process_inbox(root, gameboard, inbox):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Join a GOAL game.")
+    parser.add_argument("--host", default=HOST,
+                        help="address of the computer running host.py (default: this computer)")
+    parser.add_argument("--port", type=int, default=PORT, help=f"port of the server (default: {PORT})")
+    args = parser.parse_args()
+
     context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
     context.load_verify_locations('server_cert.pem')
 
-    print(f"Attempting to connect to {HOST}:{PORT}...")
-    raw_socket = socket.create_connection((HOST, PORT))
-    secure_client_socket = context.wrap_socket(raw_socket, server_hostname=HOST)
+    print(f"Attempting to connect to {args.host}:{args.port}...")
+    try:
+        raw_socket = socket.create_connection((args.host, args.port), timeout=10)
+    except OSError as e:
+        print(f"Could not reach {args.host}:{args.port} ({e}). Is host.py running there, "
+              "and are both computers connected to Tailscale?")
+        return
+    raw_socket.settimeout(None)
+    try:
+        secure_client_socket = context.wrap_socket(raw_socket, server_hostname=args.host)
+    except ssl.SSLCertVerificationError as e:
+        print(f"The server's certificate was refused ({e.verify_message}). Pull the latest server_cert.pem; "
+              f"if that does not help, the host must run make_cert.sh with {args.host} and commit the result.")
+        raw_socket.close()
+        return
     print("Connected securely to the server.")
 
     inbox = queue.Queue()

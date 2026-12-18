@@ -1,3 +1,4 @@
+import argparse
 import socket
 import ssl
 import threading
@@ -6,7 +7,7 @@ import traceback
 from game import GOALGame
 from connection import LineConnection, Outbox
 
-HOST = '127.0.0.1'
+HOST = '0.0.0.0'  # every network interface, so players on other computers can join
 PORT = 12345
 MAX_CONNECTIONS = 2
 
@@ -84,15 +85,21 @@ def shutdown_server():
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Run the GOAL game server.")
+    parser.add_argument("--host", default=HOST,
+                        help="address to listen on (default: all interfaces; 127.0.0.1 for this computer only)")
+    parser.add_argument("--port", type=int, default=PORT, help=f"port to listen on (default: {PORT})")
+    args = parser.parse_args()
+
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(certfile="server_cert.pem", keyfile="server_key.pem")
 
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server_socket.bind((HOST, PORT))
+    server_socket.bind((args.host, args.port))
     server_socket.listen(5)
     secure_socket = context.wrap_socket(server_socket, server_side=True)
-    print(f"Server listening on {HOST}:{PORT}")
+    print(f"Server listening on {args.host}:{args.port}")
 
     while running.is_set():
         readable, _, _ = select.select([secure_socket], [], [], 1)
