@@ -55,6 +55,9 @@ class DeckSelectionApp:
         self.load_deck_button = Button(self.root, text="Load Deck", command=self.load_deck_from_entry)
         self.load_deck_button.grid(row=2, column=2, padx=5, pady=5, sticky=N + S + E + W)
 
+        self.load_deck_message = Label(self.root, text="", fg="red", wraplength=600, justify=LEFT)
+        self.load_deck_message.grid(row=2, column=3, columnspan=4, padx=5, pady=5, sticky=W)
+
     def select_main_deck(self):
         self.main = self.choose_ID("Select Main ID")
         self.main_label.config(text=f"Main: {self.main}")
@@ -110,28 +113,42 @@ class DeckSelectionApp:
             self.selected_cards.clear()
             self.update_selected_treeview()
 
-    def load_deck(self, deck_name):
-        with open("decks.json", "r") as file:
-            all_decks = json.load(file)
-        if not any(deck["name"] == deck_name for deck in all_decks):
-            print("Deck not found")
-            return
-        deck_data = [deck for deck in all_decks if deck["name"] == deck_name][0]
+    def load_deck(self, deck_data):
         for card_name in deck_data["cards"]:
             card = dict_dicts[card_name[0]][card_name[1]]().display_card()  # like the cards clicked in the window
             self.selected_cards.append(card)
         self.update_selected_treeview()
-        self.deck_name_entry.insert(0, deck_name[:-len(self.suffix)])
+        self.deck_name_entry.insert(0, deck_data["name"][:-len(self.suffix)])
 
     def load_deck_from_entry(self):
+        """Load the deck named in the entry, or say why it can't be loaded."""
         deck_name = self.load_deck_entry.get().strip()
-        deck_name_suffix = deck_name[-7:]
-        self.main = dict_abrev[deck_name_suffix[1:3]]
-        self.secondary = dict_abrev[deck_name_suffix[3:5]]
-        self.splash = dict_abrev[deck_name_suffix[5:7]]
+        if deck_name == "":
+            self.load_deck_message.config(text="Type the name of a deck to load, e.g. Aggro_WIMOHI")
+            return
+        try:
+            with open("decks.json", "r") as file:
+                all_decks = json.load(file)
+        except FileNotFoundError:
+            all_decks = []
+        found = [deck for deck in all_decks if deck["name"] == deck_name]
+        if not found:
+            names = ", ".join(deck["name"] for deck in all_decks) or "none"
+            self.load_deck_message.config(text=f"No deck called {deck_name}. Saved decks: {names}")
+            return
+        suffix = deck_name[-7:]  # like _WIMOHI: main, secondary and splash identities
+        if suffix[0] != "_" or any(suffix[i:i + 2] not in dict_abrev for i in (1, 3, 5)):
+            self.load_deck_message.config(text=f"{deck_name} doesn't end in a valid code like _WIMOHI")
+            return
+        self.load_deck_message.config(text="")
+        self.main = dict_abrev[suffix[1:3]]
+        self.secondary = dict_abrev[suffix[3:5]]
+        self.splash = dict_abrev[suffix[5:7]]
+        self.main_label.config(text=f"Main: {self.main}")
+        self.secondary_label.config(text=f"Secondary: {self.secondary}")
+        self.splash_label.config(text=f"Splash: {self.splash}")
         self.check_all_decks_selected()
-        if deck_name != "":
-            self.load_deck(deck_name)
+        self.load_deck(found[0])
 
     def create_widgets(self, main, secondary, splash):
         main_cards_tocall = list(dict_dicts[main].values())

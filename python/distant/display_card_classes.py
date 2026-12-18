@@ -141,7 +141,8 @@ class DisplayCard():
     def action_effect(self):
         if self.Gameboard.paused:
             return
-        print(f"Action effect for {self.name} at number {self.number} and place {self.place.name}")
+        if self.Gameboard.deck_app == None:  # deck builder cards have no place
+            print(f"Action effect for {self.name} at number {self.number} and place {self.place.name}")
         if self.Gameboard.deck_app != None:
             n_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.ID == self.ID])
             n_same_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.name == self.name])
