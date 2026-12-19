@@ -1239,10 +1239,11 @@ def effect_dracola(step_given, itself):
         target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         to_remove = [card for card in target_field if not card == itself]
         itself.Game.injure_step(to_remove)
-        itself.Game.score_goal(itself.owner)
+        if len(to_remove) >= 2:
+            itself.Game.score_goal(itself.owner)
     check_keywords(step_given, itself)
 def Dracola():
-    return Player(ID.monstrous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players, then score a goal", effect_dracola, [])
+    return Player(ID.monstrous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players. If at least 2 were injured, score a goal", effect_dracola, [])
 
 def effect_hungry_vampire(step_given, itself):
     if step_given == step.injured_opponent:
