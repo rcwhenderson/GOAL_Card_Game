@@ -5,7 +5,8 @@ import shutil
 import subprocess
 
 # Used when the command is not in the PATH
-USUAL_PLACES = [r"C:\Program Files\Tailscale\tailscale.exe", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
+USUAL_PLACES = [r"C:\Program Files\Tailscale\tailscale.exe", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale",
+                "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
 NOT_COMPUTERS = {"android", "ios", "tvos"}
 
 
@@ -19,6 +20,7 @@ def get_status():
         raise TailscaleError("Tailscale is not installed on this computer.")
     try:
         result = subprocess.run([command, "status", "--json"], capture_output=True, timeout=5,
+                                env={**os.environ, "TAILSCALE_BE_CLI": "1"},  # Mac: the app is also the command
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # Windows: no terminal
         status = json.loads(result.stdout)
     except (OSError, ValueError, subprocess.TimeoutExpired):

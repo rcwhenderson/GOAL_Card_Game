@@ -8,6 +8,7 @@ from connection import LineConnection
 from decks import deck_problem
 from game import GOALGame
 from tailscale import TailscaleError, own_address
+from version import VERSION
 
 LOCAL_ADDRESS = '127.0.0.1'
 PORT = 12345
@@ -125,7 +126,7 @@ class Server:
             self.open_connections.add(connection)
             if player is not None:
                 table.connections[player] = connection
-                connection.send({"action": "assign_player", "player": player})
+                connection.send({"action": "assign_player", "player": player, "version": VERSION})
             connection.start()
         if player is None:
             print(f"Refusing {addr}: the game already has two players.")

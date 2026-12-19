@@ -1,0 +1,71 @@
+name: Build the apps
+
+# Pushing a tag like v1.0.0 builds the apps and publishes them on the Releases page.
+# "Run workflow" in the Actions tab only builds and tests them.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            app: dist/GOAL-Windows.exe
+            file: dist/GOAL-Windows.exe
+          - os: ubuntu-22.04  # an old one: the app doesn't start on systems older than this
+            app: xvfb-run -a dist/GOAL
+            file: dist/GOAL-Linux.tar.gz
+          - os: macos-latest
+            app: dist/GOAL.app/Contents/MacOS/GOAL
+            file: dist/GOAL-Mac-AppleSilicon.zip
+          - os: macos-15-intel
+            app: dist/GOAL.app/Contents/MacOS/GOAL
+            file: dist/GOAL-Mac-Intel.zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check that the tag and version.py agree
+        if: github.ref_type == 'tag'
+        run: grep -qxF "VERSION = \"${GITHUB_REF_NAME#v}\"" <(tr -d '\r' < python/distant/version.py)
+      - name: Install Tk and a virtual screen
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb
+      - run: python -m pip install -r requirements.txt pyinstaller==6.22.3
+      - run: python build_app.py
+      - name: Start the app and check that it works
+        run: ${{ matrix.app }} self-test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: apps
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" apps/* --title "GOAL ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

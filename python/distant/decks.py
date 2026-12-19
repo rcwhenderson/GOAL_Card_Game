@@ -1,14 +1,35 @@
 import json
 import os
+import shutil
+import sys
 from collections import Counter
 from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
 from tools import ID, rare
 
-# Full paths, so that the game works whatever folder it is started from
-PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DECKS_FILE = os.path.join(PROJECT_FOLDER, "decks.json")
-RESULTS_FILE = os.path.join(PROJECT_FOLDER, "game_results.json")
-SETTINGS_FILE = os.path.join(PROJECT_FOLDER, "settings.json")  # of this computer only: not in git
+def find_data_folder():
+    """Where decks, results and settings are. Full path: the game can be started from any folder."""
+    if not getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project
+    # Double-click app: a folder of the user, which stays when the app is replaced by a new version
+    home = os.path.expanduser("~")
+    if sys.platform == "win32":
+        parent = os.environ.get("APPDATA") or home
+    elif sys.platform == "darwin":
+        parent = os.path.join(home, "Library", "Application Support")
+    else:
+        parent = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
+    folder = os.path.join(parent, "GOAL")
+    os.makedirs(folder, exist_ok=True)
+    decks = os.path.join(folder, "decks.json")
+    if not os.path.exists(decks):
+        shutil.copyfile(os.path.join(sys._MEIPASS, "decks.json"), decks)  # first start: the decks of the app
+    return folder
+
+
+DATA_FOLDER = find_data_folder()
+DECKS_FILE = os.path.join(DATA_FOLDER, "decks.json")
+RESULTS_FILE = os.path.join(DATA_FOLDER, "game_results.json")
+SETTINGS_FILE = os.path.join(DATA_FOLDER, "settings.json")  # of this computer only: not in git
 
 DECK_SIZE = 30
 N_IDENTITIES = 3

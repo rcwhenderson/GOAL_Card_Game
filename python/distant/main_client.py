@@ -6,6 +6,7 @@ from tkinter import Label, Tk, TclError, messagebox
 from gameboard import Gameboard
 from tools import initialize, scaled_fonts
 from connection import LineConnection
+from version import VERSION
 
 HOST = '127.0.0.1'
 PORT = 12345
@@ -55,6 +56,21 @@ def process_inbox(root, gameboard, inbox):
     root.after(delay, process_inbox, root, gameboard, inbox)
 
 
+def version_problem(host_version):
+    """Who needs to update, or None if both players have the same version."""
+    if host_version == VERSION:
+        return None
+    def numbers(version):
+        return [int(number) for number in version.split(".")]
+    try:
+        host_is_older = host_version is None or numbers(host_version) < numbers(VERSION)
+    except (AttributeError, ValueError):
+        host_is_older = False
+    who = "The host needs" if host_is_older else "You need"
+    return (f"You have version {VERSION} of the game and the host has {host_version or 'an older one'}.\n\n"
+            f"{who} to download the latest version.")
+
+
 def connect(host, port):
     """Join the server: (connection, inbox, player), or None after telling the player what went wrong."""
     print(f"Attempting to connect to {host}:{port}...")
@@ -79,6 +95,11 @@ def connect(host, port):
             connection.close()
             return None
         player = first_message["player"]
+        problem = version_problem(first_message.get("version"))
+        if problem is not None:
+            show_error(problem)
+            connection.close()
+            return None
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         show_error(f"{host} answered, but not like a GOAL game. Do both players have the same version?")
         connection.close()
@@ -115,11 +136,11 @@ def play(host, port):
         print("Connection closed.")
 
 
-def main():
+def main(arguments=None):
     parser = argparse.ArgumentParser(description="Join a GOAL game without the menu.")
     parser.add_argument("--host", default=HOST, help="address of the host (default: this computer)")
     parser.add_argument("--port", type=int, default=PORT, help=f"port of the server (default: {PORT})")
-    args = parser.parse_args()
+    args = parser.parse_args(arguments)
     while play(args.host, args.port):
         pass
 

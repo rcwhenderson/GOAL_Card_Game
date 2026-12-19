@@ -6,3 +6,7 @@ server_key.pem
 
 # Choices of this computer, like the last host joined
 settings.json
+
+# Apps built on this computer
+build/
+dist/

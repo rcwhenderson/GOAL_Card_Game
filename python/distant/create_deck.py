@@ -6,10 +6,6 @@ from tools import ID, dict_ID_color, initialize, when_resized
 from gameboard import Gameboard
 from decks import DECKS_FILE, load_decks
 import json
-import gc
-import psutil
-import threading
-import time
 
 dict_abrev = {"WI": ID.wildlife, "HI": ID.historical, "FA": ID.fantasy, "FU": ID.futuristic, "MO": ID.monstrous}
 dict_dicts = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy, ID.futuristic: dict_futuristic, ID.monstrous: dict_monstrous}
@@ -329,7 +325,8 @@ class DeckSelectionApp:
         else:
             self.show_message(f"A deck must have 30 cards: this one has {len(self.selected_cards)}")
 
+def main():
+    DeckSelectionApp().root.mainloop()
+
 if __name__ == "__main__":
-    
-    app = DeckSelectionApp()
-    app.root.mainloop()
+    main()

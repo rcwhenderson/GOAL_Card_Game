@@ -1,5 +1,8 @@
 """The window to start everything from: host or join a game, play on one computer, build decks.
 
+This is also the start of the double-click app, which has a single program for everything: the
+first argument says which window to open ("client" or "decks"), the menu if there is none.
+
 The server runs inside this program. Each game window, and the deck builder, is a program of its
 own, because the fonts and styles of the board can only serve one window at a time.
 """
@@ -7,13 +10,17 @@ import json
 import os
 import subprocess
 import sys
+import time
 from tkinter import *
 from tkinter import messagebox
-from decks import SETTINGS_FILE
+from decks import SETTINGS_FILE, deck_problem, load_decks
 from host import LOCAL_ADDRESS, PORT, Server
 from tailscale import TailscaleError, other_computers, own_address
+from version import VERSION
 
-FOLDER = os.path.dirname(os.path.abspath(__file__))
+import create_deck
+import main_client
+
 REFRESH_MS = 500
 TITLE = "GOAL: The Card Game"
 
@@ -35,13 +42,16 @@ def save_settings(settings):
         print(f"Could not save the settings: {e}")  # only means the last host is not remembered
 
 
-def open_window(script, *arguments):
-    """Start another part of the game in its own program."""
-    return subprocess.Popen([sys.executable, os.path.join(FOLDER, script), *arguments])
+def open_window(which, *arguments):
+    """Open another window of the game ("client" or "decks") in its own program."""
+    command = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
+    # The variable tells the app that it is a new program, not a part of this one
+    return subprocess.Popen([*command, which, *arguments], env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
 
 
 class MainMenu:
-    def __init__(self):
+    def __init__(self, port=PORT):
+        self.port = port
         self.server = None
         self.local_windows = []  # both players' windows, when playing on this computer only
         self.root = Tk()
@@ -52,11 +62,11 @@ class MainMenu:
         self.root.protocol("WM_DELETE_WINDOW", self.quit)
 
         Label(self.root, text="GOAL", font=("Arial", 32, "bold"), background="honeydew", foreground="darkgreen").grid(row=0, pady=(20, 0))
-        Label(self.root, text="The Card Game", font=("Arial", 14), background="honeydew", foreground="darkgreen").grid(row=1, pady=(0, 15))
+        Label(self.root, text=f"The Card Game - version {VERSION}", font=("Arial", 14), background="honeydew", foreground="darkgreen").grid(row=1, pady=(0, 15))
         self.host_button = self.add_button(2, "Host a game", self.host_game)
         self.join_button = self.add_button(3, "Join a game", self.join_game)
         self.local_button = self.add_button(4, "Play on this computer", self.play_locally)
-        self.add_button(5, "Deck builder", lambda: open_window("create_deck.py"))
+        self.add_button(5, "Deck builder", lambda: open_window("decks"))
         self.status = Label(self.root, text="", font=("Arial", 11), background="honeydew", wraplength=380)
         self.status.grid(row=6, pady=10, padx=20)
         self.stop_button = Button(self.root, text="Stop the game", font=("Arial", 11), command=self.ask_to_stop)
@@ -71,7 +81,7 @@ class MainMenu:
     # Hosting
 
     def start_server(self, addresses):
-        server = Server(addresses)
+        server = Server(addresses, self.port)
         try:
             server.start()
         except OSError as e:
@@ -80,6 +90,9 @@ class MainMenu:
             return False
         self.server = server
         return True
+
+    def open_game_window(self):
+        return open_window("client", f"--port={self.port}")
 
     def host_game(self):
         if self.server is None:
@@ -90,12 +103,12 @@ class MainMenu:
                 return
             if not self.start_server(addresses):
                 return
-        open_window("main_client.py")
+        self.open_game_window()
         self.update_widgets()
 
     def play_locally(self):
         if self.start_server([LOCAL_ADDRESS]):
-            self.local_windows = [open_window("main_client.py"), open_window("main_client.py")]
+            self.local_windows = [self.open_game_window(), self.open_game_window()]
             self.update_widgets()
 
     def game_in_progress(self):
@@ -185,7 +198,7 @@ class MainMenu:
                 return
             save_settings({**settings, "last_host": address})
             window.destroy()
-            open_window("main_client.py", f"--host={address}")
+            open_window("client", f"--host={address}")
 
         # Start on the last host, or else on the first computer online
         addresses = [address for _, address, _ in computers]
@@ -205,5 +218,41 @@ class MainMenu:
         listbox.focus_set()
 
 
+def self_test():
+    """Used when the app is built: open the windows, and have two of them join a local game.
+    Returns whether it worked, since an app without a terminal can't print."""
+    decks = load_decks()
+    if not decks or any(deck_problem(deck["name"], deck["cards"]) for deck in decks):
+        return False
+    builder = create_deck.DeckSelectionApp()
+    builder.root.update()
+    builder.root.destroy()
+    menu = MainMenu(PORT + 1)  # a game can be open on this computer
+    menu.play_locally()
+    joined = False
+    deadline = time.monotonic() + 60
+    while not joined and time.monotonic() < deadline and menu.server is not None:
+        menu.root.update()
+        joined = menu.server.status()[0] == 2
+        time.sleep(0.05)
+    for window in menu.local_windows:
+        window.terminate()
+    menu.stop_server()
+    menu.root.destroy()
+    return joined
+
+
+def main():
+    which = sys.argv[1] if len(sys.argv) > 1 else None
+    if which == "client":
+        main_client.main(sys.argv[2:])
+    elif which == "decks":
+        create_deck.main()
+    elif which == "self-test":
+        sys.exit(0 if self_test() else 1)
+    else:
+        MainMenu().root.mainloop()
+
+
 if __name__ == "__main__":
-    MainMenu().root.mainloop()
+    main()
