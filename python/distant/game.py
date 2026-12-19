@@ -4,6 +4,7 @@ import threading
 import random
 from places import Place, Deck
 import numpy as np
+from decks import RESULTS_FILE
 from tools import step, pos, key, typecard
 from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstrous, dict_wildlife
 dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstrous, **dict_wildlife}
@@ -441,12 +442,12 @@ class GOALGame:
         }
         try:
             try:
-                with open("game_results.json", "r") as file:
+                with open(RESULTS_FILE, "r") as file:
                     results = json.load(file)
             except FileNotFoundError:
                 results = []
             results.append(result)
-            with open("game_results.json", "w") as file:
+            with open(RESULTS_FILE, "w") as file:
                 json.dump(results, file)
         except (OSError, ValueError) as e:
             print(f"Could not save the game result: {e}")  # the players still get their end screen
@@ -585,14 +586,10 @@ class GOALGame:
             choices[for_card_name] = []
         return number
 
-    def fill_deck(self, player, deck_name):
+    def fill_deck(self, player, deck_name, cards):
+        """cards: [identity, name] of each card, already checked with deck_problem."""
         self.deck_names[player] = deck_name
-        with open('decks.json', 'r') as file:
-                decks = json.load(file)
-        for deck in decks:
-            if deck["name"] == deck_name:
-                deck_dict = deck["cards"]
-        deck_list = [dict_all[card_name]() for (clan, card_name) in deck_dict]
+        deck_list = [dict_all[card_name]() for (_, card_name) in cards]
         for card in deck_list:
             card.owner = player
             card.add_to_game(self)
@@ -629,8 +626,6 @@ class GOALGame:
                     with self.answer_arrived:
                         self.dict_card_choices[instruction["select_for"]] = [card.number]
                         self.answer_arrived.notify_all()
-        if action == "deck_name":
-            self.fill_deck(player, instruction["deck_name"])
         if action == "mulligan" and self.started:
             self.mulligan(player, instruction.get("numbers", []))
 

@@ -2,7 +2,6 @@ import json
 import queue
 import select
 import socket
-import ssl
 import threading
 
 # Protocol: every message, in both directions, is one JSON object followed by "\n".
@@ -38,11 +37,10 @@ class Outbox(queue.Queue):
 
 
 class LineConnection:
-    """Newline-delimited JSON messages over a TLS socket.
+    """Newline-delimited JSON messages over a socket (Tailscale does the encryption).
 
-    All reads and writes happen in a single I/O thread: Python's SSL sockets corrupt the
-    stream ("bad record mac") when one thread reads while another writes. Other threads
-    only call send(), which queues the message for the I/O thread.
+    All reads and writes happen in a single I/O thread. Other threads only call send(), which
+    queues the message for the I/O thread.
     """
 
     def __init__(self, sock, on_message, on_close, outbox=None):
@@ -98,7 +96,7 @@ class LineConnection:
         while True:
             try:
                 data = self.sock.recv(65536)
-            except (BlockingIOError, ssl.SSLWantReadError):
+            except BlockingIOError:
                 return True
             if not data:
                 return False
@@ -112,7 +110,6 @@ class LineConnection:
         try:
             while not self.stopping.is_set():
                 self._flush_outbox()
-                # Read before waiting: TLS may hold data that select() can't see
                 if not self._read_available():
                     break
                 select.select([self.sock, self.outbox.wake_receiver], [], [])

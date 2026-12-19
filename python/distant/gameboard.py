@@ -1,7 +1,8 @@
 from tkinter import *
 from tkinter import ttk
 import numpy as np
-import json
+from tkinter import messagebox
+from decks import deck_problem, load_decks
 from tools import *
 from display_places import GraphicPlace, FieldPlace, LastTactic, ButtonPlace, GraphicDeck, GenInfo, OpponentInfo
 from display_card_classes import DisplayCard, DisplayPlayerGear
@@ -29,6 +30,8 @@ class Gameboard:
         self.interactive = False
         self.active_player = None
         self.game_over = False
+        self.leaving = False  # the player closed the deck choice
+        self.rematch = False  # the player wants another game after this one
         # Set by act_on when the next messages must wait for an animation. Meanwhile the board
         # is behind the server's, so clicks are ignored (they could refer to the wrong card).
         self.pause_ms = 0
@@ -46,21 +49,36 @@ class Gameboard:
         self.opposing_preview = None  # cards of the opposing deck shown during the mulligan
         if deck_app == None:
             # Deck builder mode (deck_app given) has no server to talk to.
-            self.ask_for_deck_name()
-            print(f"Deck name: {self.deck_name}")
-            self.send({"action": "deck_name", "deck_name": self.deck_name})
-            self.create_board()
+            self.choose_deck()
+            if not self.leaving:
+                self.create_board()
 
-    def ask_for_deck_name(self):
-        with open('decks.json', 'r') as file:
-            deck_names = [deck["name"] for deck in json.load(file)]
+    def choose_deck(self):
+        """Ask for a deck and send it whole: the host may not have it."""
+        deck = self.ask_for_deck()
+        if deck is None:
+            self.leaving = True
+        else:
+            self.send({"action": "deck", "name": deck["name"], "cards": deck["cards"]})
+
+    def ask_for_deck(self):
+        """The deck picked by the player, or None if they closed the window."""
+        decks = load_decks()
+        deck_names = [deck["name"] for deck in decks]
+        chosen = None
 
         def submit(event=None):
+            nonlocal chosen
             selection = listbox.curselection()
             if not selection:
                 error_label.config(text="Please pick a deck.")
                 return
-            self.deck_name = deck_names[selection[0]]
+            deck = decks[selection[0]]
+            problem = deck_problem(deck["name"], deck["cards"])
+            if problem is not None:
+                error_label.config(text=problem)
+                return
+            chosen = deck
             deck_window.destroy()
 
         deck_window = Toplevel(self.root)
@@ -87,12 +105,13 @@ class Gameboard:
         submit_button = Button(deck_window, text="Play", command=submit)
         submit_button.pack(pady=10)
 
-        error_label = Label(deck_window, text="" if deck_names else "No decks found in decks.json", fg="red")
+        error_label = Label(deck_window, text="" if deck_names else "No decks yet: make one in the deck builder", fg="red", wraplength=300)
         error_label.pack(pady=5)
         
         deck_window.transient(self.root)
         deck_window.grab_set()
         self.root.wait_window(deck_window)
+        return chosen
 
     def submit_target(self, place_name, number):
         """Called when something is clicked while targeting; ignored if not a valid target."""
@@ -219,6 +238,9 @@ class Gameboard:
             self.mulligan_selection = []
             self.show_opposing_preview(instruction["opposing_cards"])
             self.infos.update_instructions("Mulligan: click the cards you want to shuffle back into your deck, then click End mulligan.\nTop row: some cards of your opponent's deck")
+        if instruction["action"] == "deck_refused":
+            messagebox.showerror("Deck refused", instruction["reason"], parent=self.root)
+            self.choose_deck()
         if instruction["action"] == "message":
             self.infos.update_instructions(instruction["text"])
         if instruction["action"] == "interact":
@@ -340,10 +362,16 @@ class Gameboard:
         popup = Toplevel(self.root, background="khaki")
         popup.title("Game Over")
         popup.transient(self.root)
-        Label(popup, text=title, background="khaki", font=("Arial", 28, "bold")).grid(row=0, column=0, padx=40, pady=(30, 10))
-        Label(popup, text=f"Final score: {own} - {opp}", background="khaki", font=("Arial", 16)).grid(row=1, column=0, padx=40, pady=5)
-        Label(popup, text=ending, background="khaki", font=("Arial", 12)).grid(row=2, column=0, padx=40, pady=5)
-        Button(popup, text="Quit", command=self.root.quit, font=("Arial", 12)).grid(row=3, column=0, pady=(10, 30))
+
+        def ask_rematch():
+            self.rematch = True
+            self.root.quit()
+
+        Label(popup, text=title, background="khaki", font=("Arial", 28, "bold")).grid(row=0, column=0, columnspan=2, padx=40, pady=(30, 10))
+        Label(popup, text=f"Final score: {own} - {opp}", background="khaki", font=("Arial", 16)).grid(row=1, column=0, columnspan=2, padx=40, pady=5)
+        Label(popup, text=ending, background="khaki", font=("Arial", 12)).grid(row=2, column=0, columnspan=2, padx=40, pady=5)
+        Button(popup, text="Rematch", command=ask_rematch, font=("Arial", 12)).grid(row=3, column=0, pady=(10, 30))
+        Button(popup, text="Quit", command=self.root.quit, font=("Arial", 12)).grid(row=3, column=1, pady=(10, 30))
 
     def send(self, instruction):
         self.connection.send(instruction)

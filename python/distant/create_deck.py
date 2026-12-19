@@ -4,6 +4,7 @@ from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futu
 import numpy as np
 from tools import ID, dict_ID_color, initialize, when_resized
 from gameboard import Gameboard
+from decks import DECKS_FILE, load_decks
 import json
 import gc
 import psutil
@@ -124,23 +125,19 @@ class DeckSelectionApp:
         """Load the deck named in the entry, or say why it can't be loaded."""
         deck_name = self.load_deck_entry.get().strip()
         if deck_name == "":
-            self.load_deck_message.config(text="Type the name of a deck to load, e.g. Aggro_WIMOHI")
+            self.show_message("Type the name of a deck to load, e.g. Aggro_WIMOHI")
             return
-        try:
-            with open("decks.json", "r") as file:
-                all_decks = json.load(file)
-        except FileNotFoundError:
-            all_decks = []
+        all_decks = load_decks()
         found = [deck for deck in all_decks if deck["name"] == deck_name]
         if not found:
             names = ", ".join(deck["name"] for deck in all_decks) or "none"
-            self.load_deck_message.config(text=f"No deck called {deck_name}. Saved decks: {names}")
+            self.show_message(f"No deck called {deck_name}. Saved decks: {names}")
             return
         suffix = deck_name[-7:]  # like _WIMOHI: main, secondary and splash identities
         if suffix[0] != "_" or any(suffix[i:i + 2] not in dict_abrev for i in (1, 3, 5)):
-            self.load_deck_message.config(text=f"{deck_name} doesn't end in a valid code like _WIMOHI")
+            self.show_message(f"{deck_name} doesn't end in a valid code like _WIMOHI")
             return
-        self.load_deck_message.config(text="")
+        self.show_message("")
         self.main = dict_abrev[suffix[1:3]]
         self.secondary = dict_abrev[suffix[3:5]]
         self.splash = dict_abrev[suffix[5:7]]
@@ -293,12 +290,15 @@ class DeckSelectionApp:
             del self.selected_cards[selected_index]
             self.update_selected_treeview()
 
+    def show_message(self, text, color="red"):
+        self.load_deck_message.config(text=text, fg=color)
+
     def save_deck(self):
         if len(self.selected_cards) == 30:
             deck_name = self.deck_name_entry.get().strip()
             if not deck_name:
-                print("Deck name cannot be empty")
-                return  # Do nothing if the deck name is empty
+                self.show_message("Type a name for the deck, at the bottom of the window")
+                return
 
             deck = []
             for card in self.selected_cards:
@@ -309,11 +309,7 @@ class DeckSelectionApp:
                 "cards": deck
             }
 
-            try:
-                with open("decks.json", "r") as file:
-                    all_decks = json.load(file)
-            except FileNotFoundError:
-                all_decks = []
+            all_decks = load_decks()
 
             # Check if a deck with the same name already exists
             for existing_deck in all_decks:
@@ -322,15 +318,16 @@ class DeckSelectionApp:
 
             all_decks.append(deck_data)
 
-            with open("decks.json", "w") as file:
+            with open(DECKS_FILE, "w") as file:
                 json.dump(all_decks, file, indent=4)
 
             self.selected_cards.clear()
             self.update_selected_treeview()
             self.deck_name_entry.delete(0, END)
+            self.show_message(f"{deck_data['name']} saved", "darkgreen")
 
         else:
-            print("Deck must contain 30 cards")
+            self.show_message(f"A deck must have 30 cards: this one has {len(self.selected_cards)}")
 
 if __name__ == "__main__":
     

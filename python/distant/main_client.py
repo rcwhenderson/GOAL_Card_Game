@@ -1,16 +1,25 @@
 import argparse
 import socket
-import ssl
 import queue
 import traceback
-from tkinter import messagebox
+from tkinter import Label, Tk, TclError, messagebox
 from gameboard import Gameboard
-from tools import initialize
+from tools import initialize, scaled_fonts
 from connection import LineConnection
 
 HOST = '127.0.0.1'
 PORT = 12345
 POLL_MS = 10  # how often the Tk main loop checks for server messages
+CONNECT_SECONDS = 10
+
+
+def show_error(text):
+    """Show a message when there is no game window (the game may have been started without a terminal)."""
+    print(text)
+    root = Tk()
+    root.withdraw()
+    messagebox.showerror("GOAL: The Card Game", text, parent=root)
+    root.destroy()
 
 
 def process_inbox(root, gameboard, inbox):
@@ -25,70 +34,94 @@ def process_inbox(root, gameboard, inbox):
             instruction = inbox.get_nowait()
         except queue.Empty:
             break
-        if instruction["action"] == "_disconnected":
-            print("Server disconnected.")
-            messagebox.showinfo("Disconnected", "The server has disconnected. The application will now close.")
-            root.quit()
+        if instruction["action"] in ("closed", "_disconnected"):
+            reason = instruction.get("reason", "The connection to the host was lost.")
+            print(f"Disconnected: {reason}")
+            if not gameboard.game_over:  # otherwise the result stays on screen
+                messagebox.showinfo("Disconnected", f"{reason}\nThis window will now close.", parent=root)
+                root.quit()
             return
         print(f"Received from server: {instruction}")
         try:
             gameboard.act_on(instruction)
         except Exception:
             print(f"Error while handling {instruction}:\n{traceback.format_exc()}")
+        if gameboard.leaving:
+            root.quit()
+            return
         if gameboard.pause_ms > 0:
             gameboard.paused = True  # let an animation finish before applying what follows
     delay, gameboard.pause_ms = gameboard.pause_ms or POLL_MS, 0
     root.after(delay, process_inbox, root, gameboard, inbox)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Join a GOAL game.")
-    parser.add_argument("--host", default=HOST,
-                        help="address of the computer running host.py (default: this computer)")
-    parser.add_argument("--port", type=int, default=PORT, help=f"port of the server (default: {PORT})")
-    args = parser.parse_args()
-
-    context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
-    context.load_verify_locations('server_cert.pem')
-
-    print(f"Attempting to connect to {args.host}:{args.port}...")
+def connect(host, port):
+    """Join the server: (connection, inbox, player), or None after telling the player what went wrong."""
+    print(f"Attempting to connect to {host}:{port}...")
+    waiting = Tk()
+    waiting.title("GOAL: The Card Game")
+    Label(waiting, text=f"Connecting to {host}...", font=("Arial", 14)).pack(padx=40, pady=30)
+    waiting.update()  # displayed now: connecting blocks this program
     try:
-        raw_socket = socket.create_connection((args.host, args.port), timeout=10)
+        sock = socket.create_connection((host, port), timeout=CONNECT_SECONDS)
+        waiting.destroy()
     except OSError as e:
-        print(f"Could not reach {args.host}:{args.port} ({e}). Is host.py running there, "
-              "and are both computers connected to Tailscale?")
-        return
-    raw_socket.settimeout(None)
-    try:
-        secure_client_socket = context.wrap_socket(raw_socket, server_hostname=args.host)
-    except ssl.SSLCertVerificationError as e:
-        print(f"The server's certificate was refused ({e.verify_message}). Pull the latest server_cert.pem; "
-              f"if that does not help, the host must run make_cert.sh with {args.host} and commit the result.")
-        raw_socket.close()
-        return
-    print("Connected securely to the server.")
-
+        waiting.destroy()
+        show_error(f"Could not reach {host} ({e}).\n\nHas the host clicked \"Host a game\", "
+                   "and are both computers connected to Tailscale?")
+        return None
     inbox = queue.Queue()
-    connection = LineConnection(secure_client_socket, inbox.put, lambda: inbox.put({"action": "_disconnected"}))
+    connection = LineConnection(sock, inbox.put, lambda: inbox.put({"action": "_disconnected"}))
     try:
-        first_message = connection.receive_one()
-        if first_message is None:
-            print("The server closed the connection (is the game already full?).")
-            return
+        first_message = connection.receive_one()  # the timeout of the socket still applies
+        if first_message is None or first_message["action"] != "assign_player":
+            show_error((first_message or {}).get("reason", "The host closed the connection."))
+            connection.close()
+            return None
         player = first_message["player"]
-        print(f"Assigned player role: {player}")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        show_error(f"{host} answered, but not like a GOAL game. Do both players have the same version?")
+        connection.close()
+        return None
+    sock.settimeout(None)
+    return connection, inbox, player
 
-        root, content, screen_width, screen_height = initialize()
+
+def play(host, port):
+    """Play one game. True if the player wants a rematch."""
+    joined = connect(host, port)
+    if joined is None:
+        return False
+    connection, inbox, player = joined
+    print(f"Assigned player role: {player}")
+    scaled_fonts.clear()  # those of the previous game died with its window
+    root, content, screen_width, screen_height = initialize()
+    try:
         root.title(f"GOAL: The Card Game - {player}")
-
         connection.start()
         gameboard = Gameboard(root, content, screen_width, screen_height, connection, player)
+        if gameboard.leaving:
+            return False
         root.after(POLL_MS, process_inbox, root, gameboard, inbox)
-
         root.mainloop()
+        return gameboard.rematch
     finally:
         connection.close()
+        connection.thread.join(timeout=1)  # let the server know before the program ends
+        try:
+            root.destroy()
+        except TclError:
+            pass  # the window was closed by the player
         print("Connection closed.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Join a GOAL game without the menu.")
+    parser.add_argument("--host", default=HOST, help="address of the host (default: this computer)")
+    parser.add_argument("--port", type=int, default=PORT, help=f"port of the server (default: {PORT})")
+    args = parser.parse_args()
+    while play(args.host, args.port):
+        pass
 
 
 if __name__ == "__main__":

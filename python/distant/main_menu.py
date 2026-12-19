@@ -1,0 +1,209 @@
+"""The window to start everything from: host or join a game, play on one computer, build decks.
+
+The server runs inside this program. Each game window, and the deck builder, is a program of its
+own, because the fonts and styles of the board can only serve one window at a time.
+"""
+import json
+import os
+import subprocess
+import sys
+from tkinter import *
+from tkinter import messagebox
+from decks import SETTINGS_FILE
+from host import LOCAL_ADDRESS, PORT, Server
+from tailscale import TailscaleError, other_computers, own_address
+
+FOLDER = os.path.dirname(os.path.abspath(__file__))
+REFRESH_MS = 500
+TITLE = "GOAL: The Card Game"
+
+
+def load_settings():
+    try:
+        with open(SETTINGS_FILE, "r") as file:
+            settings = json.load(file)
+        return settings if isinstance(settings, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(settings):
+    try:
+        with open(SETTINGS_FILE, "w") as file:
+            json.dump(settings, file, indent=4)
+    except OSError as e:
+        print(f"Could not save the settings: {e}")  # only means the last host is not remembered
+
+
+def open_window(script, *arguments):
+    """Start another part of the game in its own program."""
+    return subprocess.Popen([sys.executable, os.path.join(FOLDER, script), *arguments])
+
+
+class MainMenu:
+    def __init__(self):
+        self.server = None
+        self.local_windows = []  # both players' windows, when playing on this computer only
+        self.root = Tk()
+        self.root.title(TITLE)
+        self.root.configure(background="honeydew")
+        self.root.minsize(420, 420)
+        self.root.columnconfigure(0, weight=1)
+        self.root.protocol("WM_DELETE_WINDOW", self.quit)
+
+        Label(self.root, text="GOAL", font=("Arial", 32, "bold"), background="honeydew", foreground="darkgreen").grid(row=0, pady=(20, 0))
+        Label(self.root, text="The Card Game", font=("Arial", 14), background="honeydew", foreground="darkgreen").grid(row=1, pady=(0, 15))
+        self.host_button = self.add_button(2, "Host a game", self.host_game)
+        self.join_button = self.add_button(3, "Join a game", self.join_game)
+        self.local_button = self.add_button(4, "Play on this computer", self.play_locally)
+        self.add_button(5, "Deck builder", lambda: open_window("create_deck.py"))
+        self.status = Label(self.root, text="", font=("Arial", 11), background="honeydew", wraplength=380)
+        self.status.grid(row=6, pady=10, padx=20)
+        self.stop_button = Button(self.root, text="Stop the game", font=("Arial", 11), command=self.ask_to_stop)
+        self.stop_button.grid(row=7, pady=(0, 20))
+        self.refresh()
+
+    def add_button(self, row, text, command):
+        button = Button(self.root, text=text, font=("Arial", 14), command=command)
+        button.grid(row=row, padx=40, pady=5, sticky=(E, W))
+        return button
+
+    # Hosting
+
+    def start_server(self, addresses):
+        server = Server(addresses)
+        try:
+            server.start()
+        except OSError as e:
+            messagebox.showerror(TITLE, f"The game could not be started ({e}).\n\n"
+                                 "Is another game already hosted on this computer?", parent=self.root)
+            return False
+        self.server = server
+        return True
+
+    def host_game(self):
+        if self.server is None:
+            try:
+                addresses = [LOCAL_ADDRESS, own_address()]
+            except TailscaleError as e:
+                messagebox.showerror(TITLE, str(e), parent=self.root)
+                return
+            if not self.start_server(addresses):
+                return
+        open_window("main_client.py")
+        self.update_widgets()
+
+    def play_locally(self):
+        if self.start_server([LOCAL_ADDRESS]):
+            self.local_windows = [open_window("main_client.py"), open_window("main_client.py")]
+            self.update_widgets()
+
+    def game_in_progress(self):
+        return self.server is not None and self.server.status()[1] == "playing"
+
+    def ask_to_stop(self):
+        if not self.game_in_progress() or messagebox.askyesno(TITLE, "A game is being played. Stop it?", parent=self.root):
+            self.stop_server()
+
+    def stop_server(self):
+        if self.server is not None:
+            self.server.stop()
+            self.server = None
+            self.local_windows = []
+        self.update_widgets()
+
+    def quit(self):
+        if not self.game_in_progress() or messagebox.askyesno(TITLE, "A game is being played. Stop it and quit?", parent=self.root):
+            self.stop_server()
+            self.root.destroy()
+
+    # What is displayed
+
+    def refresh(self):
+        if self.local_windows and all(window.poll() is not None for window in self.local_windows):
+            self.stop_server()  # both players closed their window
+        self.update_widgets()
+        self.root.after(REFRESH_MS, self.refresh)
+
+    def update_widgets(self):
+        hosting = self.server is not None
+        local = bool(self.local_windows)
+        self.host_button.configure(text="Open my game window" if hosting and not local else "Host a game",
+                                   state="disabled" if local else "normal")
+        self.join_button.configure(state="disabled" if hosting else "normal")
+        self.local_button.configure(state="disabled" if hosting else "normal")
+        self.stop_button.configure(state="normal" if hosting else "disabled")
+        if not hosting:
+            text = ""
+        elif local:
+            text = "Playing on this computer: one window for each player."
+        else:
+            n_players, state = self.server.status()
+            text = {"waiting": f"Hosting on {self.server.addresses[-1]}. Players connected: {n_players} of 2.",
+                    "playing": "Game in progress.",
+                    "over": "Game over. Click Rematch in the game window to play again."}[state]
+        self.status.configure(text=text)
+
+    # Joining
+
+    def join_game(self):
+        try:
+            computers, problem = other_computers(), ""
+        except TailscaleError as e:
+            computers, problem = [], str(e)
+        settings = load_settings()
+        last_host = settings.get("last_host", "")
+
+        window = Toplevel(self.root)
+        window.title("Join a game")
+        window.transient(self.root)
+        window.columnconfigure(0, weight=1)
+        window.rowconfigure(1, weight=1)
+        Label(window, text="Who is hosting?", font=("Arial", 14)).grid(row=0, padx=20, pady=(15, 5))
+        listbox = Listbox(window, font=("Arial", 12), width=34, height=min(max(len(computers), 3), 12), exportselection=False)
+        listbox.grid(row=1, padx=20, sticky=(N, S, E, W))
+        for name, _, online in computers:
+            listbox.insert(END, name if online else f"{name} (offline)")
+            if not online:
+                listbox.itemconfigure(END, foreground="grey")
+        Label(window, text="Address, if it is not in the list:").grid(row=2, padx=20, pady=(10, 0))
+        entry = Entry(window, font=("Arial", 12))
+        entry.grid(row=3, padx=20, sticky=(E, W))
+        error_label = Label(window, text=problem, foreground="red", wraplength=320)
+        error_label.grid(row=4, padx=20, pady=5)
+
+        def select(event=None):
+            """The entry always shows the address that will be used."""
+            if listbox.curselection():
+                entry.delete(0, END)
+                entry.insert(0, computers[listbox.curselection()[0]][1])
+
+        def join(event=None):
+            address = entry.get().strip()
+            if not address:
+                error_label.configure(text="Pick a computer or type an address.")
+                return
+            save_settings({**settings, "last_host": address})
+            window.destroy()
+            open_window("main_client.py", f"--host={address}")
+
+        # Start on the last host, or else on the first computer online
+        addresses = [address for _, address, _ in computers]
+        if last_host in addresses:
+            listbox.selection_set(addresses.index(last_host))
+        elif last_host:
+            entry.insert(0, last_host)
+        elif computers and computers[0][2]:
+            listbox.selection_set(0)
+        select()
+        listbox.bind("<<ListboxSelect>>", select)
+        listbox.bind("<Double-Button-1>", join)
+        window.bind("<Return>", join)
+        Button(window, text="Join", font=("Arial", 12), command=join).grid(row=5, pady=(5, 15))
+        window.wait_visibility()
+        window.grab_set()
+        listbox.focus_set()
+
+
+if __name__ == "__main__":
+    MainMenu().root.mainloop()

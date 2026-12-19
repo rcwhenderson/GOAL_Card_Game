@@ -1,5 +1,8 @@
 
 *.pyc
 
-# TLS private key: each host generates its own (see openssl.cnf)
+# Private key of the old encrypted connections (Tailscale does it now): never share it
 server_key.pem
+
+# Choices of this computer, like the last host joined
+settings.json
