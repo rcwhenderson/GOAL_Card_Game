@@ -2,7 +2,8 @@ This is the code for a visually simple version of GOAL: The Card Game
 
 ## Playing
 
-Download the app for your system from the Releases page of this repository, then double-click it:
+Download the app for your system from the Releases page of this repository, then double-click it.
+There is nothing else to install, except Tailscale to play online (see below).
 
 - **Windows**: `GOAL-Windows.exe`. If Windows says it protected your PC, click *More info*, then *Run anyway*.
 - **Mac**: `GOAL-Mac-AppleSilicon.zip` (M1 or later) or `GOAL-Mac-Intel.zip`. Unzip it and open it once; if the
@@ -22,13 +23,6 @@ Games are only reachable through Tailscale, which encrypts them.
 
 The app keeps your decks (`decks.json`) and results in a folder that updates don't touch:
 `%APPDATA%\GOAL` on Windows, `~/Library/Application Support/GOAL` on Mac, `~/.local/share/GOAL` on Linux.
-
-## Running from the source code
-
-You need Python 3.12 or later with Tkinter. Decks and results are then those of the project folder.
-
-    pip install -r requirements.txt
-    python python/distant/main_menu.py
 
 ## Publishing a new version
 
