@@ -372,17 +372,14 @@ class GOALGame:
             total_defense_P1 = sum([card.defense for card in self.P1_Field if card.position == pos.defense])
             total_defense_P2 = sum([card.defense for card in self.P2_Field if card.position == pos.defense])
             if total_attack_P1 > total_defense_P2 and (not ((total_attack_P2 > total_attack_P1) & self.only_highest_attack)):
-                self.score_goal("Player 1")
+                self.score_goal("Player 1", from_attack=True)
             if total_attack_P2 > total_defense_P1  and (not ((total_attack_P1 > total_attack_P2) & self.only_highest_attack)):
-                self.score_goal("Player 2")
+                self.score_goal("Player 2", from_attack=True)
         if self.round > 1:
             self.end_round_effects()
             self.check_injuries()
             if self.check_game_over():
                 return
-        if self.round == 10:
-            # Last round: goals count double
-            self.two_goals = {"Player 1": True, "Player 2": True}
         can_leave_bench = len([card for card in self.P1_Field if key.no_leaving_bench in card.all_keywords()]) + len([card for card in self.P2_Field if key.no_leaving_bench in card.all_keywords()]) == 0
         for field, bench in ((self.P1_Field, self.P1_Bench), (self.P2_Field, self.P2_Bench)):
             while len(field) < 5 and len(bench) > 0 and can_leave_bench:
@@ -454,12 +451,15 @@ class GOALGame:
         except (OSError, ValueError) as e:
             print(f"Could not save the game result: {e}")  # the players still get their end screen
 
-    def score_goal(self, player):
+    def score_goal(self, player, from_attack=False):
+        """from_attack: the end-of-round goal from attack beating defense, the only kind
+        that counts double in the last round (goals from card effects, like Dracola's, don't)."""
         other_player = "Player 1" if player == "Player 2" else "Player 2"
         player_field = self.dict_players_places[player]["Friendly Field"]
         other_field = self.dict_players_places[player]["Opposing Field"]
         no_goals = len([card for card in other_field if key.no_opposing_goals in card.all_keywords()]) > 0
-        two_goals = self.two_goals[player]
+        last_round_attack = from_attack and self.round - 1 == 10  # scored at the start of "round 11"
+        two_goals = self.two_goals[player] or last_round_attack
         score_increase = 1 if not two_goals else 2
         if not no_goals:
             print(f"Goal ({score_increase}) for {player}")

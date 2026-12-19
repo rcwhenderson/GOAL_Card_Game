@@ -894,7 +894,7 @@ def Robot():
 def effect_giant_metal_robot(step_given, itself):
     check_keywords(step_given, itself)
 def Giant_Metal_Robot():
-    return Player(ID.futuristic, "Giant Metal Robot", rare.star, 7, 7, 4, "The opposing team cannot score goals", effect_giant_metal_robot, [key.no_opposing_goals])
+    return Player(ID.futuristic, "Giant Metal Robot", rare.star, 7, 4, 7, "The opposing team cannot score goals", effect_giant_metal_robot, [key.no_opposing_goals])
 
 def effect_sentient_barrier(step_given, itself):
     check_keywords(step_given, itself)
