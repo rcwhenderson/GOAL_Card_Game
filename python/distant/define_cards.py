@@ -990,20 +990,16 @@ def Nuclear_Bomb():
     return Tactic(ID.futuristic, "Nuclear Bomb", rare.starter, 6, "Injure all players", effect_nuclear_bomb, [])
 
 def effect_time_rewind(step_given, itself):
-    other_player = "Player 2" if itself.owner == "Player 1" else "Player 1"
-    self_score = itself.Game.score[itself.owner]
-    other_score = itself.Game.score[other_player]
-    self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
-    other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
-    # Same totals as for scoring: attack of the attackers, defense of the defenders
-    self_attack = sum([card.attack for card in self_field if card.position == pos.attack])
-    other_attack = sum([card.attack for card in other_field if card.position == pos.attack])
-    self_defense = sum([card.defense for card in self_field if card.position == pos.defense])
-    other_defense = sum([card.defense for card in other_field if card.position == pos.defense])
-    if (self_score < other_score) and (self_attack < other_attack) and (self_defense < other_defense) and (itself.Game.round < 8):
-        itself.Game.remove_goal(other_player)
+    places = itself.Game.dict_players_places[itself.owner]
+    for side in ("Friendly", "Opposing"):
+        hand = places[f"{side} Hand"]
+        for card in list(places[f"{side} Field"]):
+            card.remove_gear(change_stats=False)  # reset() puts the stats back
+            card.keywords = card.init_keywords
+            card.reset()
+            card.move_to(hand if len(hand) < 7 else places[f"{side} Exile"])
 def Time_Rewind():
-    return Tactic(ID.futuristic, "Time Rewind", rare.star, 3, "If you are completely losing (score, attack, defense) before turn 8, your opponent loses a goal", effect_time_rewind, [])
+    return Tactic(ID.futuristic, "Time Rewind", rare.star, 5, "Send all players back to their owner's hand", effect_time_rewind, [], legal_target=target_in("Friendly Field", "Opposing Field"))
 
 def effect_reprogram(step_given, itself):
     self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
