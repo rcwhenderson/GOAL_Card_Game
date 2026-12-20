@@ -43,6 +43,8 @@ class Gameboard:
         # The server asked for the position of a player being played: (place, number)
         self.choosing_position = False
         self.position_request = None
+        # The server asked us to pick a card in the window opened by ButtonPlace.show
+        self.picking_card = False
         # Start of game: hand cards clicked to be sent back to the deck
         self.mulliganing = False
         self.mulligan_selection = []
@@ -113,6 +115,10 @@ class Gameboard:
         self.root.wait_window(deck_window)
         return chosen
 
+    def is_choosing(self):
+        """The server waits for a choice: nothing else can be done before answering."""
+        return self.targeting or self.choosing_position or self.picking_card
+
     def submit_target(self, place_name, number):
         """Called when something is clicked while targeting; ignored if not a valid target."""
         tag, places, have_to_select, _ = self.target_request
@@ -141,7 +147,7 @@ class Gameboard:
 
     def refresh_rings(self):
         """Show which cards can be clicked: targets if we have to choose one, else playable cards."""
-        can_play = self.interactive and not (self.targeting or self.choosing_position)
+        can_play = self.interactive and not self.is_choosing()
         for place in (self.opposing_field, self.friendly_field, self.hand):
             for card in place:
                 if self.targeting and card in self.target_cards:
@@ -289,6 +295,8 @@ class Gameboard:
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.change_cost(instruction["new_cost"])
         if instruction["action"] == "show_button":
+            if instruction["have_to_select"]:
+                self.picking_card = True
             self.dict_places[instruction["place"]].show(instruction["list"], instruction["have_to_select"], instruction["select_for"])
         if instruction["action"] == "deactivate_all":
             for card in self.friendly_field:

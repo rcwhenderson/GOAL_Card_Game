@@ -147,6 +147,9 @@ class ButtonPlace(GraphicPlace):
             if not selection:
                 return  # a card has to be chosen
             data = {"action": "chose_card_to_play", "card": listbox.get(selection[0]), "place": self.name, "select_for": for_card_name}
+            self.Gameboard.picking_card = False
+            self.Gameboard.refresh_rings()
+            self.Gameboard.infos.refresh_button()
             self.Gameboard.send(data)
             popup.destroy()
         return OK_button_effect
@@ -278,6 +281,8 @@ class GenInfo(GraphicPlace):
             return ("Choose a target", False) if have_to_select else (button_text, True)
         if board.choosing_position:
             return "Cancel", True
+        if board.picking_card:
+            return "Choose a card", False
         if board.active_player == board.opposing_player:
             return "Opponent's turn", False
         if board.interactive and board.active_player == board.player:
@@ -302,7 +307,7 @@ class GenInfo(GraphicPlace):
             self.Gameboard.submit_target(self.name, -999)
         elif self.Gameboard.choosing_position:
             self.Gameboard.submit_position(pos.none)
-        elif self.Gameboard.interactive and self.Gameboard.active_player == self.Gameboard.player:
+        elif self.Gameboard.interactive and self.Gameboard.active_player == self.Gameboard.player and not self.Gameboard.picking_card:
             self.confirm_end_turn()
 
     def confirm_end_turn(self):
@@ -312,6 +317,8 @@ class GenInfo(GraphicPlace):
 
         def end_turn():
             popup.destroy()
+            if self.Gameboard.is_choosing():
+                return  # a card played just before asks for a choice: answer it first
             self.Gameboard.interactive = False
             self.refresh_button()
             self.Gameboard.send({"action": "info_button", "name": self.name})

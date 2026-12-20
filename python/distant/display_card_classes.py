@@ -154,7 +154,7 @@ class DisplayCard():
         elif self.Gameboard.mulliganing:
             if self.place.name == "Friendly Hand":
                 self.Gameboard.toggle_mulligan(self)
-        elif self.Gameboard.interactive and not (self.Gameboard.choosing_position or self.Gameboard.targeting):
+        elif self.Gameboard.interactive and not self.Gameboard.is_choosing():
             data = {"action": "main_action", "place": self.place.name, "number": self.number}
             self.Gameboard.send(data)
         elif self.Gameboard.targeting:
@@ -271,7 +271,7 @@ class DisplayPlayerGear(DisplayCard):
             return
         if self.Gameboard.choosing_position and self.place.name == "Friendly Hand":
             self.Gameboard.submit_position(pos.attack)
-        elif self.Gameboard.interactive and not (self.Gameboard.targeting or self.Gameboard.choosing_position):
+        elif self.Gameboard.interactive and not self.Gameboard.is_choosing():
             data = {"action": "attack", "place": self.place.name, "number": self.number}
             self.Gameboard.send(data)
         
@@ -280,6 +280,6 @@ class DisplayPlayerGear(DisplayCard):
             return
         if self.Gameboard.choosing_position and self.place.name == "Friendly Hand":
             self.Gameboard.submit_position(pos.defense)
-        elif self.Gameboard.interactive and not (self.Gameboard.targeting or self.Gameboard.choosing_position):
+        elif self.Gameboard.interactive and not self.Gameboard.is_choosing():
             data = {"action": "defense", "place": self.place.name, "number": self.number}
             self.Gameboard.send(data)
