@@ -4,8 +4,8 @@ from tkinter import ttk
 from tools import *
 from animations import Animation, Glow, GLOW_COLOR, float_text, mix_colors, round_trip
 
-RING_WIDTH = 4  # outer ring of a card: gold if it can be targeted, blue if it can be played
-RING_COLOR = {"target": "gold", "playable": "deepskyblue"}
+RING_WIDTH = 4  # outer ring of a card: gold if it can be targeted, blue if it can be played, pink if it asks for a choice
+RING_COLOR = {"target": "gold", "playable": "deepskyblue", "source": "deeppink"}
 
 class DisplayCard():
     def __init__(self, Identity, Name, Rarity, Cost, Description, Type, Position=pos.none):
@@ -21,7 +21,7 @@ class DisplayCard():
         self.place = None
         self.type = Type
         self.playable = False
-        self.ring = None  # "target", "playable" or None
+        self.ring = None  # "target", "playable", "source" or None
         self.flash_strength = 0  # 0: normal border, 1: fully in the combat color
         self.flash_animation = None
         self.n_floating = 0

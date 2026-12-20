@@ -180,7 +180,7 @@ def Howling():
 def effect_intimidation(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if len(target_field) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, message="Choose the opposing player that gets 0;-3", card=itself)
         target = target_field[target_number]
         target.give_stats(0, -3)
         if target.should_die():
@@ -238,11 +238,11 @@ def effect_jump_attack(step_given, itself):
     friendly_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     opposing_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if len(friendly_field) > 0 and len(opposing_field) > 0:
-        own_target_place, own_target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True)
+        own_target_place, own_target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, message="First, choose your player that jumps: its ATK is what the opposing player will lose", card=itself)
         own_target = friendly_field[own_target_number]
         position_return = own_target.position
         own_target.change_position(pos.highlighted)
-        other_target_place, other_target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+        other_target_place, other_target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, message=f"Now choose the opposing player that gets -{own_target.attack};-{own_target.attack} (ATK of {own_target.name})", card=itself)
         other_target = opposing_field[other_target_number]
         own_target.change_position(position_return)
         other_target.give_stats(-own_target.attack, -own_target.attack)
@@ -300,7 +300,7 @@ def effect_greedy_pirate(step_given, itself):
         target_deck = itself.Game.dict_players_places[itself.owner]["Friendly Deck"]
         target_deck.draw()
         target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
-        target_hand.exile()
+        target_hand.exile(itself)
     check_keywords(step_given, itself)
 def Greedy_Pirate():
     return Player(ID.historical, "Greedy Pirate", rare.substitute, 1, 1, 1, "Entrance: Draw a card, then exile a card", effect_greedy_pirate, [])
@@ -309,7 +309,7 @@ def effect_yoga_ninja(step_given, itself):
     if step_given == step.entrance:
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         if any(can_be_moved(card) for card in target_field):
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=can_be_moved)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=can_be_moved, message="Choose the opposing player that changes position", card=itself)
             target = target_field[target_number]
             target.change_position(pos.defense if target.position == pos.attack else pos.attack)
             if target.should_die():
@@ -377,7 +377,7 @@ def effect_stinking_neanderthal(step_given, itself):
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         target_bench = itself.Game.dict_players_places[itself.owner]["Opposing Bench"]
         if len(target_field) > 0:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, message="Choose the opposing player to send to the bench", card=itself)
             target = target_field[target_number]
             target.move_to(target_bench)
     check_keywords(step_given, itself)
@@ -479,7 +479,7 @@ def effect_leech_treatment(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     target_deck = itself.Game.dict_players_places[itself.owner]["Friendly Deck"]
     if any(has_defense(card) for card in target_field):
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, valid=has_defense)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, valid=has_defense, message="Choose your player that gets 0;-1 (you then draw a card)", card=itself)
         target = target_field[target_number]
         target.give_stats(0, -1)
         if target.should_die():
@@ -492,7 +492,7 @@ def effect_backstabbing(step_given, itself):
     friendly_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     opposing_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if (len(friendly_field) + len(opposing_field)) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, message="Choose the player, from either team, whose position stat loses as much as its other stat", card=itself)
         target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
         if target.position == pos.attack:
             target.give_stats(-target.defense, 0)
@@ -506,7 +506,7 @@ def Backstabbing():
 def effect_stance_change(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     if any(can_be_moved(card) for card in target_field):
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, valid=can_be_moved)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, valid=can_be_moved, message="Choose your player that changes position", card=itself)
         target = target_field[target_number]
         target.change_position(pos.defense if target.position == pos.attack else pos.attack)
         if target.should_die():
@@ -519,7 +519,7 @@ def effect_shadowy_steps(step_given, itself):
     target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
     target_exile = itself.Game.dict_players_places[itself.owner]["Friendly Exile"]
     if len(target_field) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, message="Choose your player that returns to your hand, costing 1 less", card=itself)
         target = target_field[target_number]
         target.remove_gear()
         target.keywords = target.init_keywords
@@ -635,7 +635,7 @@ def effect_dwarf_prince(step_given, itself):
         itself.Game.score_goal(itself.owner)
     check_keywords(step_given, itself)
 def Dwarf_Prince():
-    return Player(ID.fantasy, "Dwarf Prince", rare.starter, 7, 5, 6, "Injury: Score a goal", effect_dwarf_prince, [])
+    return Player(ID.fantasy, "Dwarf Prince", rare.starter, 7, 5, 6, "Injury: Score 1 goal", effect_dwarf_prince, [])
 
 def effect_reflection(step_given, itself):
     check_keywords(step_given, itself)
@@ -788,7 +788,7 @@ def effect_aura_projection(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if len(target_field) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, message="Choose your player that gets -1;-1, then all opposing players lose its position stat", card=itself)
         target = target_field[target_number]
         target.give_stats(-1, -1)
         damage = target.get_position_stat()
@@ -860,7 +860,7 @@ def effect_shrinker(step_given, itself):
     if step_given == step.entrance:
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         if len(target_field) > 0:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, message="Choose the opposing player that gets -1;0", card=itself)
             target = target_field[target_number]
             target.give_stats(-1, 0)
             if target.should_die():
@@ -915,7 +915,7 @@ def effect_napping_martian(step_given, itself):
         target_hand = itself.Game.dict_players_places[itself.owner]["Opposing Hand"]
         target_exiled = itself.Game.dict_players_places[itself.owner]["Opposing Exile"]
         if any(costs_2_or_less(card) for card in target_field):
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=costs_2_or_less)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=costs_2_or_less, message="Choose the opposing player, costing 2 or less, that returns to its hand", card=itself)
             target = target_field[target_number]
             target.remove_gear()
             target.keywords = target.init_keywords
@@ -964,7 +964,7 @@ def effect_small_vacuum(step_given, itself):
     if step_given == step.entrance:
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         if any(costs_2_or_less(card) for card in target_field):
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=costs_2_or_less)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=costs_2_or_less, message=f"Choose the opposing player, costing 2 or less, whose stats go to {itself.name}", card=itself)
             target = target_field[target_number]
             itself.give_stats(target.attack, target.defense)
             target.give_stats(-target.attack, -target.defense)
@@ -1005,7 +1005,7 @@ def effect_reprogram(step_given, itself):
     self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if (len(self_field) + len(other_field)) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, message="Choose the player, from either team, whose ATK and DEF are exchanged", card=itself)
         target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
         target.give_stats(-target.attack + target.defense, -target.defense + target.attack)
         if target.should_die():
@@ -1017,7 +1017,7 @@ def effect_mini_disintegration(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     target_exiled = itself.Game.dict_players_places[itself.owner]["Opposing Exile"]
     if any(wears_gear(card) for card in target_field):
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=wears_gear)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=wears_gear, message="Choose the opposing player whose gear is exiled", card=itself)
         target = target_field[target_number]
         gear = target.gear
         target.remove_gear()
@@ -1032,7 +1032,7 @@ def Mini_Disintegration():
 def effect_electrotrap(step_given, itself):
     target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if any(is_attacking(card) for card in target_field):
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=is_attacking)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, valid=is_attacking, message="Choose the attacking opposing player to injure", card=itself)
         itself.Game.injure_step([target_field[target_number]])
 def Electrotrap():
     return Tactic(ID.futuristic, "Electrotrap", rare.substitute, 3, "Injure an opposing player in attack position", effect_electrotrap, [], legal_target=target_in("Opposing Field", legal=is_attacking))
@@ -1041,7 +1041,7 @@ def effect_laser_beam(step_given, itself):
     self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if (len(self_field) + len(other_field)) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, message="Choose the player, from either team, that gets -3;-3", card=itself)
         target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
         target.give_stats(-3, -3)
         if target.should_die():
@@ -1075,7 +1075,7 @@ def effect_alien_abduction(step_given, itself):
     target_hand = itself.Game.dict_players_places[itself.owner]["Opposing Hand"]
     target_exiled = itself.Game.dict_players_places[itself.owner]["Opposing Exile"]
     if len(target_field) > 0:
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, message="Choose the opposing player that returns to its hand", card=itself)
         target = target_field[target_number]
         target.remove_gear()
         target.keywords = target.init_keywords
@@ -1183,9 +1183,8 @@ def effect_lord_demonos(step_given, itself):
         target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
         # Lord Demonos can't be chosen
         playable_exiled = [card for card in target_exiled if card.name != "Lord Demonos"]
-        for target in target_exiled.pick_cards("Lord Demonos", 5, playable_exiled):
-            if target.place != target_exiled:
-                continue  # the effect of a card played before moved it
+        picked = target_exiled.pick_cards(itself, 5, playable_exiled)
+        for target in itself.Game.play_in_order(itself, picked, target_exiled):
             if target.type == "PLAYER":
                 if target.attack >= target.defense:
                     target.play_effect(pos.attack)
@@ -1204,7 +1203,7 @@ def Lord_Demonos():
 def effect_clever_satyr(step_given, itself):
     if step_given == step.entrance:
         target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
-        target_hand.exile()
+        target_hand.exile(itself)
     check_keywords(step_given, itself)
 def Clever_Satyr():
     return Player(ID.monstrous, "Clever Satyr", rare.substitute, 2, 3, 3, "Entrance: Exile a card from your hand", effect_clever_satyr, [])
@@ -1215,7 +1214,7 @@ def effect_ritualist(step_given, itself):
         own_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         if (len(own_field) + len(other_field)) > 1:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, message=f"Choose the player, from either team, that gets -{len(target_exiled)};-{len(target_exiled)} (number of cards in your exile)", card=itself)
             target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
             target.give_stats(-len(target_exiled), -len(target_exiled))
             if target.should_die():
@@ -1233,7 +1232,7 @@ def effect_dracola(step_given, itself):
             itself.Game.score_goal(itself.owner)
     check_keywords(step_given, itself)
 def Dracola():
-    return Player(ID.monstrous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players. If at least 2 were injured, score a goal", effect_dracola, [])
+    return Player(ID.monstrous, "Dracola", rare.star, 5, 2, 2, "Entrance: Injure all friendly players. If at least 2 were injured, score 1 goal", effect_dracola, [])
 
 def effect_hungry_vampire(step_given, itself):
     if step_given == step.injured_opponent:
@@ -1264,7 +1263,7 @@ def effect_bodybuilder_vampire(step_given, itself):
         self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         if (len(self_field) + len(other_field)) > 1:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, message=f"Choose the player, from either team, that gets -{len(target_hospital)};-{len(target_hospital)} (number of players in the opposing hospital)", card=itself)
             target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
             target.give_stats(-len(target_hospital), -len(target_hospital))
             if target.should_die():
@@ -1291,7 +1290,7 @@ def effect_unsummoner(step_given, itself):
         target_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
         target_exiled = itself.Game.dict_players_places[itself.owner]["Opposing Exile"]
         if len(target_field) > 0:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, message="Choose the opposing player to exile", card=itself)
             target = target_field[target_number]
             target.remove_gear()
             target.keywords = target.init_keywords
@@ -1338,8 +1337,7 @@ def effect_actually_fine(step_given, itself):
         return
     if itself.Game.active_player == itself.owner:
         if len(target_hospital) > 0:
-            target_hospital.ask_play_from_here("Actually Fine")
-            n_target = itself.Game.wait_for_card_choice("Actually Fine")
+            n_target = target_hospital.ask_card(itself, "Choose the player that returns to your bench with -1;-1")
     else:
         if len(target_hospital) > 0:
             n_target = random.randint(0, len(target_hospital) - 1)
@@ -1374,8 +1372,7 @@ def effect_sketchy_miracle(step_given, itself):
         if len(playable_target_hospital) > 0:
             played = False
             while not played:
-                target_hospital.ask_play_from_here("Sketchy Miracle", playable_target_hospital)
-                n_target = itself.Game.wait_for_card_choice("Sketchy Miracle")
+                n_target = target_hospital.ask_card(itself, f"Choose a player costing {current_thinking} or less to play", playable_target_hospital)
                 target = target_hospital[n_target]
                 if target.cost <= current_thinking:
                     played = True
@@ -1405,7 +1402,8 @@ def effect_soul_fog(step_given, itself):
     done = False
     while not done:
         target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Hand"], button=f"Exile {len(to_exile)} card(s)",
-                                                                 message="Soul Fog: click the cards to exile (again to unselect).\nClick the button above when done")
+                                                                 card=itself,
+                                                                 message=f"Click the cards of your hand to exile (again to unselect). Now: {len(to_exile)} selected, all opposing players get -{len(to_exile) + 1};-{len(to_exile) + 1}. Then click \"Exile {len(to_exile)} card(s)\"")
         if target_place != "Infos":
             target_card = target_hand[target_number]
             if not target_card in to_exile:
@@ -1432,9 +1430,8 @@ def Soul_Fog():
 
 def effect_rise_of_the_deads(step_given, itself):
     target_hospital = itself.Game.dict_players_places[itself.owner]["Friendly Hospital"]
-    for target in target_hospital.pick_cards("Rise Of The Deads", 5):
-        if target.place != target_hospital:
-            continue  # the effect of a player played before moved it
+    picked = target_hospital.pick_cards(itself, 5)
+    for target in itself.Game.play_in_order(itself, picked, target_hospital):
         if target.attack >= target.defense:
             target.play_effect(pos.attack)
         else:
@@ -1447,10 +1444,10 @@ def effect_small_sacrifice(step_given, itself):
     other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
     if len(self_field) > 0 and len(other_field) > 0:
         to_remove = []
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field"], True, message="First, choose your player to injure (an opposing one comes next)", card=itself)
         self_target = self_field[target_number]
         self_target.change_position(pos.highlighted)
-        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True)
+        target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Opposing Field"], True, message=f"Now choose the opposing player to injure along with {self_target.name}", card=itself)
         other_target = other_field[target_number]
         to_remove.append(self_target)
         to_remove.append(other_target)

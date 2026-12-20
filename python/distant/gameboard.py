@@ -4,13 +4,13 @@ import numpy as np
 from tkinter import messagebox
 from decks import deck_problem, load_decks
 from tools import *
-from display_places import GraphicPlace, FieldPlace, LastTactic, ButtonPlace, GraphicDeck, GenInfo, OpponentInfo
+from display_places import GraphicPlace, FieldPlace, LastTactic, ButtonPlace, GraphicDeck, GenInfo, OpponentInfo, Banner
 from display_card_classes import DisplayCard, DisplayPlayerGear
 from animations import GLOW_COLOR
 
 PLACE_PAD = 5  # empty space around each place of the board
 HAND_SIZE = 7  # cards that must fit in the hand
-MIN_BOARD_SIZE = (1000, 620)  # smaller, the texts would not fit any more
+MIN_BOARD_SIZE = (1000, 700)  # smaller, the texts would not fit any more
 INJURY_MS = 700  # how long injured cards stay visible, in red, before they leave
     
 class Gameboard:
@@ -29,6 +29,10 @@ class Gameboard:
         self.deck_app = deck_app
         self.interactive = False
         self.active_player = None
+        self.round = 0  # 0: before the first round
+        self.turn = None  # "1st", "2nd" or "LC" (Last chance, after both turns)
+        self.first_player = None  # the one who plays the 1st turn of this round
+        self.source_card = None  # card the current message is about, if it is on the board
         self.game_over = False
         self.leaving = False  # the player closed the deck choice
         self.rematch = False  # the player wants another game after this one
@@ -156,9 +160,9 @@ class Gameboard:
             self.targeting = False
             self.target_request = None
             self.target_cards = []
+            self.show_message("")
             self.refresh_rings()
             self.infos.refresh_button()
-            self.infos.update_instructions("")
             self.send({"action": "target", "tag": tag, "place": place_name, "number": number})
 
     def submit_position(self, position):
@@ -167,17 +171,32 @@ class Gameboard:
         print("Position chosen:", position)
         self.choosing_position = False
         self.position_request = None
+        self.show_message("")
         self.refresh_rings()
         self.infos.refresh_button()
         self.send({"action": "position_chosen", "place": place, "number": number, "position": position})
 
+    def show_message(self, text, source=None, context=""):
+        """Text of the banner. source: the card it is about, as described by the server."""
+        self.banner.show(text, source, context)
+        self.source_card = None
+        if source is not None and "place" in source:
+            self.source_card = self.dict_places[source["place"]][source["number"]]
+        elif source is not None:
+            # A tactic has left the hand when it asks for something, but it is shown as the last one
+            side = "Friendly" if source["owner"] == self.player else "Opposing"
+            self.source_card = next((card for card in self.last_tactics[side] if card.name == source["name"]), None)
+
     def refresh_rings(self):
-        """Show which cards can be clicked: targets if we have to choose one, else playable cards."""
+        """Show the card asking for something, and which cards can be clicked: targets if we have
+        to choose one, else playable cards."""
         can_play = self.interactive and not self.is_choosing()
-        for place in (self.opposing_field, self.friendly_field, self.hand):
+        for place in (self.opposing_field, self.friendly_field, self.hand, *self.last_tactics.values()):
             for card in place:
                 if self.targeting and card in self.target_cards:
                     card.set_ring("target")
+                elif card is self.source_card:
+                    card.set_ring("source")
                 else:
                     card.set_ring("playable" if can_play and card.playable else None)
 
@@ -199,7 +218,7 @@ class Gameboard:
             self.opposing_preview.graphic.destroy()
             self.opposing_preview = None
         self.infos.refresh_button()
-        self.infos.update_instructions("Waiting for your opponent's mulligan...")
+        self.show_message("Waiting for your opponent's mulligan...")
         self.send({"action": "mulligan", "numbers": numbers})
 
     def show_opposing_preview(self, cards):
@@ -241,7 +260,16 @@ class Gameboard:
 
     def create_board(self):
         self.compute_sizes(*self.normal_board_size)
-        self.root.geometry("{}x{}".format(*self.normal_board_size))
+        self.banner = Banner(self, self.root)
+        self.content.grid(row=1)  # below the banner
+        self.root.rowconfigure(0, weight=0)
+        self.root.rowconfigure(1, weight=1)
+        self.banner.graphic.grid(row=0, column=0, sticky=(E, W))
+        self.root.update_idletasks()
+        width, height = self.normal_board_size
+        # The board gets a bit smaller if the screen has no room left for the banner
+        height = max(min(height + self.banner.graphic.winfo_reqheight(), round(0.9 * self.root.winfo_screenheight())), height)
+        self.root.geometry(f"{width}x{height}")
         self.root.minsize(*MIN_BOARD_SIZE)
         self.opposing_field = FieldPlace(self, self.content, "mistyrose", 0, 0, "Opposing Field")
         self.friendly_field = FieldPlace(self, self.content, "honeydew", 1, 0, "Friendly Field")
@@ -269,12 +297,14 @@ class Gameboard:
             self.mulliganing = True
             self.mulligan_selection = []
             self.show_opposing_preview(instruction["opposing_cards"])
-            self.infos.update_instructions("Mulligan: click the cards you want to shuffle back into your deck, then click End mulligan.\nTop row: some cards of your opponent's deck")
+            self.show_message("Click the cards you want to shuffle back into your deck, then click \"End mulligan\". The top row shows some cards of your opponent's deck.")
         if instruction["action"] == "deck_refused":
             messagebox.showerror("Deck refused", instruction["reason"], parent=self.root)
             self.choose_deck()
         if instruction["action"] == "message":
-            self.infos.update_instructions(instruction["text"])
+            self.show_message(instruction["text"], instruction.get("source"), instruction.get("context", ""))
+        if instruction["action"] == "event":
+            self.banner.add_event(instruction["text"])
         if instruction["action"] == "interact":
             self.interactive = True
             self.infos.refresh_button()  # before the glow, which needs the enabled color
@@ -323,7 +353,8 @@ class Gameboard:
         if instruction["action"] == "show_button":
             if instruction["have_to_select"]:
                 self.picking_card = True
-            self.dict_places[instruction["place"]].show(instruction["list"], instruction["have_to_select"], instruction["select_for"])
+            self.dict_places[instruction["place"]].show(instruction["list"], instruction["have_to_select"], instruction["select_for"],
+                                                      instruction.get("purpose", ""), instruction.get("chosen", ()))
         if instruction["action"] == "deactivate_all":
             for card in self.friendly_field:
                 card.deactivate()
@@ -338,10 +369,14 @@ class Gameboard:
             card.activate()
         if instruction["action"] == "update_round":
             self.active_player = instruction["active_player"]
-            player_abrev = {"Player 1": "P1", "Player 2": "P2", "Both": "P1+P2"}[instruction["active_player"]]
-            self.infos.display_turn.set(f"R{instruction["round"]} {player_abrev} ({instruction["turn"]})")
+            self.round = instruction["round"]
+            self.turn = instruction["turn"]
+            if self.turn != "LC":  # both play then
+                playing_first = self.turn == "1st"
+                self.first_player = self.active_player if playing_first else {"Player 1": "Player 2", "Player 2": "Player 1"}[self.active_player]
+            self.infos.refresh_turn()
         if instruction["action"] == "update_thinking":
-            self.infos.display_thinking.set(f"{instruction['thinking'][0]}/{instruction['thinking'][1]}")
+            self.infos.display_thinking.set(f"Thinking: {instruction['thinking'][0]}/{instruction['thinking'][1]}")
         if instruction["action"] == "update_score":
             if self.player == "Player 1":
                 self.infos.update_scores(instruction["P1_score"], instruction["P2_score"])
@@ -351,7 +386,7 @@ class Gameboard:
             self.target_request = (instruction["tag"], instruction["place"], instruction["have_to_select"], instruction.get("button", "Cancel"))
             self.targeting = True
             self.target_cards = [self.dict_places[place][number] for place, numbers in instruction["targets"].items() for number in numbers]
-            self.infos.update_instructions(instruction.get("message", "Choose a target"))
+            self.show_message(instruction.get("message", "Choose a target"), instruction.get("source"), instruction.get("context", ""))
         if instruction["action"] == "ask_for_position":
             self.position_request = (instruction["place"], instruction["number"])
             self.choosing_position = True

@@ -122,19 +122,26 @@ class ButtonPlace(GraphicPlace):
         self.graphic.bind('<Enter>', lambda e: self.button.configure(text="Click to see"))
         self.graphic.bind('<Leave>', lambda e: self.button.configure(text=self.name))
     
-    def show(self, list_cards, to_choose=False, for_card_name=""):
+    def show(self, list_cards, to_choose=False, for_card_name="", purpose="", chosen=()):
+        """purpose: what the card is chosen for, chosen: names of the cards already chosen."""
         # Local variables, not attributes: two windows of the same place can be open at once
         popup = Toplevel(self.Gameboard.root, background=self.background)
         popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         self.Gameboard.open_window(popup)
         popup.title(f"{for_card_name}: choose a card to play" if to_choose else self.name)
+        if to_choose:
+            heading = Label(popup, text=f"{for_card_name}: {purpose}", background=self.background, font=("Arial", 13, "bold"), wraplength=500, justify=LEFT)
+            heading.grid(row=0, column=0, columnspan=2, sticky=W, padx=10, pady=(10, 5))
+        if chosen:
+            names = "\n".join(f"{n + 1}. {name}" for n, name in enumerate(chosen))
+            Label(popup, text=f"Already chosen, played in this order:\n{names}", background=self.background, font=("Arial", 11), justify=LEFT).grid(row=1, column=0, columnspan=2, sticky=W, padx=10, pady=(0, 5))
         table = self.create_table(popup, list_cards)
         if to_choose:
             ok_button = Button(popup, text="OK", command=self.create_OK_button_effect(for_card_name, popup, table, list_cards), background=self.background)
-            ok_button.grid(row=2, column=0, columnspan=2, pady=5)
+            ok_button.grid(row=4, column=0, columnspan=2, pady=5)
         else:
             close_button = Button(popup, text="Close", command=popup.destroy, background=self.background)
-            close_button.grid(row=2, column=0, columnspan=2, pady=5)
+            close_button.grid(row=4, column=0, columnspan=2, pady=5)
 
     def create_table(self, popup, list_cards):
         """One row per card, its index in list_cards being the row's id. The description of the
@@ -150,15 +157,15 @@ class ButtonPlace(GraphicPlace):
             # Tactics have no stats
             table.insert("", END, iid=str(i), tags=(card["ID"],),
                          values=(card["cost"], card["name"], card["type"].capitalize(), card.get("attack", "-"), card.get("defense", "-")))
-        table.grid(row=0, column=0, sticky=(N, S, E, W))
+        table.grid(row=2, column=0, sticky=(N, S, E, W))
         scrollbar = Scrollbar(popup, orient=VERTICAL, command=table.yview)
-        scrollbar.grid(row=0, column=1, sticky=(N, S))
+        scrollbar.grid(row=2, column=1, sticky=(N, S))
         table.configure(yscrollcommand=scrollbar.set)
-        popup.grid_rowconfigure(0, weight=1)
+        popup.grid_rowconfigure(2, weight=1)
         popup.grid_columnconfigure(0, weight=1)
         # Fixed height, so that the window keeps its size when another card is selected
         description = Label(popup, text="" if list_cards else "No cards here", background=self.background, font=("Arial", 11), height=4, wraplength=500, justify=LEFT)
-        description.grid(row=1, column=0, columnspan=2, sticky=(E, W), padx=10)
+        description.grid(row=3, column=0, columnspan=2, sticky=(E, W), padx=10)
 
         def show_description(event):
             if table.selection():
@@ -177,6 +184,7 @@ class ButtonPlace(GraphicPlace):
             card = list_cards[int(selection[0])]
             data = {"action": "chose_card_to_play", "number": card["number"], "place": self.name, "select_for": for_card_name}
             self.Gameboard.picking_card = False
+            self.Gameboard.show_message("")
             self.Gameboard.refresh_rings()
             self.Gameboard.infos.refresh_button()
             self.Gameboard.send(data)
@@ -234,8 +242,75 @@ class GraphicDeck(GraphicPlace):
         self.ncards.grid(column=0, row=1)
         self.glow = Glow([self.graphic, self.text_deck, self.ncards], self.background)
 
+N_EVENTS = 4  # recent events shown in the banner
+# Background of the banner: something to choose, own turn, anything else
+BANNER_COLOR = {"choose": "#FFE08A", "own": "#CDEFC0", "wait": "#E4E4E4"}
+
+class Banner:
+    """Top of the window: whose turn it is, which card is asking for something and what for, and
+    what just happened. Its fonts keep their size, so that it never changes the size of the board."""
+    def __init__(self, Gameboard, root):
+        self.Gameboard = Gameboard
+        self.graphic = Frame(root, borderwidth=3, relief="raised")
+        self.graphic.grid_columnconfigure(2, weight=1)
+        self.turn = Label(self.graphic, font=("Arial", 14, "bold"), anchor="w")
+        self.turn.grid(row=0, column=0, padx=(10, 15), pady=(4, 0), sticky=W)
+        self.card = Label(self.graphic, font=("Arial", 13, "bold"), padx=8, borderwidth=2, relief="groove")
+        self.card.grid(row=0, column=1, pady=(4, 0), sticky=W)
+        self.card.grid_remove()
+        self.text = Label(self.graphic, font=("Arial", 13), height=2, width=1, justify=LEFT, anchor="nw")
+        self.text.grid(row=1, column=0, columnspan=3, padx=10, pady=(2, 4), sticky=(N, S, E, W))
+        self.text.bind("<Configure>", lambda event: self.text.configure(wraplength=max(event.width - 10, 1)))
+        self.events = []
+        self.events_text = Label(self.graphic, font=("Arial", 10), height=N_EVENTS, width=44, justify=LEFT, anchor="sw", background="white", foreground="gray25", padx=6)
+        self.events_text.grid(row=0, column=3, rowspan=2, sticky=(N, S, E))
+
+    def show(self, text, source=None, context=""):
+        """source: the card the text is about, as described by the server.
+        context: which card of a list is being played, if any."""
+        self.text.configure(text=f"{text} ({context})" if context else text)
+        if source is None:
+            self.card.grid_remove()
+        else:
+            self.card.configure(text=source["name"], background=dict_ID_color[source["ID"]])
+            self.card.grid()
+
+    def add_event(self, text):
+        """The last one is at the bottom."""
+        self.events = (self.events + [text])[-N_EVENTS:]
+        self.events_text.configure(text="\n".join(self.events))
+
+    def goal_value(self):
+        """What a goal from attack is worth at the end of this round, without card effects."""
+        value = {1: 0, LAST_ROUND: 2}.get(self.Gameboard.round, 1)
+        return f"goals worth {value}"
+
+    def refresh(self):
+        """Title and color for what is going on now."""
+        board = self.Gameboard
+        color = "wait"
+        if board.game_over:
+            title = "GAME OVER"
+        elif board.mulliganing:
+            title, color = "MULLIGAN", "choose"
+        elif board.active_player is None:
+            title = "WAITING"
+        elif board.turn == "LC":
+            title = f"LAST CHANCE (end of round {board.round}, {self.goal_value()})"
+        else:
+            own = board.active_player == board.player
+            title = f"{'YOUR TURN' if own else 'OPPONENT\'S TURN'} ({board.turn} of round {board.round}, {self.goal_value()})"
+            color = "own" if own else "wait"
+        if board.is_choosing():
+            color = "choose"
+        self.turn.configure(text=title)
+        for widget in (self.graphic, self.turn, self.text):
+            widget.configure(background=BANNER_COLOR[color])
+
 # Background of the infos panel for each goal difference (a 3-goal lead wins the game)
 LEAD_COLOR = {-2: "#F4A090", -1: "#F9D3C4", 1: "#D3EFB8", 2: "#A0DC84"}
+
+LAST_ROUND = 10
 
 class GenInfo(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
@@ -245,10 +320,7 @@ class GenInfo(GraphicPlace):
         self.display_opp_score = IntVar()
         self.display_opp_score.set(0)
         self.display_thinking = StringVar()
-        self.display_thinking.set("0/0")
-        self.display_turn = StringVar()
-        player_abrev = "P1"  if self.Gameboard.player == "Player 1" else "P2"
-        self.display_turn.set(f"R0 {player_abrev} (1st)")
+        self.display_thinking.set("Thinking: 0/0")
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
         self.create_infos()
@@ -256,24 +328,29 @@ class GenInfo(GraphicPlace):
     def create_infos(self):
         self.general_info_button = Button(self.graphic, text="Please wait", state="disabled", background="lightgray", command=self.action, font=scaled_font(10))
         self.general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2)
-        self.text_instructions = Text(self.graphic, background=self.background, height=5, width=40, wrap="word", font=scaled_font(15), padx=5, pady=5)
-        self.text_instructions.tag_configure("center", justify='center')
-        self.text_instructions.tag_add("center", 1.0, END)
-        self.text_instructions.insert(1.0, "Try to play a card")
-        self.text_instructions['state'] = 'disabled'
-        self.text_instructions.grid(column=0, row=1, columnspan=2)
-        friendly_score = Label(self.graphic, textvariable=self.display_score, background=self.background, foreground="darkgreen", font=scaled_font(12, "bold"))
-        friendly_score.grid(column=0, row=2, sticky=(E, W))
-        opposing_score = Label(self.graphic, textvariable=self.display_opp_score, background=self.background, foreground="darkred", font=scaled_font(12, "bold"))
-        opposing_score.grid(column=1, row=2, sticky=(E, W))
+        self.round_label = Label(self.graphic, background=self.background, font=scaled_font(15, "bold"))
+        self.round_label.grid(column=0, row=1, columnspan=2, pady=(4, 2))
+        self.turn_labels = {}  # the two turns of the round, in order, the current one being highlighted
+        for row, turn in ((2, "1st"), (3, "2nd")):
+            label = Label(self.graphic, borderwidth=2, font=scaled_font(12, "bold"))
+            label.grid(column=0, row=row, columnspan=2, sticky=(E, W), padx=6, pady=1)
+            self.turn_labels[turn] = label
+        own_title = Label(self.graphic, text="You", background=self.background, foreground="darkgreen", font=scaled_font(10))
+        own_title.grid(column=0, row=5)
+        opponent_title = Label(self.graphic, text="Opponent", background=self.background, foreground="darkred", font=scaled_font(10))
+        opponent_title.grid(column=1, row=5)
+        friendly_score = Label(self.graphic, textvariable=self.display_score, background=self.background, foreground="darkgreen", font=scaled_font(16, "bold"))
+        friendly_score.grid(column=0, row=6, sticky=(E, W))
+        opposing_score = Label(self.graphic, textvariable=self.display_opp_score, background=self.background, foreground="darkred", font=scaled_font(16, "bold"))
+        opposing_score.grid(column=1, row=6, sticky=(E, W))
         friendly_thinking = Label(self.graphic, textvariable=self.display_thinking, background=self.background, foreground="darkblue", font=scaled_font(12, "bold"))
-        friendly_thinking.grid(column=0, row=3)
-        turn_number = Label(self.graphic, textvariable=self.display_turn, background=self.background, foreground="darkblue", font=scaled_font(12, "bold"))
-        turn_number.grid(column=1, row=3)
+        friendly_thinking.grid(column=0, row=7, columnspan=2)
+        self.graphic.grid_columnconfigure(1, weight=1)
+        self.refresh_turn()
         self.button_glow = Glow([self.general_info_button], self.background)
         self.score_glow = Glow([friendly_score], self.background)
         self.opp_score_glow = Glow([opposing_score], self.background)
-        self.lead_widgets = [self.graphic, self.text_instructions, friendly_thinking, turn_number]
+        self.lead_widgets = [self.graphic, self.round_label, own_title, opponent_title, friendly_thinking]
 
     def update_scores(self, own, opponent):
         """Color the panel by who leads, then flash the score that changed: green for good news, red for bad."""
@@ -293,11 +370,16 @@ class GenInfo(GraphicPlace):
             glow.base_color = color  # the color the flashes come back to
             glow.set_color(color)
 
-    def update_instructions(self, text):
-        self.text_instructions['state'] = 'normal'
-        self.text_instructions.delete(1.0, END)
-        self.text_instructions.insert(1.0, text)
-        self.text_instructions['state'] = 'disabled'
+    def refresh_turn(self):
+        """Who plays first and second this round, which of them is playing."""
+        board = self.Gameboard
+        started = board.round > 0
+        self.round_label.configure(text=f"Round {board.round}/{LAST_ROUND}" if started else "Mulligan")
+        for turn, label in self.turn_labels.items():
+            who = "?" if not started else "You" if (turn == "1st") == (board.first_player == board.player) else "Opponent"
+            current = started and turn == board.turn
+            color = "gray85" if not current else "limegreen" if who == "You" else "salmon"
+            label.configure(text=f"{turn}: {who}", background=color, foreground="black" if current else "gray45", relief="solid" if current else "flat")
 
     def button_state(self):
         """(text, enabled) of the button: what a click does right now. Must match action()."""
@@ -320,6 +402,7 @@ class GenInfo(GraphicPlace):
         return "Please wait", False
 
     def refresh_button(self):
+        self.Gameboard.banner.refresh()
         text, enabled = self.button_state()
         button = self.general_info_button
         button.configure(text=text)
@@ -359,7 +442,18 @@ class GenInfo(GraphicPlace):
             self.refresh_button()
             self.Gameboard.send({"action": "give_up"})
 
-        Label(popup, text="Are you sure you want to end your turn?", background="khaki", font=("Arial", 14)).grid(row=0, column=0, columnspan=3, padx=30, pady=20)
+        board = self.Gameboard
+        if board.turn == "1st":
+            consequence = "Your opponent then plays the 2nd turn of the round."
+            if board.round == LAST_ROUND:
+                consequence = "This is your final turn! Your opponent then plays the last turn of the game.\nGoals from attack count double this round."
+        elif board.round == 1:
+            consequence = "This ends the round, without goals as it is the first one.\nYou also play first in the next round."
+        elif board.round == LAST_ROUND:
+            consequence = "This is the final turn of the game!\nGoals are counted, those from attack being worth double, then the game is over."
+        else:
+            consequence = "This ends the round: goals are counted.\nYou also play first in the next round."
+        Label(popup, text=f"Are you sure you want to end your turn?\n{consequence}", background="khaki", font=("Arial", 14)).grid(row=0, column=0, columnspan=3, padx=30, pady=20)
         Button(popup, text="End turn", command=end_turn, font=("Arial", 12)).grid(row=1, column=0, padx=20, pady=(0, 20))
         Button(popup, text="Cancel", command=popup.destroy, font=("Arial", 12)).grid(row=1, column=1, padx=20, pady=(0, 20))
         Button(popup, text="Give up", command=give_up, font=("Arial", 12), background="darkred", foreground="white").grid(row=1, column=2, padx=20, pady=(0, 20))
