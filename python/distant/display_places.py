@@ -2,7 +2,7 @@ from tkinter import *
 from tkinter import ttk
 import numpy as np
 import json
-from tools import pos, scaled_font
+from tools import pos, scaled_font, dict_ID_color
 from animations import Glow, GLOW_COLOR
 
 class GraphicPlace:
@@ -128,24 +128,54 @@ class ButtonPlace(GraphicPlace):
         popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         self.Gameboard.open_window(popup)
         popup.title(f"{for_card_name}: choose a card to play" if to_choose else self.name)
-        width = max([len(card) for card in list_cards], default=20) + 2
-        listbox = Listbox(popup, height=10, listvariable=StringVar(value=list_cards), width=width, background=self.background)
-        listbox.grid(row=0, column=0)
+        table = self.create_table(popup, list_cards)
         if to_choose:
-            if list_cards:
-                listbox.selection_set(0)
-            ok_button = Button(popup, text="OK", command=self.create_OK_button_effect(for_card_name, popup, listbox), background=self.background)
-            ok_button.grid(row=1, column=0)
+            ok_button = Button(popup, text="OK", command=self.create_OK_button_effect(for_card_name, popup, table, list_cards), background=self.background)
+            ok_button.grid(row=2, column=0, columnspan=2, pady=5)
         else:
             close_button = Button(popup, text="Close", command=popup.destroy, background=self.background)
-            close_button.grid(row=1, column=0)
-            
-    def create_OK_button_effect(self, for_card_name, popup, listbox):
+            close_button.grid(row=2, column=0, columnspan=2, pady=5)
+
+    def create_table(self, popup, list_cards):
+        """One row per card, its index in list_cards being the row's id. The description of the
+        selected card is shown below."""
+        columns = (("Cost", 60, CENTER), ("Name", 260, W), ("Type", 90, CENTER), ("ATK", 60, CENTER), ("DEF", 60, CENTER))
+        table = ttk.Treeview(popup, columns=[name for name, _, _ in columns], show="headings", height=10, selectmode="browse", style="Cards.Treeview")
+        for name, width, anchor in columns:
+            table.heading(name, text=name, anchor=anchor)
+            table.column(name, width=width, anchor=anchor)
+        for identity, color in dict_ID_color.items():
+            table.tag_configure(identity, background=color)
+        for i, card in enumerate(list_cards):
+            # Tactics have no stats
+            table.insert("", END, iid=str(i), tags=(card["ID"],),
+                         values=(card["cost"], card["name"], card["type"].capitalize(), card.get("attack", "-"), card.get("defense", "-")))
+        table.grid(row=0, column=0, sticky=(N, S, E, W))
+        scrollbar = Scrollbar(popup, orient=VERTICAL, command=table.yview)
+        scrollbar.grid(row=0, column=1, sticky=(N, S))
+        table.configure(yscrollcommand=scrollbar.set)
+        popup.grid_rowconfigure(0, weight=1)
+        popup.grid_columnconfigure(0, weight=1)
+        # Fixed height, so that the window keeps its size when another card is selected
+        description = Label(popup, text="" if list_cards else "No cards here", background=self.background, font=("Arial", 11), height=4, wraplength=500, justify=LEFT)
+        description.grid(row=1, column=0, columnspan=2, sticky=(E, W), padx=10)
+
+        def show_description(event):
+            if table.selection():
+                description.configure(text=list_cards[int(table.selection()[0])]["descript"])
+
+        table.bind("<<TreeviewSelect>>", show_description)
+        if list_cards:
+            table.selection_set("0")
+        return table
+
+    def create_OK_button_effect(self, for_card_name, popup, table, list_cards):
         def OK_button_effect():
-            selection = listbox.curselection()
+            selection = table.selection()
             if not selection:
                 return  # a card has to be chosen
-            data = {"action": "chose_card_to_play", "card": listbox.get(selection[0]), "place": self.name, "select_for": for_card_name}
+            card = list_cards[int(selection[0])]
+            data = {"action": "chose_card_to_play", "number": card["number"], "place": self.name, "select_for": for_card_name}
             self.Gameboard.picking_card = False
             self.Gameboard.refresh_rings()
             self.Gameboard.infos.refresh_button()

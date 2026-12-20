@@ -36,7 +36,7 @@ class Place:
         cards = list(self) if cards is None else cards
         if len(cards) > 0:
             self.Game.send(self.owner, {"action": "message", "text": f"{for_card_name}: choose a card in the window that just opened, then click OK"})
-            self.Game.send(self.owner, {"action": "show_button", "place": name_to_send, "list": [card.name for card in cards], "have_to_select": True, "select_for": for_card_name})
+            self.Game.send(self.owner, {"action": "show_button", "place": name_to_send, "list": [card.list_data() for card in cards], "have_to_select": True, "select_for": for_card_name})
 
     def pick_cards(self, for_card_name, n_max, cards=None):
         """Up to n_max different cards of this place, among `cards` if given (default: all).
@@ -51,9 +51,10 @@ class Place:
         for n in range(n_cards):
             self.ask_play_from_here(for_card_name, remaining)
             self.Game.send(self.owner, {"action": "message", "text": f"{for_card_name}: choose card {n + 1} of {n_cards} in the window, then click OK. They are played in this order once all are chosen"})
-            name = self[self.Game.wait_for_card_choice(for_card_name)].name
-            # The answer only identifies a name: with several copies, take one not picked yet
-            card = next(card for card in remaining if card.name == name)
+            card = self[self.Game.wait_for_card_choice(for_card_name)]
+            if card not in remaining:
+                # Not in the list shown: take another copy, or any card left
+                card = next((other for other in remaining if other.name == card.name), remaining[0])
             remaining.remove(card)
             picked.append(card)
         return picked

@@ -6,20 +6,34 @@ from tkinter.font import Font
 
 MIN_FONT_PIXELS = 10  # letters lose parts below this size
 scaled_fonts = {}  # (size, weight) -> Font whose size follows the size of the board
+pixels_per_size = None  # current scale of these fonts, None as long as the board has its normal size
+
+def scaled_size(size):
+    if pixels_per_size is None:
+        return size
+    return -max(round(size * pixels_per_size), MIN_FONT_PIXELS)  # negative: in pixels
 
 def scaled_font(size, weight="normal"):
     """Font for anything that has to grow and shrink with the board. Sizes are in points at the normal scale."""
     if (size, weight) not in scaled_fonts:
-        scaled_fonts[size, weight] = Font(family="Arial", size=size, weight=weight)
+        # The board may have been resized before the first text with this font
+        scaled_fonts[size, weight] = Font(family="Arial", size=scaled_size(size), weight=weight)
     return scaled_fonts[size, weight]
 
 def scale_fonts(root, scale):
     """Change the size of the scaled fonts: every widget using them follows by itself."""
-    pixels_per_point = root.winfo_fpixels("1i") / 72
+    global pixels_per_size
+    pixels_per_size = root.winfo_fpixels("1i") / 72 * scale
     for (size, _), font in scaled_fonts.items():
-        new_size = -max(round(size * pixels_per_point * scale), MIN_FONT_PIXELS)  # negative: in pixels
+        new_size = scaled_size(size)
         if font["size"] != new_size:
             font.configure(size=new_size)
+
+def reset_fonts():
+    """Forget the fonts of the previous game: they died with its window."""
+    global pixels_per_size
+    pixels_per_size = None
+    scaled_fonts.clear()
 
 RESIZE_MS = 40  # at most one new layout per RESIZE_MS while a window is being resized
 
@@ -64,6 +78,10 @@ def configure_style(style):
             name = f"{change}.{kind}.TButton"
             style.configure(name, foreground=color, font=scaled_font(size, "bold"))
             style.map(name, foreground=[("disabled", color)])
+
+    # Windows listing the cards of a place: the rows don't follow the size of the font by themselves
+    style.configure("Cards.Treeview", font=("Arial", 11), rowheight=Font(family="Arial", size=11).metrics("linespace") + 6)
+    style.configure("Cards.Treeview.Heading", font=("Arial", 11, "bold"))
 
 class State:
     def __init__(self):

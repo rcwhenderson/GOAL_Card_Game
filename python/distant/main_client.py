@@ -4,7 +4,7 @@ import queue
 import traceback
 from tkinter import Label, Tk, TclError, messagebox
 from gameboard import Gameboard
-from tools import initialize, scaled_fonts
+from tools import initialize, reset_fonts
 from connection import LineConnection
 from version import VERSION
 
@@ -115,7 +115,7 @@ def play(host, port):
         return False
     connection, inbox, player = joined
     print(f"Assigned player role: {player}")
-    scaled_fonts.clear()  # those of the previous game died with its window
+    reset_fonts()
     root, content, screen_width, screen_height = initialize()
     try:
         root.title(f"GOAL: The Card Game - {player}")

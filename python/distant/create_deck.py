@@ -46,11 +46,8 @@ class DeckSelectionApp:
         self.splash_label = Label(self.root, text="Splash: NONE")
         self.splash_label.grid(row=1, column=2, padx=5, pady=5)
 
-        self.load_deck_entry = Entry(self.root)
-        self.load_deck_entry.grid(row=2, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
-
-        self.load_deck_button = Button(self.root, text="Load Deck", command=self.load_deck_from_entry)
-        self.load_deck_button.grid(row=2, column=2, padx=5, pady=5, sticky=N + S + E + W)
+        self.load_deck_button = Button(self.root, text="Load Deck", command=self.choose_deck_to_load)
+        self.load_deck_button.grid(row=2, column=0, columnspan=3, padx=5, pady=5, sticky=N + S + E + W)
 
         self.load_deck_message = Label(self.root, text="", fg="red", wraplength=600, justify=LEFT)
         self.load_deck_message.grid(row=2, column=3, columnspan=4, padx=5, pady=5, sticky=W)
@@ -117,22 +114,22 @@ class DeckSelectionApp:
         self.update_selected_treeview()
         self.deck_name_entry.insert(0, deck_data["name"][:-len(self.suffix)])
 
-    def load_deck_from_entry(self):
-        """Load the deck named in the entry, or say why it can't be loaded."""
-        deck_name = self.load_deck_entry.get().strip()
-        if deck_name == "":
-            self.show_message("Type the name of a deck to load, e.g. Aggro_WIMOHI")
+    def loading_problem(self, name, cards):
+        """Why this deck can't be opened here, or None. Decks that break the rules can: to fix them."""
+        suffix = name[-7:]  # like _WIMOHI: main, secondary and splash identities
+        if len(suffix) != 7 or suffix[0] != "_" or any(suffix[i:i + 2] not in dict_abrev for i in (1, 3, 5)):
+            return f"{name} doesn't end in a valid code like _WIMOHI"
+        for identity, card_name in cards:
+            if card_name not in dict_dicts.get(identity, {}):
+                return f"Unknown card: {card_name}"
+        return None
+
+    def choose_deck_to_load(self):
+        """Load a deck picked in the list of saved decks, like at the start of a game."""
+        deck = self.Gameboard.ask_for_deck("Load", self.loading_problem)
+        if deck is None:
             return
-        all_decks = load_decks()
-        found = [deck for deck in all_decks if deck["name"] == deck_name]
-        if not found:
-            names = ", ".join(deck["name"] for deck in all_decks) or "none"
-            self.show_message(f"No deck called {deck_name}. Saved decks: {names}")
-            return
-        suffix = deck_name[-7:]  # like _WIMOHI: main, secondary and splash identities
-        if suffix[0] != "_" or any(suffix[i:i + 2] not in dict_abrev for i in (1, 3, 5)):
-            self.show_message(f"{deck_name} doesn't end in a valid code like _WIMOHI")
-            return
+        suffix = deck["name"][-7:]
         self.show_message("")
         self.main = dict_abrev[suffix[1:3]]
         self.secondary = dict_abrev[suffix[3:5]]
@@ -141,7 +138,7 @@ class DeckSelectionApp:
         self.secondary_label.config(text=f"Secondary: {self.secondary}")
         self.splash_label.config(text=f"Splash: {self.splash}")
         self.check_all_decks_selected()
-        self.load_deck(found[0])
+        self.load_deck(deck)
 
     def create_widgets(self, main, secondary, splash):
         main_cards_tocall = list(dict_dicts[main].values())

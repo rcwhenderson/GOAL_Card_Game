@@ -503,8 +503,8 @@ class GOALGame:
 
     def send_to_show(self, player, place_name, have_to_select=False):
         place = self.dict_players_places[player][place_name]
-        list_str = [str(card) for card in place]
-        self.send(player, {"action": "show_button", "place": place_name, "list": list_str, "have_to_select": have_to_select, "select_for": ""})
+        list_cards = [card.list_data() for card in place]
+        self.send(player, {"action": "show_button", "place": place_name, "list": list_cards, "have_to_select": have_to_select, "select_for": ""})
 
     def injure(self, card):
         target_hospital = self.dict_players_places[card.owner]["Friendly Hospital"]
@@ -620,12 +620,11 @@ class GOALGame:
                 self.targets[instruction["tag"]] = [instruction["place"], instruction["number"]]
                 self.answer_arrived.notify_all()
         if action == "chose_card_to_play":
-            place = self.dict_players_places[player][instruction["place"]]
-            for card in place:
-                if card.name == instruction["card"] and self.dict_card_choices[instruction["select_for"]] == [] and not card.name == instruction["select_for"]:
-                    with self.answer_arrived:
-                        self.dict_card_choices[instruction["select_for"]] = [card.number]
-                        self.answer_arrived.notify_all()
+            card = self.get_card(player, instruction["place"], instruction["number"])
+            if card != None and self.dict_card_choices[instruction["select_for"]] == [] and not card.name == instruction["select_for"]:
+                with self.answer_arrived:
+                    self.dict_card_choices[instruction["select_for"]] = [card.number]
+                    self.answer_arrived.notify_all()
         if action == "mulligan" and self.started:
             self.mulligan(player, instruction.get("numbers", []))
 

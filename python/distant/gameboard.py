@@ -65,8 +65,9 @@ class Gameboard:
         else:
             self.send({"action": "deck", "name": deck["name"], "cards": deck["cards"]})
 
-    def ask_for_deck(self):
-        """The deck picked by the player, or None if they closed the window."""
+    def ask_for_deck(self, button_text="Play", find_problem=deck_problem):
+        """The deck picked by the player, or None if they closed the window.
+        find_problem(name, cards) says why a deck can't be picked, or returns None."""
         decks = load_decks()
         deck_names = [deck["name"] for deck in decks]
         chosen = None
@@ -78,7 +79,7 @@ class Gameboard:
                 error_label.config(text="Please pick a deck.")
                 return
             deck = decks[selection[0]]
-            problem = deck_problem(deck["name"], deck["cards"])
+            problem = find_problem(deck["name"], deck["cards"])
             if problem is not None:
                 error_label.config(text=problem)
                 return
@@ -106,7 +107,7 @@ class Gameboard:
         listbox.bind("<Double-Button-1>", submit)
         listbox.bind("<Return>", submit)
 
-        submit_button = Button(deck_window, text="Play", command=submit)
+        submit_button = Button(deck_window, text=button_text, command=submit)
         submit_button.pack(pady=10)
 
         error_label = Label(deck_window, text="" if deck_names else "No decks yet: make one in the deck builder", fg="red", wraplength=300)

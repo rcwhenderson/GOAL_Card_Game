@@ -93,6 +93,10 @@ class Card:
             data["base_defense"] = self.base_defense
         return data
 
+    def list_data(self):
+        """display_data, and the number in the place, for the windows listing the cards of a place."""
+        return {**self.display_data(), "number": self.number}
+
     def change_cost(self, new_cost):
         self.cost = new_cost
         if self.place in self.Game.list_graphic_places:
