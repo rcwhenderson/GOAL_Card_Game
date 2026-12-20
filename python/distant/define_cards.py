@@ -162,11 +162,11 @@ def Mother_Orca():
     return Player(ID.wildlife, "Mother Orca", rare.substitute, 4, 4, 4, "", effect_mother_orca, [])
 
 def effect_necrophagous_swarm(step_given, itself):
-    if step_given == step.injured_friend or step_given == step.injured_opponent:
+    if step_given == step.injured_friend:
         itself.give_stats(1, 1)
     check_keywords(step_given, itself)
 def Necrophagous_Swarm():
-    return Player(ID.wildlife, "Necrophagous Swarm", rare.star, 3, 1, 1, "When a player is injured, gain +1;+1", effect_necrophagous_swarm, [])
+    return Player(ID.wildlife, "Necrophagous Swarm", rare.star, 3, 1, 1, "When a friendly player is injured, gain +1;+1", effect_necrophagous_swarm, [])
 
 # TACTICS #################################################################################
 
