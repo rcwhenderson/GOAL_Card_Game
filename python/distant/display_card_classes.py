@@ -205,6 +205,7 @@ class DisplayPlayerGear(DisplayCard):
     def position_window(self):
         self.Gameboard.popup = Toplevel(self.Gameboard.root)
         self.Gameboard.popup.title("Change Position")
+        self.Gameboard.open_window(self.Gameboard.popup)
         self.Gameboard.popup.configure(bg="khaki")
         message_label = ttk.Label(self.Gameboard.popup, text="Do you want to change the position?", style="End.TLabel", background="khaki")
         message_label.grid(row=0, column=0, columnspan=2, padx=10, pady=10)

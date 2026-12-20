@@ -45,6 +45,8 @@ class Gameboard:
         self.position_request = None
         # The server asked us to pick a card in the window opened by ButtonPlace.show
         self.picking_card = False
+        # Secondary windows open now, the last one being the only one that can be clicked
+        self.windows = []
         # Start of game: hand cards clicked to be sent back to the deck
         self.mulliganing = False
         self.mulligan_selection = []
@@ -114,6 +116,29 @@ class Gameboard:
         deck_window.grab_set()
         self.root.wait_window(deck_window)
         return chosen
+
+    def open_window(self, window):
+        """Block clicks on everything but this window until it is closed. It then goes back to the
+        window opened before it, if any."""
+        def on_destroy(event):
+            if event.widget is window:  # also called for everything inside
+                self.windows.remove(window)
+                self.grab_last_window()
+
+        self.windows.append(window)
+        window.transient(self.root)  # stays above the main window, which would look frozen otherwise
+        # A window can only block the others once it is on screen. Don't wait for that here:
+        # the next messages of the server would be handled before the end of the current one.
+        window.bind("<Map>", lambda event: self.grab_last_window() if event.widget is window else None)
+        window.bind("<Destroy>", on_destroy)
+
+    def grab_last_window(self):
+        if self.windows:
+            try:
+                self.windows[-1].grab_set()
+                self.windows[-1].focus_set()
+            except TclError:
+                pass  # not on screen yet, or the whole game is closing
 
     def is_choosing(self):
         """The server waits for a choice: nothing else can be done before answering."""
@@ -369,7 +394,7 @@ class Gameboard:
             ending = f"After round {result['round']}"
         popup = Toplevel(self.root, background="khaki")
         popup.title("Game Over")
-        popup.transient(self.root)
+        self.open_window(popup)
 
         def ask_rematch():
             self.rematch = True

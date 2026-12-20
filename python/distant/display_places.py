@@ -126,13 +126,12 @@ class ButtonPlace(GraphicPlace):
         # Local variables, not attributes: two windows of the same place can be open at once
         popup = Toplevel(self.Gameboard.root, background=self.background)
         popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        self.Gameboard.open_window(popup)
         popup.title(f"{for_card_name}: choose a card to play" if to_choose else self.name)
         width = max([len(card) for card in list_cards], default=20) + 2
         listbox = Listbox(popup, height=10, listvariable=StringVar(value=list_cards), width=width, background=self.background)
         listbox.grid(row=0, column=0)
         if to_choose:
-            popup.transient(self.Gameboard.root)
-            popup.lift()
             if list_cards:
                 listbox.selection_set(0)
             ok_button = Button(popup, text="OK", command=self.create_OK_button_effect(for_card_name, popup, listbox), background=self.background)
@@ -171,6 +170,7 @@ class OpponentInfo(ButtonPlace):
     def show(self):
         self.popup = Toplevel(self.Gameboard.root)
         self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
+        self.Gameboard.open_window(self.popup)
         self.popup.title("Opposing Team Infos")
         self.popup.configure(bg="lightcoral")
         self.opposing_bench = ButtonPlace(self.Gameboard, self.popup, "lightcoral", 0, 0, self.Gameboard.side_width, self.Gameboard.place_height, "Opposing Bench")
@@ -313,7 +313,7 @@ class GenInfo(GraphicPlace):
     def confirm_end_turn(self):
         popup = Toplevel(self.Gameboard.root, background="khaki")
         popup.title("End turn")
-        popup.transient(self.Gameboard.root)
+        self.Gameboard.open_window(popup)
 
         def end_turn():
             popup.destroy()
@@ -333,6 +333,4 @@ class GenInfo(GraphicPlace):
         Button(popup, text="End turn", command=end_turn, font=("Arial", 12)).grid(row=1, column=0, padx=20, pady=(0, 20))
         Button(popup, text="Cancel", command=popup.destroy, font=("Arial", 12)).grid(row=1, column=1, padx=20, pady=(0, 20))
         Button(popup, text="Give up", command=give_up, font=("Arial", 12), background="darkred", foreground="white").grid(row=1, column=2, padx=20, pady=(0, 20))
-        popup.wait_visibility()
-        popup.grab_set()  # nothing else can be clicked until this is answered
             
