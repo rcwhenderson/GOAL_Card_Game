@@ -1181,17 +1181,11 @@ def effect_lord_demonos(step_given, itself):
         target_exiled = itself.Game.dict_players_places[itself.owner]["Friendly Exile"]
         target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
-        for n in range(5):
-            # Lord Demonos can't be chosen: stop when nothing else is left, or the game would wait forever
-            playable_exiled = [card for card in target_exiled if card.name != "Lord Demonos"]
-            if len(playable_exiled) == 0:
-                break
-            if itself.owner == itself.Game.active_player:
-                target_exiled.ask_play_from_here("Lord Demonos", playable_exiled)
-                n_target = itself.Game.wait_for_card_choice("Lord Demonos")
-            else:
-                n_target = random.choice(playable_exiled).number
-            target = target_exiled[n_target]
+        # Lord Demonos can't be chosen
+        playable_exiled = [card for card in target_exiled if card.name != "Lord Demonos"]
+        for target in target_exiled.pick_cards("Lord Demonos", 5, playable_exiled):
+            if target.place != target_exiled:
+                continue  # the effect of a card played before moved it
             if target.type == "PLAYER":
                 if target.attack >= target.defense:
                     target.play_effect(pos.attack)
@@ -1438,17 +1432,9 @@ def Soul_Fog():
 
 def effect_rise_of_the_deads(step_given, itself):
     target_hospital = itself.Game.dict_players_places[itself.owner]["Friendly Hospital"]
-    for n in range(5):
-        if len(target_hospital) == 0:
-            break
-        if itself.Game.active_player == itself.owner:
-            if len(target_hospital) > 0:
-                target_hospital.ask_play_from_here("Rise Of The Deads")
-                n_target = itself.Game.wait_for_card_choice("Rise Of The Deads")
-        else:
-            if len(target_hospital) > 0:
-                n_target = random.randint(0, len(target_hospital) - 1)
-        target = target_hospital[n_target]
+    for target in target_hospital.pick_cards("Rise Of The Deads", 5):
+        if target.place != target_hospital:
+            continue  # the effect of a player played before moved it
         if target.attack >= target.defense:
             target.play_effect(pos.attack)
         else:
