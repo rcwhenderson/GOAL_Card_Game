@@ -628,7 +628,7 @@ def Wizard_Apprentice():
 def effect_sleeping_dragon(step_given, itself):
     check_keywords(step_given, itself)
 def Sleeping_Dragon():
-    return Player(ID.fantasy, "Sleeping Dragon", rare.substitute, 5, 0, 8, "Can only be in defense position", effect_sleeping_dragon, [key.stuck_defense])
+    return Player(ID.fantasy, "Sleeping Dragon", rare.substitute, 5, 0, 7, "Can only be in defense position", effect_sleeping_dragon, [key.stuck_defense])
 
 def effect_dwarf_prince(step_given, itself):
     if step_given == step.injury:
