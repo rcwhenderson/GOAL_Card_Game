@@ -1,5 +1,5 @@
 from tkinter import *
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
 import numpy as np
 from tools import ID, dict_ID_color, initialize, when_resized
@@ -47,7 +47,10 @@ class DeckSelectionApp:
         self.splash_label.grid(row=1, column=2, padx=5, pady=5)
 
         self.load_deck_button = Button(self.root, text="Load Deck", command=self.choose_deck_to_load)
-        self.load_deck_button.grid(row=2, column=0, columnspan=3, padx=5, pady=5, sticky=N + S + E + W)
+        self.load_deck_button.grid(row=2, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
+
+        self.delete_deck_button = Button(self.root, text="Delete Deck", command=self.choose_deck_to_delete)
+        self.delete_deck_button.grid(row=2, column=2, padx=5, pady=5, sticky=N + S + E + W)
 
         self.load_deck_message = Label(self.root, text="", fg="red", wraplength=600, justify=LEFT)
         self.load_deck_message.grid(row=2, column=3, columnspan=4, padx=5, pady=5, sticky=W)
@@ -282,6 +285,19 @@ class DeckSelectionApp:
             selected_index = self.selected_treeview.index(selected_item)
             del self.selected_cards[selected_index]
             self.update_selected_treeview()
+
+    def choose_deck_to_delete(self):
+        """Remove a deck picked in the list of saved decks from the decks file, after asking to be sure."""
+        deck = self.Gameboard.ask_for_deck("Delete", lambda name, cards: None)  # broken decks can go too
+        if deck is None:
+            return
+        name = deck["name"]
+        if not messagebox.askyesno("Delete deck", f"Delete {name}? This can't be undone.", icon="warning", parent=self.root):
+            return
+        all_decks = [saved for saved in load_decks() if saved["name"] != name]
+        with open(DECKS_FILE, "w") as file:
+            json.dump(all_decks, file, indent=4)
+        self.show_message(f"{name} deleted", "darkgreen")
 
     def show_message(self, text, color="red"):
         self.load_deck_message.config(text=text, fg=color)
