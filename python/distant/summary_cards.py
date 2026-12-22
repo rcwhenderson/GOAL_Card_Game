@@ -1,8 +1,4 @@
-from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
-
-# Cards that only exist by being summoned: they can't be put in a deck, so they are not counted
-SUMMONED_ONLY = {"Ant", "Hyena", "Hound", "Locust", "Mother Orca", "Snake", "Musketeer", "Huge Knight",
-                 "Wooden Chest", "Robot", "Alien", "Other Side", "Goblin"}
+from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous, TOKENS
 
 def summarize_cards(all_dicts):
     summary = {}
@@ -14,7 +10,7 @@ def summarize_cards(all_dicts):
                 'type' : {"PLAYER": 0, "TACTIC": 0, "GEAR": 0},
                 }
             for card_name, card_func in card_dict.items():
-                if card_name in SUMMONED_ONLY:
+                if card_name in TOKENS:  # they can't be put in a deck, so they are not counted
                     continue
                 card = card_func()
                 summary[card_ID]['total'] += 1

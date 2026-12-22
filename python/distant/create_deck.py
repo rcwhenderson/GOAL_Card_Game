@@ -1,6 +1,6 @@
 from tkinter import *
 from tkinter import ttk, messagebox
-from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
+from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous, TOKENS
 import numpy as np
 from tools import ID, dict_ID_color, initialize, when_resized
 from gameboard import Gameboard
@@ -144,15 +144,12 @@ class DeckSelectionApp:
         self.load_deck(deck)
 
     def create_widgets(self, main, secondary, splash):
-        main_cards_tocall = list(dict_dicts[main].values())
-        self.main_cards = [card() for card in main_cards_tocall]
-        self.main_cards.sort(key=lambda card: (card.cost, card.name))
-        secondary_cards_tocall = list(dict_dicts[secondary].values())
-        self.secondary_cards = [card() for card in secondary_cards_tocall]
-        self.secondary_cards.sort(key=lambda card: (card.cost, card.name))
-        splash_cards_tocall = list(dict_dicts[splash].values())
-        self.splash_cards = [card() for card in splash_cards_tocall]
-        self.splash_cards.sort(key=lambda card: (card.cost, card.name))
+        def deck_cards(identity):  # tokens can't be put in a deck
+            cards = [card() for name, card in dict_dicts[identity].items() if name not in TOKENS]
+            return sorted(cards, key=lambda card: (card.cost, card.name))
+        self.main_cards = deck_cards(main)
+        self.secondary_cards = deck_cards(secondary)
+        self.splash_cards = deck_cards(splash)
 
         if self.card_display_frame != None:
             self.card_display_frame.destroy()  # the identities were changed

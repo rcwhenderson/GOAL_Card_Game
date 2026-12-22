@@ -7,6 +7,10 @@ dict_fantasy = {}
 dict_futuristic = {}
 dict_monstrous = {}
 
+# Cards that only exist by being summoned or created by another card: they can't be put in a deck
+TOKENS = {"Ant", "Hyena", "Hound", "Locust", "Mother Orca", "Snake", "Musketeer", "Huge Knight",
+          "Wooden Chest", "Robot", "Alien", "Other Side", "Goblin", "Average Zombie", "Limping Zombie"}
+
 def target_in(*places, legal=lambda card: True):
     """legal_target of a tactic that needs a card accepted by `legal` in one of these places."""
     return lambda itself: any(legal(card) for place in places for card in itself.Game.dict_players_places[itself.owner][place])
@@ -677,7 +681,7 @@ def effect_morphing_chimera(step_given, itself):
             itself.Game.injure_step([itself])
     check_keywords(step_given, itself)
 def Morphing_Chimera():
-    return Player(ID.fantasy, "Morphing Chimera", rare.substitute, 0, 1, 1, "Entrance: Sets your thinking from X to 0 and sets this player's stats to X;X", effect_morphing_chimera, [])
+    return Player(ID.fantasy, "Morphing Chimera", rare.substitute, 1, 1, 1, "Entrance: Sets your thinking from X to 0 and sets this player's stats to X;X", effect_morphing_chimera, [])
 
 def effect_tiny_woodcarver(step_given, itself):
     if step_given == step.gear_played:
@@ -1161,20 +1165,38 @@ def effect_other_side(step_given, itself):
 def Other_Side():
     return Player(ID.monstrous, "Other Side", rare.substitute, 2, 0, 2, "", effect_other_side, [])
 
-def effect_tenacious_zombie(step_given, itself):
+def zombie_to_hand(itself, next_zombie):
+    """Injury of the zombie line: puts a new, weaker zombie in its owner's hand (exiled if the hand is full)."""
     target_hand = itself.Game.dict_players_places[itself.owner]["Friendly Hand"]
     target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
     target_exiled = itself.Game.dict_players_places[itself.owner]["Friendly Exile"]
+    card = next_zombie()
+    itself.Game.add_card_in_holder(card, itself.owner)
+    if len(target_hand) < 7:
+        card.move_to(target_hand)
+    else:
+        card.move_to(target_exiled)
+        for card_field in target_field:
+            card_field.effect(step.exile, card_field)
+
+def effect_tenacious_zombie(step_given, itself):
     if step_given == step.injury:
-        if len(target_hand) < 7:
-            itself.move_to(target_hand)
-        else:
-            itself.move_to(target_exiled)
-            for card in target_field:
-                card.effect(step.exile, card)
+        zombie_to_hand(itself, Average_Zombie)
     check_keywords(step_given, itself)
 def Tenacious_Zombie():
-    return Player(ID.monstrous, "Tenacious Zombie", rare.substitute, 1, 1, 0, "Injury: Return it to your hand", effect_tenacious_zombie, [])
+    return Player(ID.monstrous, "Tenacious Zombie", rare.substitute, 1, 1, 0, "Injury: Put a 1;0 Average Zombie in your hand", effect_tenacious_zombie, [])
+
+def effect_average_zombie(step_given, itself):
+    if step_given == step.injury:
+        zombie_to_hand(itself, Limping_Zombie)
+    check_keywords(step_given, itself)
+def Average_Zombie():
+    return Player(ID.monstrous, "Average Zombie", rare.substitute, 1, 1, 0, "Injury: Put a 1;0 Limping Zombie in your hand", effect_average_zombie, [])
+
+def effect_limping_zombie(step_given, itself):
+    check_keywords(step_given, itself)
+def Limping_Zombie():
+    return Player(ID.monstrous, "Limping Zombie", rare.substitute, 1, 1, 0, "", effect_limping_zombie, [])
 
 def effect_lord_demonos(step_given, itself):
     if step_given == step.entrance:
@@ -1472,6 +1494,8 @@ def Second_Heart():
 dict_monstrous["Two-Sided Amalgam"] = Two_Sided_Amalgam
 dict_monstrous["Other Side"] = Other_Side
 dict_monstrous["Tenacious Zombie"] = Tenacious_Zombie
+dict_monstrous["Average Zombie"] = Average_Zombie
+dict_monstrous["Limping Zombie"] = Limping_Zombie
 dict_monstrous["Lord Demonos"] = Lord_Demonos
 dict_monstrous["Clever Satyr"] = Clever_Satyr
 dict_monstrous["Ritualist"] = Ritualist

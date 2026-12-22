@@ -3,7 +3,7 @@ import os
 import shutil
 import sys
 from collections import Counter
-from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous
+from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous, TOKENS
 from tools import ID, rare
 
 def find_data_folder():
@@ -65,6 +65,8 @@ def deck_problem(name, cards):
         identity, card_name = card
         if card_name not in dict_identities.get(identity, {}):
             return f"Unknown card: {card_name}. Do both players have the same version of the game?"
+        if card_name in TOKENS:
+            return f"{card_name} can't be put in a deck: it is only created by another card."
         copies[identity, card_name] += 1
     for (identity, card_name), number in copies.items():
         limit = MAX_COPIES[dict_identities[identity][card_name]().rare]
