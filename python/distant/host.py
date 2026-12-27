@@ -6,7 +6,7 @@ import threading
 import traceback
 from connection import LineConnection
 from decks import deck_problem
-from game import GOALGame
+from game import ANSWERS, GOALGame
 from tailscale import TailscaleError, own_address
 from version import VERSION
 
@@ -18,7 +18,7 @@ PLAYERS = ("Player 1", "Player 2")
 # thread asking holds the lock while it waits, so taking the lock here would deadlock.
 # "chose_card_to_play" is the same for cards that make you pick from a list (Lord Demonos...).
 # The other two only read state.
-LOCK_FREE_ACTIONS = {"target", "chose_card_to_play", "show_button", "get_deck_size"}
+LOCK_FREE_ACTIONS = ANSWERS
 
 
 class Table:

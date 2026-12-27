@@ -2,10 +2,10 @@ from tkinter import *
 from tkinter import ttk
 import numpy as np
 from tkinter import messagebox
-from decks import deck_problem, load_decks
+from decks import LONGEST_TEXTS, deck_problem, load_decks
 from tools import *
-from display_places import GraphicPlace, FieldPlace, LastTactic, ButtonPlace, GraphicDeck, GenInfo, OpponentInfo, Banner
-from display_card_classes import DisplayCard, DisplayPlayerGear
+from display_places import GraphicPlace, FieldPlace, LastTactic, PilePlace, GraphicDeck, GenInfo, OpponentInfo, Banner
+from display_card_classes import DisplayCard, DisplayPlayerGear, RING_WIDTH
 from animations import GLOW_COLOR
 
 PLACE_PAD = 5  # empty space around each place of the board
@@ -25,6 +25,7 @@ class Gameboard:
         self.normal_card_height = 220/864*screen_height
         self.card_width = round(self.normal_card_width)
         self.card_height = round(self.normal_card_height)
+        self.emblem_height = round(self.card_height * 0.25)
         self.normal_board_size = (round(1450/1536*screen_width) + 6 * PLACE_PAD, round(720/864*screen_height) + 6 * PLACE_PAD)
         self.deck_app = deck_app
         self.interactive = False
@@ -48,7 +49,7 @@ class Gameboard:
         # The server asked for the position of a player being played: (place, number)
         self.choosing_position = False
         self.position_request = None
-        # The server asked us to pick a card in the window opened by ButtonPlace.show
+        # The server asked us to pick a card in the window opened by PileList.choose_card
         self.picking_card = False
         # Secondary windows open now, the last one being the only one that can be clicked
         self.windows = []
@@ -116,7 +117,7 @@ class Gameboard:
         submit_button = Button(deck_window, text=button_text, command=submit)
         submit_button.pack(pady=10)
 
-        error_label = Label(deck_window, text="" if deck_names else "No decks yet: make one in the deck builder", fg="red", wraplength=300)
+        error_label = Label(deck_window, text="" if deck_names else "No decks yet: make one in the deck builder", fg=ERROR, wraplength=300)
         error_label.pack(pady=5)
         
         deck_window.transient(self.root)
@@ -225,7 +226,7 @@ class Gameboard:
 
     def show_opposing_preview(self, cards):
         """Cover the (still empty) opposing field with some cards of the opposing deck."""
-        self.opposing_preview = GraphicPlace(self, self.content, "mistyrose", 0, 0, self.hand_width, self.place_height, "Opposing Deck Preview")
+        self.opposing_preview = GraphicPlace(self, self.content, OPPOSING, 0, 0, self.hand_width, self.place_height, "Opposing Deck Preview")
         for data in cards:
             card = self.display_card_from_data(data)
             card.add_gameboard(self)
@@ -237,6 +238,24 @@ class Gameboard:
         width = self.card_width / self.normal_card_width
         height = self.card_height / self.normal_card_height
         scale_fonts(self.root, min(width, (width * height) ** 0.5))
+        self.emblem_height = self.compute_emblem_height()
+
+    def compute_emblem_height(self):
+        """The same for all cards. 0, for no emblem, if the longest texts would not fit below it."""
+        font = scaled_font(10)
+        room = self.card_width - 2 * RING_WIDTH - 16
+        n_lines = 0
+        for text in LONGEST_TEXTS:
+            lines, line = 1, ""
+            for word in text.split():
+                if line and font.measure(f"{line} {word}") > room:
+                    lines, line = lines + 1, word
+                else:
+                    line = f"{line} {word}".strip()
+            n_lines = max(n_lines, lines)
+        height = round(self.card_height * 0.25)
+        others = 2 * RING_WIDTH + 38 + sum(scaled_font(size, "bold").metrics("linespace") for size in (9, 8, 17))  # name, type, stats
+        return height if height + others + n_lines * font.metrics("linespace") <= self.card_height else 0
 
     def compute_sizes(self, width, height):
         """Sizes of everything, to fill a board of this size."""
@@ -273,18 +292,19 @@ class Gameboard:
         height = max(min(height + self.banner.graphic.winfo_reqheight(), round(0.9 * self.root.winfo_screenheight())), height)
         self.root.geometry(f"{width}x{height}")
         self.root.minsize(*MIN_BOARD_SIZE)
-        self.opposing_field = FieldPlace(self, self.content, "mistyrose", 0, 0, "Opposing Field")
-        self.friendly_field = FieldPlace(self, self.content, "honeydew", 1, 0, "Friendly Field")
-        self.last_tactics = {"Opposing": LastTactic(self, self.content, "mistyrose", 0, 0, "Opposing Last Tactic"),
-                             "Friendly": LastTactic(self, self.content, "honeydew", 1, 0, "Friendly Last Tactic")}
-        self.hand = GraphicPlace(self, self.content, "azure", 2, 0, self.hand_width, self.place_height, "Friendly Hand")
-        self.opposing_box = OpponentInfo(self, self.content, "mistyrose", 0, 1, self.side_width, self.place_height, "Opposing Team Infos")
-        self.infos = GenInfo(self, self.content, "khaki", 0, 2, self.side_width, self.place_height, "Infos")
-        self.bench = ButtonPlace(self, self.content, "honeydew", 1, 1, self.side_width, self.place_height, "Friendly Bench")
-        self.hospital = ButtonPlace(self, self.content, "honeydew", 1, 2, self.side_width, self.place_height, "Friendly Hospital")
-        self.deck = GraphicDeck(self, self.content, "darkslateblue", 2, 1, self.side_width, self.place_height, "Friendly Deck", "white", self.deck_name)
-        self.exile = ButtonPlace(self, self.content, "skyblue", 2, 2, self.side_width, self.place_height, "Friendly Exile")
-        self.dict_places = {"Opposing Field": self.opposing_field, "Friendly Field": self.friendly_field, "Friendly Hand": self.hand, "Opposing Team Infos": self.opposing_box, "Infos": self.infos, "Friendly Bench": self.bench, "Friendly Hospital": self.hospital, "Friendly Deck": self.deck, "Friendly Exile": self.exile}
+        self.opposing_field = FieldPlace(self, self.content, OPPOSING, 0, 0, "Opposing Field")
+        self.friendly_field = FieldPlace(self, self.content, OWN, 1, 0, "Friendly Field")
+        self.last_tactics = {"Opposing": LastTactic(self, self.content, OPPOSING, 0, 0, "Opposing Last Tactic"),
+                             "Friendly": LastTactic(self, self.content, OWN, 1, 0, "Friendly Last Tactic")}
+        self.hand = GraphicPlace(self, self.content, HAND, 2, 0, self.hand_width, self.place_height, "Friendly Hand")
+        self.opposing_box = OpponentInfo(self, self.content, OPPOSING, 0, 1, self.side_width, self.place_height, "Opposing Team Infos")
+        self.infos = GenInfo(self, self.content, INFOS, 0, 2, self.side_width, self.place_height, "Infos")
+        self.bench = PilePlace(self, self.content, OWN, 1, 1, self.side_width, self.place_height, "Friendly Bench")
+        self.hospital = PilePlace(self, self.content, OWN, 1, 2, self.side_width, self.place_height, "Friendly Hospital")
+        self.deck = GraphicDeck(self, self.content, DECK, 2, 1, self.side_width, self.place_height, "Friendly Deck", "white", self.deck_name)
+        self.exile = PilePlace(self, self.content, EXILE, 2, 2, self.side_width, self.place_height, "Friendly Exile")
+        self.dict_places = {"Opposing Field": self.opposing_field, "Friendly Field": self.friendly_field, "Friendly Hand": self.hand, "Opposing Team Infos": self.opposing_box, "Infos": self.infos, "Friendly Bench": self.bench.pile, "Friendly Hospital": self.hospital.pile, "Friendly Deck": self.deck, "Friendly Exile": self.exile.pile,
+                            "Opposing Deck": self.opposing_box, **{pile.place_name: pile for pile in self.opposing_box.piles}}
         when_resized(self.content, self.resize_board)
         
     def act_on(self, instruction):
@@ -353,11 +373,11 @@ class Gameboard:
         if instruction["action"] == "change_cost":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.change_cost(instruction["new_cost"])
-        if instruction["action"] == "show_button":
-            if instruction["have_to_select"]:
-                self.picking_card = True
-            self.dict_places[instruction["place"]].show(instruction["list"], instruction["have_to_select"], instruction["select_for"],
-                                                      instruction.get("purpose", ""), instruction.get("chosen", ()))
+        if instruction["action"] == "pile":
+            self.dict_places[instruction["place"]].set_cards(instruction["list"])
+        if instruction["action"] == "choose_card":
+            self.picking_card = True
+            self.dict_places[instruction["place"]].choose_card(instruction["list"], instruction["select_for"], instruction["purpose"], instruction["chosen"])
         if instruction["action"] == "deactivate_all":
             for card in self.friendly_field:
                 card.deactivate()
@@ -394,9 +414,7 @@ class Gameboard:
             self.position_request = (instruction["place"], instruction["number"])
             self.choosing_position = True
         if instruction["action"] == "deck_size":
-            # The opposing deck only exists once the opposing team infos have been opened
-            if instruction["place"] in self.dict_places:
-                self.dict_places[instruction["place"]].display_size.set(instruction["size"])
+            self.dict_places[instruction["place"]].display_size.set(instruction["size"])
         if instruction["action"] == "change_position":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.change_position(instruction["new_position"])
@@ -429,7 +447,7 @@ class Gameboard:
             ending = f"{who} gave up in round {result['round']}"
         else:
             ending = f"After round {result['round']}"
-        popup = Toplevel(self.root, background="khaki")
+        popup = Toplevel(self.root)
         popup.title("Game Over")
         self.open_window(popup)
 
@@ -437,9 +455,9 @@ class Gameboard:
             self.rematch = True
             self.root.quit()
 
-        Label(popup, text=title, background="khaki", font=("Arial", 28, "bold")).grid(row=0, column=0, columnspan=2, padx=40, pady=(30, 10))
-        Label(popup, text=f"Final score: {own} - {opp}", background="khaki", font=("Arial", 16)).grid(row=1, column=0, columnspan=2, padx=40, pady=5)
-        Label(popup, text=ending, background="khaki", font=("Arial", 12)).grid(row=2, column=0, columnspan=2, padx=40, pady=5)
+        Label(popup, text=title, font=("Arial", 28, "bold")).grid(row=0, column=0, columnspan=2, padx=40, pady=(30, 10))
+        Label(popup, text=f"Final score: {own} - {opp}", font=("Arial", 16)).grid(row=1, column=0, columnspan=2, padx=40, pady=5)
+        Label(popup, text=ending, font=("Arial", 12)).grid(row=2, column=0, columnspan=2, padx=40, pady=5)
         Button(popup, text="Rematch", command=ask_rematch, font=("Arial", 12)).grid(row=3, column=0, pady=(10, 30))
         Button(popup, text="Quit", command=self.root.quit, font=("Arial", 12)).grid(row=3, column=1, pady=(10, 30))
 

@@ -2,7 +2,7 @@ from tkinter import *
 from tkinter import ttk, messagebox
 from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous, TOKENS
 import numpy as np
-from tools import ID, dict_ID_color, initialize, when_resized
+from tools import ID, dict_ID_dark, initialize, when_resized, DISABLED, ERROR, SUCCESS
 from gameboard import Gameboard
 from decks import DECKS_FILE, load_decks
 import json
@@ -49,10 +49,10 @@ class DeckSelectionApp:
         self.load_deck_button = Button(self.root, text="Load Deck", command=self.choose_deck_to_load)
         self.load_deck_button.grid(row=2, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
 
-        self.delete_deck_button = Button(self.root, text="Delete Deck", command=self.choose_deck_to_delete)
+        self.delete_deck_button = Button(self.root, text="Delete Deck", command=self.choose_deck_to_delete, background=DISABLED)
         self.delete_deck_button.grid(row=2, column=2, padx=5, pady=5, sticky=N + S + E + W)
 
-        self.load_deck_message = Label(self.root, text="", fg="red", wraplength=600, justify=LEFT)
+        self.load_deck_message = Label(self.root, text="", fg=ERROR, wraplength=600, justify=LEFT)
         self.load_deck_message.grid(row=2, column=3, columnspan=4, padx=5, pady=5, sticky=W)
 
     def select_main_deck(self):
@@ -81,8 +81,8 @@ class DeckSelectionApp:
         for id in dict_dicts.keys():
             if id not in {self.main, self.secondary, self.splash}:
                 self.deck_treeview.insert("", "end", values=id)
-                self.deck_treeview.tag_configure(dict_ID_color[id], background=dict_ID_color[id])
-                self.deck_treeview.item(self.deck_treeview.get_children()[-1], tags=(dict_ID_color[id],))
+                self.deck_treeview.tag_configure(dict_ID_dark[id], background=dict_ID_dark[id], foreground="white")
+                self.deck_treeview.item(self.deck_treeview.get_children()[-1], tags=(dict_ID_dark[id],))
 
         self.deck_treeview.grid(row=0, column=0, columnspan=2, padx=5, pady=5, sticky=N + S + E + W)
 
@@ -154,13 +154,13 @@ class DeckSelectionApp:
         if self.card_display_frame != None:
             self.card_display_frame.destroy()  # the identities were changed
         self.display_cards = []
-        self.card_display_frame = Frame(self.root, borderwidth=2, relief="groove")
+        self.card_display_frame = Frame(self.root, borderwidth=0)
         self.card_display_frame.grid_columnconfigure(0, weight=1)
         for row in (0, 2, 4):  # the three canvases, with their scrollbars in between
             self.card_display_frame.grid_rowconfigure(row, weight=1, uniform="canvases")
         self.card_display_frame.grid(row=1, column=0, columnspan=7, padx=5, pady=5, sticky=N + S + E + W)
 
-        self.canvas_main = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
+        self.canvas_main = Canvas(self.card_display_frame, highlightthickness=0, width=self.hand_width, height=self.hand_height)
         self.scrollbar_main = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_main.xview)
         self.scrollable_frame_main = Frame(self.canvas_main, width=self.hand_width, height=self.hand_height)
 
@@ -185,7 +185,7 @@ class DeckSelectionApp:
             display_card.importance = "main"
             self.display_cards.append(display_card)
 
-        self.canvas_secondary = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
+        self.canvas_secondary = Canvas(self.card_display_frame, highlightthickness=0, width=self.hand_width, height=self.hand_height)
         self.scrollbar_secondary = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_secondary.xview)
         self.scrollable_frame_secondary = Frame(self.canvas_secondary, width=self.hand_width, height=self.hand_height)
 
@@ -210,7 +210,7 @@ class DeckSelectionApp:
             display_card.importance = "secondary"
             self.display_cards.append(display_card)
 
-        self.canvas_splash = Canvas(self.card_display_frame, width=self.hand_width, height=self.hand_height)
+        self.canvas_splash = Canvas(self.card_display_frame, highlightthickness=0, width=self.hand_width, height=self.hand_height)
         self.scrollbar_splash = Scrollbar(self.card_display_frame, orient=HORIZONTAL, command=self.canvas_splash.xview)
         self.scrollable_frame_splash = Frame(self.canvas_splash, width=self.hand_width, height=self.hand_height)
 
@@ -273,8 +273,8 @@ class DeckSelectionApp:
         self.selected_cards.sort(key=lambda card: (card.cost.get(), card.name))
         for card in self.selected_cards:
             self.selected_treeview.insert("", "end", values=(card.name, card.cost.get()))
-            self.selected_treeview.tag_configure(dict_ID_color[card.ID], background=dict_ID_color[card.ID])
-            self.selected_treeview.item(self.selected_treeview.get_children()[-1], tags=(dict_ID_color[card.ID],))
+            self.selected_treeview.tag_configure(dict_ID_dark[card.ID], background=dict_ID_dark[card.ID], foreground="white")
+            self.selected_treeview.item(self.selected_treeview.get_children()[-1], tags=(dict_ID_dark[card.ID],))
 
     def remove_selected_card(self, event=None):
         selected_item = self.selected_treeview.selection()
@@ -294,9 +294,9 @@ class DeckSelectionApp:
         all_decks = [saved for saved in load_decks() if saved["name"] != name]
         with open(DECKS_FILE, "w") as file:
             json.dump(all_decks, file, indent=4)
-        self.show_message(f"{name} deleted", "darkgreen")
+        self.show_message(f"{name} deleted", SUCCESS)
 
-    def show_message(self, text, color="red"):
+    def show_message(self, text, color=ERROR):
         self.load_deck_message.config(text=text, fg=color)
 
     def save_deck(self):
@@ -330,7 +330,7 @@ class DeckSelectionApp:
             self.selected_cards.clear()
             self.update_selected_treeview()
             self.deck_name_entry.delete(0, END)
-            self.show_message(f"{deck_data['name']} saved", "darkgreen")
+            self.show_message(f"{deck_data['name']} saved", SUCCESS)
 
         else:
             self.show_message(f"A deck must have 30 cards: this one has {len(self.selected_cards)}")

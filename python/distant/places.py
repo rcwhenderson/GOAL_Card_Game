@@ -36,9 +36,10 @@ class Place:
         Returns its number. purpose: what it is for, chosen: the cards already picked."""
         name_to_send = self.Game.place_mapping[self][self.owner]
         cards = list(self) if cards is None else cards
+        self.Game.send_piles()
         self.Game.send(self.owner, {"action": "message", "text": f"{purpose}, in the window that just opened",
                                     "source": self.Game.source_data(self.owner, for_card), "context": self.Game.queue_context()})
-        self.Game.send(self.owner, {"action": "show_button", "place": name_to_send, "list": [card.list_data() for card in cards], "have_to_select": True,
+        self.Game.send(self.owner, {"action": "choose_card", "place": name_to_send, "list": [card.list_data() for card in cards],
                                     "select_for": for_card.name, "purpose": purpose, "chosen": [card.name for card in chosen]})
         self.Game.show_choosing(self.owner, for_card)
         number = self.Game.wait_for_card_choice(for_card.name)

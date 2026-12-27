@@ -7,6 +7,7 @@ import numpy as np
 from decks import RESULTS_FILE
 from tools import step, pos, key, typecard, LAST_ROUND
 from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstrous, dict_wildlife
+ANSWERS = {"target", "chose_card_to_play"}  # actions that answer a question of the game
 dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstrous, **dict_wildlife}
 
 class GOALGame:
@@ -48,6 +49,9 @@ class GOALGame:
         self.P2_Deck = Deck(self, "P2 Deck", "Player 2", [])
         self.P1_Exile = Place(self, "P1 Exile", "Player 1")
         self.P2_Exile = Place(self, "P2 Exile", "Player 2")
+        # Cards both players can see in the piles, as they were last sent
+        self.piles_sent = {pile: [] for pile in (self.P1_Bench, self.P2_Bench, self.P1_Hospital, self.P2_Hospital, self.P1_Exile, self.P2_Exile)}
+        self.piles_lock = threading.Lock()
         self.list_graphic_places = [self.P1_Field, self.P2_Field, self.P1_Hand, self.P2_Hand]
         self.place_mapping = {
             self.P1_Field: {"Player 1": "Friendly Field", "Player 2": "Opposing Field"},
@@ -172,6 +176,17 @@ class GOALGame:
         if self.started and place in (self.P1_Deck, self.P2_Deck):  # not while the decks are being filled
             for player in ("Player 1", "Player 2"):
                 self.send_deck_size(player, place)
+
+    def send_piles(self):
+        """Show both players the benches, hospitals and exiles that are not like when they were last
+        sent. Comparing them also finds the cards that changed (stats, text) without moving."""
+        with self.piles_lock:  # both players can be asked for a target at the same time
+            for pile in self.piles_sent:
+                cards = [card.display_data() for card in pile]
+                if cards != self.piles_sent[pile]:
+                    self.piles_sent[pile] = cards
+                    for player in ("Player 1", "Player 2"):
+                        self.send(player, {"action": "pile", "place": self.place_mapping[pile][player], "list": cards})
 
     def send_playable(self, player):
         self.send(player, {"action": "playable", "numbers": [card.number for card in self.playable_cards(player)]})
@@ -571,11 +586,6 @@ class GOALGame:
         dict_places = self.get_gameboard_places_from_game_places(card.place)
         self.send(self.active_player, {"action": "deactivate", "place": dict_places[self.active_player], "number": card.number})
 
-    def send_to_show(self, player, place_name, have_to_select=False):
-        place = self.dict_players_places[player][place_name]
-        list_cards = [card.list_data() for card in place]
-        self.send(player, {"action": "show_button", "place": place_name, "list": list_cards, "have_to_select": have_to_select, "select_for": ""})
-
     def injure(self, card):
         target_hospital = self.dict_players_places[card.owner]["Friendly Hospital"]
         card.move_to(target_hospital)
@@ -629,6 +639,7 @@ class GOALGame:
             print(f"Ask for target for {player}")
             tag = next(self.tags) % len(self.targets)
             self.waiting_for_target = True
+            self.send_piles()
             self.send(player, {"action": "ask_for_target", "tag": tag, "place": places, "targets": legal, "have_to_select": have_to_select, "message": message, "button": button,
                                "source": self.source_data(player, card), "context": self.queue_context()})
             if public:
@@ -694,12 +705,12 @@ class GOALGame:
         return place[number]
 
     def act_on(self, instruction, player):
+        self.apply_instruction(instruction, player)
+        if instruction["action"] not in ANSWERS:
+            self.send_piles()  # an answer only wakes up the thread of the action that waits for it
+
+    def apply_instruction(self, instruction, player):
         action = instruction["action"]
-        if action == "show_button":
-            self.send_to_show(player, instruction["name"])
-        if action == "get_deck_size":
-            deck = self.P1_Deck if instruction["player"] == "Player 1" else self.P2_Deck
-            self.send_deck_size(player, deck)
         if action == "target":
             with self.answer_arrived:
                 self.targets[instruction["tag"]] = [instruction["place"], instruction["number"]]

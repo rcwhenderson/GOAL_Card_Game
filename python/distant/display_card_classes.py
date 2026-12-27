@@ -2,6 +2,7 @@ import numpy as np
 from tkinter import *
 from tkinter import ttk
 from tools import *
+from emblems import Emblem
 from animations import Animation, Glow, GLOW_COLOR, float_text, mix_colors, round_trip
 
 RING_WIDTH = 4  # outer ring of a card: gold if it can be targeted, blue if it can be played, pink if it asks for a choice
@@ -42,32 +43,44 @@ class DisplayCard():
         self.graphic.grid_rowconfigure(0, weight=1)
         self.graphic.grid_columnconfigure(0, weight=1)
         self.inner_card = Frame(self.graphic, background=background_inner)
-        self.inner_card.grid_rowconfigure(2, weight=1)
-        self.inner_card.grid_columnconfigure(0, weight=5)
-        self.inner_card.grid_columnconfigure(1, weight=1)
-        self.inner_card.grid(column=0, row=0, padx=10 - RING_WIDTH, pady=10 - RING_WIDTH, sticky=(N, S, E, W))
+        self.inner_card.grid_rowconfigure(3, weight=1)  # the description
+        self.inner_card.grid_columnconfigure(0, weight=1)  # the name; the cost only takes what it needs
+        self.inner_card.grid(column=0, row=0, padx=2, pady=2, sticky=(N, S, E, W))
         self.inner_card.bind("<Button-1>", lambda e: self.action_effect())
-        self.name_wdg = Label(self.inner_card, text=self.name, background=dict_ID_color[self.ID], font=scaled_font(9, "bold"), anchor="w", foreground=dict_rare_color[self.rare])
-        self.name_wdg.grid(column=0, row=0, sticky=(W))
+        self.name_wdg = Label(self.inner_card, text=self.name, width=1, pady=5, background=dict_ID_dark[self.ID], font=scaled_font(9, "bold"), anchor="w", foreground=dict_rare_color[self.rare])
+        self.name_wdg.grid(column=0, row=0, sticky=(E, W))
         self.name_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        self.cost_wdg = Label(self.inner_card, textvariable=self.cost, background=dict_ID_color[self.ID], font=scaled_font(10), foreground="darkblue")
-        self.cost_wdg.grid(column=1, row=0, sticky=(E))
+        self.cost_wdg = Label(self.inner_card, textvariable=self.cost, background="#14324F", font=scaled_font(12, "bold"), foreground="white", padx=6)
+        self.cost_wdg.grid(column=1, row=0, sticky=(N, S, E, W))
         self.cost_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        self.type_wdg = Label(self.inner_card, text=self.type, background=dict_ID_color[self.ID], font=scaled_font(8, "bold"), anchor="center", foreground=dict_type_color[self.type])
+        self.type_wdg = Label(self.inner_card, text=self.type.capitalize(), background=dict_ID_color[self.ID], font=scaled_font(8, "bold"), anchor="center", foreground=dict_type_color[self.type])
         self.type_wdg.grid(column=0, row=1, columnspan=2)
         self.type_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        self.description_wdg = Text(self.inner_card, background=dict_ID_color[self.ID], height=80, width=80, wrap="word", font=scaled_font(10))
+        self.description_wdg = Text(self.inner_card, background=dict_ID_color[self.ID], height=1, width=1, wrap="word", borderwidth=0, highlightthickness=0, padx=5, cursor="arrow", font=scaled_font(10))
         self.description_wdg.insert(1.0, self.descript)
         apply_bold_to_all_words(self.description_wdg)
         self.description_wdg['state'] = 'disabled'
-        self.description_wdg.grid(column=0, row=2, columnspan=2)
+        self.description_wdg.grid(column=0, row=3, columnspan=2, sticky=(N, S, E, W))
+        self.emblem = Emblem(self.inner_card, self.ID, dict_ID_dark[self.ID], background_inner)
+        self.emblem.grid(column=0, row=2, columnspan=2, sticky=(E, W), pady=3)
+        self.emblem.bind("<Button-1>", lambda e: self.action_effect())
+        self.resize_emblem()
         self.description_wdg.bind("<Button-1>", lambda e: self.action_effect())
-        self.glow = Glow([self.inner_card, self.name_wdg, self.cost_wdg, self.type_wdg, self.description_wdg], background_inner)
+        self.glow = Glow([self.inner_card, self.type_wdg, self.description_wdg, self.emblem], background_inner)
         return self.graphic
+
+    def resize_emblem(self):
+        height = self.Gameboard.emblem_height
+        if height > 0:
+            self.emblem.configure(height=height)
+            self.emblem.grid()
+        else:
+            self.emblem.grid_remove()
 
     def resize(self):
         """Take the card size of the board again. The texts follow through the scaled fonts."""
         self.graphic.configure(width=self.Gameboard.card_width, height=self.Gameboard.card_height)
+        self.resize_emblem()
 
     def paint_border(self):
         """Border: position color inside, ring (target/playable) outside, both covered by a combat flash."""
@@ -182,7 +195,7 @@ class DisplayPlayerGear(DisplayCard):
     def tkinter_display(self, frame):
         self.tkinter_display_base(frame)
         play_frame = ttk.Frame(self.inner_card)
-        play_frame.grid(column=0, row=3, columnspan=2, sticky=(N, S, E, W))
+        play_frame.grid(column=0, row=4, columnspan=2, sticky=(N, S, E, W))
         play_frame.grid_rowconfigure(0, weight=1)
         play_frame.grid_columnconfigure(0, weight=1)
         play_frame.grid_columnconfigure(1, weight=1)
@@ -206,8 +219,7 @@ class DisplayPlayerGear(DisplayCard):
         self.Gameboard.popup = Toplevel(self.Gameboard.root)
         self.Gameboard.popup.title("Change Position")
         self.Gameboard.open_window(self.Gameboard.popup)
-        self.Gameboard.popup.configure(bg="khaki")
-        message_label = ttk.Label(self.Gameboard.popup, text="Do you want to change the position?", style="End.TLabel", background="khaki")
+        message_label = ttk.Label(self.Gameboard.popup, text="Do you want to change the position?", background=PITCH, foreground="white", font=("Arial", 14))
         message_label.grid(row=0, column=0, columnspan=2, padx=10, pady=10)
         style_button = "BigAttack.TButton" if self.position == pos.defense else "BigDefense.TButton"
         end_button = ttk.Button(self.Gameboard.popup, text="Change Position", command=self.change_button_effect, style=style_button)

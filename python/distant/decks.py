@@ -40,6 +40,9 @@ MAX_NAME_LENGTH = 100
 dict_identities = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy,
                    ID.futuristic: dict_futuristic, ID.monstrous: dict_monstrous}
 
+# Descriptions that take the most room on a card
+LONGEST_TEXTS = sorted((card().descript for cards in dict_identities.values() for card in cards.values()), key=len)[-3:]
+
 
 def load_decks():
     try:

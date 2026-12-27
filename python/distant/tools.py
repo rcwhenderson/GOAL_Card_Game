@@ -60,25 +60,62 @@ def when_resized(widget, callback):
     widget.bind("<Configure>", on_configure, add="+")
     widget.after(RESIZE_MS, apply)  # in case it got its size before this call
 
-dict_ID_color = {"WILDLIFE": "peachpuff", "HISTORICAL": "lightsteelblue", "FANTASY": "lemonchiffon", "FUTURISTIC": "palegreen", "MONSTROUS": "silver"}
-dict_pos_color = {"ATTACK": "red", "DEFENSE": "limegreen", "NONE": "grey", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
-dict_rare_color = {"SUBSTITUTE": "black", "STARTER": "darkviolet", "STAR": "chocolate"}
+# Colors of the board, a football pitch
+PITCH = "#1E4D36"
+OWN, OPPOSING = "#2A6146", "#4A3A38"  # sides of the two teams
+HAND, DECK, EXILE, INFOS = "#173B2A", "#2B3F6B", "#2F5468", "#E9DFB8"
+LINE, FAINT_LINE = "#F4F8F5", "#5E8E74"  # white lines, places of the missing players
+CLICK, CLICK_HOVER, DISABLED = "#F2C94C", "#FFE08A", "#B9C4BE"  # buttons
+ERROR, SUCCESS = "#FFA99B", "#9BE3A6"  # messages on a dark background
+
+dict_ID_color = {"WILDLIFE": "#F6E7D6", "HISTORICAL": "#E1E8F2", "FANTASY": "#FBF3D5", "FUTURISTIC": "#DDF3EC", "MONSTROUS": "#E7E1EC"}
+dict_ID_dark = {"WILDLIFE": "#A4582A", "HISTORICAL": "#3B5B8C", "FANTASY": "#8A640C", "FUTURISTIC": "#14796B", "MONSTROUS": "#58406E"}
+STAT_COLOR = {"Attack": ("#F3C9C1", "#F08A78"), "Defense": ("#C9E7CC", "#7FD08A")}  # (pale, bright)
+dict_pos_color = {"ATTACK": "#D8432F", "DEFENSE": "#3FA652", "NONE": "#20382D", "HIGHLIGHTED": "gold", "COMBAT": "orange"}
+dict_rare_color = {"SUBSTITUTE": "white", "STARTER": "#EBDCFF", "STAR": "#FFD84A"}  # on the dark colors
 dict_type_color = {"TACTIC": "darkgreen", "GEAR": "darkblue", "PLAYER": "darkred"}
 
+def apply_theme(root):
+    """Default look of every widget of a window and of those it opens, unless they choose another."""
+    root.configure(background=PITCH)
+    for option, value in {"Toplevel.background": PITCH, "Frame.background": PITCH, "Canvas.background": PITCH,
+                          "Label.background": PITCH, "Label.foreground": "white",
+                          "Button.background": CLICK, "Button.foreground": "#222222", "Button.activeBackground": CLICK_HOVER,
+                          "Button.disabledForeground": "#5F6B65", "Button.relief": "flat", "Button.borderWidth": 0,
+                          "Button.highlightThickness": 0, "Button.cursor": "hand2", "Button.padX": 14, "Button.padY": 6,
+                          "Listbox.background": HAND, "Listbox.foreground": "white", "Listbox.selectBackground": CLICK,
+                          "Listbox.selectForeground": "#222222", "Listbox.relief": "flat"}.items():
+        root.option_add("*" + option, value)
+
+def enable_button(button, enabled):
+    button.configure(state="normal" if enabled else "disabled", background=CLICK if enabled else DISABLED, cursor="hand2" if enabled else "arrow")
+
 def configure_style(style):
+    style.theme_use("default")  # the themes of Windows and Mac ignore the colors of the buttons
     style.configure("Attack.TButton", background="lightcoral", foreground="darkred", font=scaled_font(8, "bold"))
-    style.configure("BigAttack.TButton", background="lightcoral", foreground="darkred", font=("Arial", 24, "bold"))
+    style.configure("BigAttack.TButton", background=STAT_COLOR["Attack"][1], relief="flat", foreground="darkred", font=("Arial", 24, "bold"))
     style.map("Attack.TButton", background=[("disabled", "mistyrose")], foreground=[("disabled", "darkred")])
     style.configure("Defense.TButton", background="greenyellow", foreground="darkgreen", font=scaled_font(8, "bold"))
-    style.configure("BigDefense.TButton", background="greenyellow", foreground="darkgreen", font=("Arial", 24, "bold"))
+    style.configure("BigDefense.TButton", background=STAT_COLOR["Defense"][1], relief="flat", foreground="darkgreen", font=("Arial", 24, "bold"))
     style.map("Defense.TButton", background=[("disabled", "mintcream")], foreground=[("disabled", "darkgreen")])
 
-    # Stats on a card: black as printed, green if higher, red if lower
+    style.configure("Pitch.TFrame", background=PITCH)
+    style.configure("End.TButton", background=CLICK, font=("Arial", 14, "bold"), relief="flat")
+    style.map("End.TButton", background=[("active", CLICK_HOVER)])
+
+    # Stats on a card: black as printed, green if higher, red if lower. Brighter if they can be clicked
     for kind in ("Attack", "Defense"):
-        for change, color, size in (("Same", "black", 8), ("Up", "#006400", 11), ("Down", "#B00000", 11)):
+        for change, color, size in (("Same", "#222222", 15), ("Up", "#006400", 17), ("Down", "#A00000", 17)):
             name = f"{change}.{kind}.TButton"
-            style.configure(name, foreground=color, font=scaled_font(size, "bold"))
-            style.map(name, foreground=[("disabled", color)])
+            pale, bright = STAT_COLOR[kind]
+            style.configure(name, background=bright, foreground=color, font=scaled_font(size, "bold"), relief="flat", borderwidth=0, padding=2)
+            style.map(name, foreground=[("disabled", color)], background=[("disabled", pale), ("active", "white")])
+
+    # Lists: dark, like the board
+    style.configure("Treeview", background=HAND, fieldbackground=HAND, foreground="white", borderwidth=0)
+    style.map("Treeview", background=[("selected", CLICK)], foreground=[("selected", "#222222")])
+    style.configure("Treeview.Heading", background=OWN, foreground="white", relief="flat", font=("Arial", 10, "bold"))
+    style.map("Treeview.Heading", background=[("active", OWN)])
 
     # Windows listing the cards of a place: the rows don't follow the size of the font by themselves
     style.configure("Cards.Treeview", font=("Arial", 11), rowheight=Font(family="Arial", size=11).metrics("linespace") + 6)
@@ -216,11 +253,12 @@ def initialize():
     root.columnconfigure(0, weight=1)
     root.rowconfigure(0, weight=1)
     root.title("GOAL: The Card Game")
+    apply_theme(root)
     # Never displayed: they keep the default fonts loaded. Otherwise Tk loads them again for each
     # new Label or Text, even if it is given another font, which takes most of the time to draw a card.
     Label(root)
     Text(root)
-    content = ttk.Frame(root)
+    content = ttk.Frame(root, style="Pitch.TFrame")
     content.grid(column=0, row=0, sticky=(N, S, E, W))
     content.columnconfigure(0, weight=1)
     content.rowconfigure(0, weight=1)

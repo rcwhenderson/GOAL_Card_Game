@@ -17,6 +17,8 @@ from decks import SETTINGS_FILE, deck_problem, load_decks
 from host import LOCAL_ADDRESS, PORT, Server
 from tailscale import TailscaleError, other_computers, own_address
 from version import VERSION
+from tools import ERROR, LINE, OWN, apply_theme, dict_ID_color, enable_button
+from emblems import Emblem
 
 import create_deck
 import main_client
@@ -56,25 +58,37 @@ class MainMenu:
         self.local_windows = []  # both players' windows, when playing on this computer only
         self.root = Tk()
         self.root.title(TITLE)
-        self.root.configure(background="honeydew")
-        self.root.minsize(420, 420)
+        apply_theme(self.root)
+        self.root.minsize(440, 540)
         self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
+        # Everything is inside white lines, like on the board
+        self.frame = Frame(self.root, background=OWN, highlightthickness=4, highlightbackground=LINE, highlightcolor=LINE)
+        self.frame.grid(row=0, column=0, sticky=(N, S, E, W), padx=12, pady=12)
+        self.frame.columnconfigure(0, weight=1)
+        self.frame.rowconfigure(7, weight=1)
         self.root.protocol("WM_DELETE_WINDOW", self.quit)
 
-        Label(self.root, text="GOAL", font=("Arial", 32, "bold"), background="honeydew", foreground="darkgreen").grid(row=0, pady=(20, 0))
-        Label(self.root, text=f"The Card Game - version {VERSION}", font=("Arial", 14), background="honeydew", foreground="darkgreen").grid(row=1, pady=(0, 15))
-        self.host_button = self.add_button(2, "Host a game", self.host_game)
-        self.join_button = self.add_button(3, "Join a game", self.join_game)
-        self.local_button = self.add_button(4, "Play on this computer", self.play_locally)
-        self.add_button(5, "Deck builder", lambda: open_window("decks"))
-        self.status = Label(self.root, text="", font=("Arial", 11), background="honeydew", wraplength=380)
-        self.status.grid(row=6, pady=10, padx=20)
-        self.stop_button = Button(self.root, text="Stop the game", font=("Arial", 11), command=self.ask_to_stop)
-        self.stop_button.grid(row=7, pady=(0, 20))
+        Label(self.frame, text="GOAL", font=("Arial", 40, "bold"), background=OWN).grid(row=0, pady=(20, 0))
+        Label(self.frame, text=f"The Card Game - version {VERSION}", font=("Arial", 13), background=OWN).grid(row=1)
+        emblems = Frame(self.frame, background=OWN)
+        emblems.grid(row=2, pady=15)
+        for column, (identity, color) in enumerate(dict_ID_color.items()):
+            emblem = Emblem(emblems, identity, color, OWN, height=44)
+            emblem.configure(width=52)
+            emblem.grid(row=0, column=column, padx=5)
+        self.host_button = self.add_button(3, "Host a game", self.host_game)
+        self.join_button = self.add_button(4, "Join a game", self.join_game)
+        self.local_button = self.add_button(5, "Play on this computer", self.play_locally)
+        self.add_button(6, "Deck builder", lambda: open_window("decks"))
+        self.status = Label(self.frame, text="", font=("Arial", 11), background=OWN, wraplength=380)
+        self.status.grid(row=7, pady=10, padx=20)
+        self.stop_button = Button(self.frame, text="Stop the game", font=("Arial", 11), command=self.ask_to_stop)
+        self.stop_button.grid(row=8, pady=(0, 20))
         self.refresh()
 
     def add_button(self, row, text, command):
-        button = Button(self.root, text=text, font=("Arial", 14), command=command)
+        button = Button(self.frame, text=text, font=("Arial", 14, "bold"), command=command)
         button.grid(row=row, padx=40, pady=5, sticky=(E, W))
         return button
 
@@ -141,11 +155,11 @@ class MainMenu:
     def update_widgets(self):
         hosting = self.server is not None
         local = bool(self.local_windows)
-        self.host_button.configure(text="Open my game window" if hosting and not local else "Host a game",
-                                   state="disabled" if local else "normal")
-        self.join_button.configure(state="disabled" if hosting else "normal")
-        self.local_button.configure(state="disabled" if hosting else "normal")
-        self.stop_button.configure(state="normal" if hosting else "disabled")
+        self.host_button.configure(text="Open my game window" if hosting and not local else "Host a game")
+        enable_button(self.host_button, not local)
+        enable_button(self.join_button, not hosting)
+        enable_button(self.local_button, not hosting)
+        enable_button(self.stop_button, hosting)
         if not hosting:
             text = ""
         elif local:
@@ -182,7 +196,7 @@ class MainMenu:
         Label(window, text="Address, if it is not in the list:").grid(row=2, padx=20, pady=(10, 0))
         entry = Entry(window, font=("Arial", 12))
         entry.grid(row=3, padx=20, sticky=(E, W))
-        error_label = Label(window, text=problem, foreground="red", wraplength=320)
+        error_label = Label(window, text=problem, foreground=ERROR, wraplength=320)
         error_label.grid(row=4, padx=20, pady=5)
 
         def select(event=None):

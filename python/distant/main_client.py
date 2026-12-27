@@ -4,7 +4,7 @@ import queue
 import traceback
 from tkinter import Label, Tk, TclError, messagebox
 from gameboard import Gameboard
-from tools import initialize, reset_fonts
+from tools import apply_theme, initialize, reset_fonts
 from connection import LineConnection
 from version import VERSION
 
@@ -76,6 +76,7 @@ def connect(host, port):
     print(f"Attempting to connect to {host}:{port}...")
     waiting = Tk()
     waiting.title("GOAL: The Card Game")
+    apply_theme(waiting)
     Label(waiting, text=f"Connecting to {host}...", font=("Arial", 14)).pack(padx=40, pady=30)
     waiting.update()  # displayed now: connecting blocks this program
     try:

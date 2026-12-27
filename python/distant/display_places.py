@@ -2,8 +2,11 @@ from tkinter import *
 from tkinter import ttk
 import numpy as np
 import json
-from tools import pos, scaled_font, dict_ID_color, LAST_ROUND
+from tools import (pos, scaled_font, dict_ID_color, dict_ID_dark, dict_rare_color, enable_button, LAST_ROUND, STAT_COLOR,
+                   LINE, FAINT_LINE, CLICK, DISABLED)
 from animations import Glow, GLOW_COLOR
+
+LINE_WIDTH = 4  # white lines around the places
 
 class GraphicPlace:
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
@@ -19,7 +22,7 @@ class GraphicPlace:
         self.list_gridded = []
 
     def display(self):
-        self.graphic = Frame(self.frame, borderwidth=5, relief="sunken", background=self.background, width=self.width, height=self.height)
+        self.graphic = Frame(self.frame, borderwidth=1, relief="flat", highlightthickness=LINE_WIDTH, highlightbackground=LINE, highlightcolor=LINE, background=self.background, width=self.width, height=self.height)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=self.column, row=self.row, sticky=(N, S, E, W), padx=5, pady=5)
         
@@ -56,22 +59,22 @@ class FieldPlace(GraphicPlace):
             slot.configure(width=self.Gameboard.card_width, height=self.Gameboard.card_height)
 
     def display(self):
-        self.graphic = Frame(self.frame, borderwidth=5, relief="sunken", background=self.background, width=self.width, height=self.height)
+        self.graphic = Frame(self.frame, borderwidth=1, relief="flat", highlightthickness=LINE_WIDTH, highlightbackground=LINE, highlightcolor=LINE, background=self.background, width=self.width, height=self.height)
         self.graphic.grid_propagate(False)
         # N+S only: keeps its own width and stays centred instead of stretching to the hand's width
         self.graphic.grid(column=self.column, row=self.row, sticky=(N, S), padx=5, pady=5)
         self.slots = []
         for i in range(FIELD_SIZE):
             slot = Frame(self.graphic, width=self.Gameboard.card_width, height=self.Gameboard.card_height,
-                         background=self.background, borderwidth=2, relief="groove")
+                         background=self.background, borderwidth=0, highlightthickness=1, highlightbackground=FAINT_LINE)
             slot.grid(column=i, row=0, padx=5, pady=5)
             slot.lower()  # cards placed in the same cell are drawn on top of it
             self.slots.append(slot)
         # Totals used for scoring, in the empty space on the left of the field
-        totals = Frame(self.frame, background=self.background, borderwidth=2, relief="groove")
+        totals = Frame(self.frame, background=self.background, borderwidth=0, highlightthickness=LINE_WIDTH, highlightbackground=LINE)
         totals.grid(column=self.column, row=self.row, sticky=W, padx=15)
-        self.total_attack = self.create_total(totals, "ATK", "darkred", 0)
-        self.total_defense = self.create_total(totals, "DEF", "darkgreen", 2)
+        self.total_attack = self.create_total(totals, "ATK", "#FF9C8C", 0)
+        self.total_defense = self.create_total(totals, "DEF", "#9BE3A6", 2)
 
     def create_total(self, box, title, color, row):
         variable = IntVar(value=0)
@@ -87,19 +90,19 @@ class FieldPlace(GraphicPlace):
 class LastTactic(GraphicPlace):
     """Shows the last tactic a team played, in the empty space on the right of its field."""
     def __init__(self, Gameboard, frame, background, row, column, name):
-        super().__init__(Gameboard, frame, background, row, column, Gameboard.card_width + 10, Gameboard.card_height + 10, name)
+        super().__init__(Gameboard, frame, background, row, column, Gameboard.card_width + 18, Gameboard.card_height + 18, name)
 
     def display(self):
-        self.graphic = Frame(self.frame, background=self.background, width=self.width, height=self.height)
+        self.graphic = Frame(self.frame, background=self.background, width=self.width, height=self.height, highlightthickness=LINE_WIDTH, highlightbackground=LINE)
         self.graphic.grid_propagate(False)
         self.graphic.grid(column=self.column, row=self.row, sticky=E)
         self.slot = Frame(self.graphic, width=self.Gameboard.card_width, height=self.Gameboard.card_height,
-                          background=self.background, borderwidth=2, relief="groove")
+                          background=self.background, borderwidth=0, highlightthickness=1, highlightbackground=FAINT_LINE)
         self.slot.grid(column=0, row=0, padx=5, pady=5)
-        Label(self.slot, text="Last tactic", background=self.background, foreground="gray40", font=scaled_font(11)).place(relx=0.5, rely=0.5, anchor="center")
+        Label(self.slot, text="Last tactic", background=self.background, foreground="#9DBBAA", font=scaled_font(11)).place(relx=0.5, rely=0.5, anchor="center")
 
     def resize(self):
-        super().resize(self.Gameboard.card_width + 10, self.Gameboard.card_height + 10)
+        super().resize(self.Gameboard.card_width + 18, self.Gameboard.card_height + 18)
         self.slot.configure(width=self.Gameboard.card_width, height=self.Gameboard.card_height)
 
     def show(self, card):
@@ -109,39 +112,124 @@ class LastTactic(GraphicPlace):
         card.action_effect = lambda: None  # only there to be read: clicking it does nothing
         card.move_to(self)
 
-class ButtonPlace(GraphicPlace):
-    def __init__(self, Gameboard, frame, background, row, column, width, height, name):
-        super().__init__(Gameboard, frame, background, row, column, width, height, name)
-        self.graphic.grid_rowconfigure(0, weight=1)
-        self.graphic.grid_columnconfigure(0, weight=1)
-        self.create_button()
-    
-    def create_button(self):
-        self.button = Button(self.graphic, text=self.name, background=self.background, command=self.action, font=scaled_font(10))
-        self.button.grid(column=0, row=0, sticky=(N, S, E, W))
-        self.graphic.bind('<Enter>', lambda e: self.button.configure(text="Click to see"))
-        self.graphic.bind('<Leave>', lambda e: self.button.configure(text=self.name))
-    
-    def show(self, list_cards, to_choose=False, for_card_name="", purpose="", chosen=()):
-        """purpose: what the card is chosen for, chosen: names of the cards already chosen."""
-        # Local variables, not attributes: two windows of the same place can be open at once
-        popup = Toplevel(self.Gameboard.root, background=self.background)
+class PileList(Frame):
+    """Title, number of cards and list of the cards of a pile. The mouse wheel scrolls it, and the
+    card under the mouse is shown in full."""
+    def __init__(self, parent, place_name, background, Gameboard, title_size=13):
+        super().__init__(parent, background=background)
+        self.Gameboard = Gameboard
+        self.place_name = place_name  # like "Friendly Bench"
+        self.title = place_name.split()[-1]
+        self.cards = []  # as described by the server, in the order of the list
+        self.preview = None  # the card shown in full
+        self.preview_index = None
+        self.grid_propagate(False)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
+        self.header = Label(self, background=background, font=scaled_font(title_size, "bold"), anchor="w")
+        self.header.grid(row=0, column=0, sticky=(E, W), padx=4)
+        self.more = Canvas(self, width=10, height=14, background=background, highlightthickness=0)  # arrows if the list can be scrolled
+        self.more.grid(row=0, column=1, sticky=E, padx=(0, 4))
+        self.text = Text(self, width=1, height=1, wrap="none", background=background, borderwidth=0, highlightthickness=0,
+                         font=scaled_font(9, "bold"), cursor="arrow", padx=0, pady=0, spacing1=2, spacing3=2, state="disabled")
+        self.text.grid(row=1, column=0, columnspan=2, sticky=(N, S, E, W), padx=4, pady=(0, 3))
+        for identity, color in dict_ID_dark.items():
+            for rarity, text_color in dict_rare_color.items():
+                self.text.tag_configure(identity + rarity, background=color, foreground=text_color, lmargin1=5)
+        for kind, stat in (("Attack", "attack"), ("Defense", "defense")):
+            self.text.tag_configure(stat, background=STAT_COLOR[kind][0], foreground="#222222")
+        self.text.tag_configure("gap", font=("Arial", -2), spacing1=0, spacing3=0)  # thin empty line between two cards
+        for event in ("<Button-1>", "<B1-Motion>", "<Double-Button-1>", "<Triple-Button-1>"):
+            self.text.bind(event, lambda event: "break")  # no selection of the text
+        self.text.bind("<Motion>", lambda event: self.show_preview(event.y))
+        self.text.bind("<Leave>", lambda event: self.hide_preview())
+        self.text.bind("<Configure>", lambda event: self.refresh())
+        self.text.configure(yscrollcommand=self.on_scroll)
+        self.refresh()
+
+    def set_cards(self, cards):
+        """The first card of the bench is the next to come back. The other piles show the last one first."""
+        self.cards = list(cards) if self.title == "Bench" else cards[::-1]
+        self.refresh()
+
+    def refresh(self):
+        self.hide_preview()
+        self.header.configure(text=f"{self.title} ({len(self.cards)})")
+        position = self.text.yview()[0]
+        self.text.configure(state="normal")
+        self.text.delete("1.0", END)
+        # Name after the cost, stats against the right edge in the colors they have on the cards
+        width, font = self.text.winfo_width(), scaled_font(9, "bold")
+        name_start = 5 + font.measure("00 ")
+        self.text.configure(tabs=(name_start, "left", max(width - 1, name_start + 1), "right"))
+        for index, card in enumerate(self.cards):
+            if index > 0:
+                self.text.insert(END, "\n\n", ("gap",))
+            tag = card["ID"] + card["rare"]
+            attack, defense = (f" {card[stat]} " if stat in card else "" for stat in ("attack", "defense"))
+            name = self.shorten(card["name"], font, width - name_start - font.measure(attack + defense) - 4)
+            self.text.insert(END, f"{card['cost']}\t{name}\t", tag, attack, "attack", defense, "defense")
+        self.text.configure(state="disabled")
+        self.text.yview_moveto(position)
+
+    def shorten(self, name, font, room):
+        """Cut without an ellipsis character: some versions of Tk on Linux can't draw it."""
+        while name and font.measure(name) > room:
+            name = name[:-1]
+        return name.rstrip()
+
+    def on_scroll(self, first, last):
+        self.hide_preview()
+        up, down = float(first) > 0, float(last) < 1
+        self.more.delete("all")
+        if up:
+            self.more.create_polygon(0, 6, 10, 6, 5, 0, fill="white")
+        if down:
+            self.more.create_polygon(0, 8, 10, 8, 5, 14, fill="white")
+
+    def show_preview(self, y):
+        """Show in full the card at this height of the list, on the left of it."""
+        index = (int(self.text.index(f"@0,{y}").split(".")[0]) - 1) // 2  # two lines per card
+        last = self.text.dlineinfo("end-1c")  # None if it is not visible
+        if index >= len(self.cards) or (last is not None and y >= last[1] + last[3]):
+            self.hide_preview()
+            return
+        if index == self.preview_index:
+            return
+        self.hide_preview()
+        board = self.Gameboard
+        card = board.display_card_from_data({**self.cards[index], "position": pos.none})
+        card.action_effect = lambda: None  # only there to be read
+        card.add_gameboard(board)
+        card.tkinter_display(board.root)
+        self.preview, self.preview_index = card.graphic, index
+        x = self.winfo_rootx() - board.root.winfo_rootx() - board.card_width - 12
+        top = self.text.winfo_rooty() - board.root.winfo_rooty() + y - 40
+        self.preview.place(x=x, y=max(0, min(top, board.root.winfo_height() - board.card_height - 8)))
+        self.preview.lift()
+
+    def hide_preview(self):
+        self.preview_index = None
+        if self.preview is not None:
+            self.preview.destroy()
+            self.preview = None
+
+    def choose_card(self, list_cards, for_card_name, purpose, chosen):
+        """Window to choose a card of this pile. purpose: what it is chosen for, chosen: names of
+        the cards already chosen."""
+        # Local variables, not attributes: two windows of the same pile can be open at once
+        popup = Toplevel(self.Gameboard.root)
         popup.protocol("WM_DELETE_WINDOW", lambda: -999)
         self.Gameboard.open_window(popup)
-        popup.title(f"{for_card_name}: choose a card to play" if to_choose else self.name)
-        if to_choose:
-            heading = Label(popup, text=f"{for_card_name}: {purpose}", background=self.background, font=("Arial", 13, "bold"), wraplength=500, justify=LEFT)
-            heading.grid(row=0, column=0, columnspan=2, sticky=W, padx=10, pady=(10, 5))
+        popup.title(f"{for_card_name}: choose a card to play")
+        heading = Label(popup, text=f"{for_card_name}: {purpose}", font=("Arial", 13, "bold"), wraplength=500, justify=LEFT)
+        heading.grid(row=0, column=0, columnspan=2, sticky=W, padx=10, pady=(10, 5))
         if chosen:
             names = "\n".join(f"{n + 1}. {name}" for n, name in enumerate(chosen))
-            Label(popup, text=f"Already chosen, played in this order:\n{names}", background=self.background, font=("Arial", 11), justify=LEFT).grid(row=1, column=0, columnspan=2, sticky=W, padx=10, pady=(0, 5))
+            Label(popup, text=f"Already chosen, played in this order:\n{names}", font=("Arial", 11), justify=LEFT).grid(row=1, column=0, columnspan=2, sticky=W, padx=10, pady=(0, 5))
         table = self.create_table(popup, list_cards)
-        if to_choose:
-            ok_button = Button(popup, text="OK", command=self.create_OK_button_effect(for_card_name, popup, table, list_cards), background=self.background)
-            ok_button.grid(row=4, column=0, columnspan=2, pady=5)
-        else:
-            close_button = Button(popup, text="Close", command=popup.destroy, background=self.background)
-            close_button.grid(row=4, column=0, columnspan=2, pady=5)
+        ok_button = Button(popup, text="OK", font=("Arial", 12), command=self.create_OK_button_effect(for_card_name, popup, table, list_cards))
+        ok_button.grid(row=4, column=0, columnspan=2, pady=10)
 
     def create_table(self, popup, list_cards):
         """One row per card, its index in list_cards being the row's id. The description of the
@@ -152,7 +240,7 @@ class ButtonPlace(GraphicPlace):
             table.heading(name, text=name, anchor=anchor)
             table.column(name, width=width, anchor=anchor)
         for identity, color in dict_ID_color.items():
-            table.tag_configure(identity, background=color)
+            table.tag_configure(identity, background=color, foreground="#222222")
         for i, card in enumerate(list_cards):
             # Tactics have no stats
             table.insert("", END, iid=str(i), tags=(card["ID"],),
@@ -164,7 +252,7 @@ class ButtonPlace(GraphicPlace):
         popup.grid_rowconfigure(2, weight=1)
         popup.grid_columnconfigure(0, weight=1)
         # Fixed height, so that the window keeps its size when another card is selected
-        description = Label(popup, text="" if list_cards else "No cards here", background=self.background, font=("Arial", 11), height=4, wraplength=500, justify=LEFT)
+        description = Label(popup, text="", font=("Arial", 11), height=4, wraplength=500, justify=LEFT)
         description.grid(row=3, column=0, columnspan=2, sticky=(E, W), padx=10)
 
         def show_description(event):
@@ -182,7 +270,7 @@ class ButtonPlace(GraphicPlace):
             if not selection:
                 return  # a card has to be chosen
             card = list_cards[int(selection[0])]
-            data = {"action": "chose_card_to_play", "number": card["number"], "place": self.name, "select_for": for_card_name}
+            data = {"action": "chose_card_to_play", "number": card["number"], "place": self.place_name, "select_for": for_card_name}
             self.Gameboard.picking_card = False
             self.Gameboard.show_message("")
             self.Gameboard.refresh_rings()
@@ -190,39 +278,32 @@ class ButtonPlace(GraphicPlace):
             self.Gameboard.send(data)
             popup.destroy()
         return OK_button_effect
-    
-    def action(self):
-        data = {"action": "show_button", "name": self.name}
-        self.Gameboard.send(data)
 
-class OpponentInfo(ButtonPlace):
+class PilePlace(GraphicPlace):
+    """Block showing one pile of the player."""
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
         super().__init__(Gameboard, frame, background, row, column, width, height, name)
+        self.graphic.grid_rowconfigure(0, weight=1)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        self.pile = PileList(self.graphic, name, background, Gameboard)
+        self.pile.grid(column=0, row=0, sticky=(N, S, E, W))
 
-    def create_button(self):
-        self.button = Button(self.graphic, text=self.name, background=self.background, command=self.show, font=scaled_font(10))
-        self.button.grid(column=0, row=0, sticky=(N, S, E, W))
-        self.graphic.bind('<Enter>', lambda e: self.button.configure(text="Click to see"))
-        self.graphic.bind('<Leave>', lambda e: self.button.configure(text=self.name))
-
-    def show(self):
-        self.popup = Toplevel(self.Gameboard.root)
-        self.popup.protocol("WM_DELETE_WINDOW", lambda: -999)
-        self.Gameboard.open_window(self.popup)
-        self.popup.title("Opposing Team Infos")
-        self.popup.configure(bg="lightcoral")
-        self.opposing_bench = ButtonPlace(self.Gameboard, self.popup, "lightcoral", 0, 0, self.Gameboard.side_width, self.Gameboard.place_height, "Opposing Bench")
-        self.opposing_hospital = ButtonPlace(self.Gameboard, self.popup, "lightcoral", 0, 1, self.Gameboard.side_width, self.Gameboard.place_height, "Opposing Hospital")
-        self.opposing_exile = ButtonPlace(self.Gameboard, self.popup, "lightcoral", 0, 2, self.Gameboard.side_width, self.Gameboard.place_height, "Opposing Exile")
-        self.opposing_deck = GraphicDeck(self.Gameboard, self.popup, "lightcoral", 0, 3, self.Gameboard.side_width, self.Gameboard.place_height, "Opposing Deck", "black")
-        self.Gameboard.dict_places["Opposing Bench"] = self.opposing_bench
-        self.Gameboard.dict_places["Opposing Hospital"] = self.opposing_hospital
-        self.Gameboard.dict_places["Opposing Exile"] = self.opposing_exile
-        self.Gameboard.dict_places["Opposing Deck"] = self.opposing_deck
-        # The answer ("deck_size") updates self.opposing_deck when it arrives.
-        self.Gameboard.send({"action": "get_deck_size", "player": self.Gameboard.opposing_player})
-        close_button = Button(self.popup, text="Close", command=self.popup.destroy, background="lightcoral")
-        close_button.grid(row=1, column=0, columnspan=4)        
+class OpponentInfo(GraphicPlace):
+    """Block showing the size of the opposing deck and the three opposing piles."""
+    def __init__(self, Gameboard, frame, background, row, column, width, height, name):
+        super().__init__(Gameboard, frame, background, row, column, width, height, name)
+        self.graphic.grid_columnconfigure(0, weight=1)
+        self.display_size = IntVar(value=0)
+        deck = Label(self.graphic, background=background, font=scaled_font(11, "bold"), anchor="w")
+        deck.grid(row=0, column=0, sticky=(E, W), padx=4)
+        self.display_size.trace_add("write", lambda *_: deck.configure(text=f"Deck ({self.display_size.get()})"))
+        self.display_size.set(0)
+        self.piles = []
+        for row, pile_name in enumerate(("Opposing Bench", "Opposing Hospital", "Opposing Exile"), 1):
+            self.graphic.grid_rowconfigure(row, weight=1, uniform="piles")
+            pile = PileList(self.graphic, pile_name, background, Gameboard, 11)
+            pile.grid(row=row, column=0, sticky=(N, S, E, W))
+            self.piles.append(pile)
 
 class GraphicDeck(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name, text_color, deck_name=""):
@@ -238,9 +319,9 @@ class GraphicDeck(GraphicPlace):
     def create_inside(self, deck_name):
         self.text_deck = Label(self.graphic, text=self.name, background=self.background, foreground=self.text_color, font=scaled_font(10))
         self.text_deck.grid(column=0, row=0, sticky=S)
-        self.deck_name = Label(self.graphic, text=deck_name, background=self.background, foreground=self.text_color, font=scaled_font(10), wraplength=self.name_width())
+        self.deck_name = Label(self.graphic, text=deck_name, background=self.background, foreground=self.text_color, font=scaled_font(12, "bold"), wraplength=self.name_width())
         self.deck_name.grid(column=0, row=1)
-        self.ncards = Label(self.graphic, textvariable=self.display_size, background=self.background, foreground=self.text_color, font=scaled_font(10))
+        self.ncards = Label(self.graphic, textvariable=self.display_size, background=self.background, foreground=self.text_color, font=scaled_font(30, "bold"))
         self.ncards.grid(column=0, row=2)
         self.glow = Glow([self.graphic, self.text_deck, self.deck_name, self.ncards], self.background)
 
@@ -256,21 +337,21 @@ class GraphicDeck(GraphicPlace):
 
 N_EVENTS = 4  # recent events shown in the banner
 # Background of the banner: something to choose, own turn, anything else
-BANNER_COLOR = {"choose": "#FFE08A", "own": "#CDEFC0", "wait": "#E4E4E4"}
+BANNER_COLOR = {"choose": "#FFD45E", "own": "#A9DDB0", "wait": "#C9D3CE"}
 
 class Banner:
     """Top of the window: whose turn it is, which card is asking for something and what for, and
     what just happened. Its fonts keep their size, so that it never changes the size of the board."""
     def __init__(self, Gameboard, root):
         self.Gameboard = Gameboard
-        self.graphic = Frame(root, borderwidth=3, relief="raised")
+        self.graphic = Frame(root, borderwidth=0)
         self.graphic.grid_columnconfigure(2, weight=1)
-        self.turn = Label(self.graphic, font=("Arial", 14, "bold"), anchor="w")
+        self.turn = Label(self.graphic, foreground="black", font=("Arial", 14, "bold"), anchor="w")
         self.turn.grid(row=0, column=0, padx=(10, 15), pady=(4, 0), sticky=W)
-        self.card = Label(self.graphic, font=("Arial", 13, "bold"), padx=8, borderwidth=2, relief="groove")
+        self.card = Label(self.graphic, foreground="black", font=("Arial", 13, "bold"), padx=8, borderwidth=0, highlightthickness=1, highlightbackground=FAINT_LINE)
         self.card.grid(row=0, column=1, pady=(4, 0), sticky=W)
         self.card.grid_remove()
-        self.text = Label(self.graphic, font=("Arial", 13), height=2, width=1, justify=LEFT, anchor="nw")
+        self.text = Label(self.graphic, foreground="black", font=("Arial", 13), height=2, width=1, justify=LEFT, anchor="nw")
         self.text.grid(row=1, column=0, columnspan=3, padx=10, pady=(2, 4), sticky=(N, S, E, W))
         self.text.bind("<Configure>", lambda event: self.text.configure(wraplength=max(event.width - 10, 1)))
         self.events = []
@@ -322,7 +403,7 @@ class Banner:
             widget.configure(background=BANNER_COLOR[color])
 
 # Background of the infos panel for each goal difference (a 3-goal lead wins the game)
-LEAD_COLOR = {-2: "#F4A090", -1: "#F9D3C4", 1: "#D3EFB8", 2: "#A0DC84"}
+LEAD_COLOR = {-2: "#EFA294", -1: "#F3D2C8", 1: "#CFE8D0", 2: "#9AD3A0"}
 
 
 class GenInfo(GraphicPlace):
@@ -339,9 +420,9 @@ class GenInfo(GraphicPlace):
         self.create_infos()
     
     def create_infos(self):
-        self.general_info_button = Button(self.graphic, text="Please wait", state="disabled", background="lightgray", command=self.action, font=scaled_font(10))
-        self.general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2)
-        self.round_label = Label(self.graphic, background=self.background, font=scaled_font(15, "bold"))
+        self.general_info_button = Button(self.graphic, text="Please wait", state="disabled", background=DISABLED, command=self.action, font=scaled_font(14, "bold"), wraplength=max(self.width - 40, 1))
+        self.general_info_button.grid(column=0, row=0, sticky=(N, S, E, W), columnspan=2, padx=8, pady=8)
+        self.round_label = Label(self.graphic, foreground="black", background=self.background, font=scaled_font(15, "bold"))
         self.round_label.grid(column=0, row=1, columnspan=2, pady=(4, 2))
         self.turn_labels = {}  # the two turns of the round, in order, the current one being highlighted
         for row, turn in ((2, "1st"), (3, "2nd")):
@@ -352,15 +433,15 @@ class GenInfo(GraphicPlace):
         own_title.grid(column=0, row=5)
         opponent_title = Label(self.graphic, text="Opponent", background=self.background, foreground="darkred", font=scaled_font(10))
         opponent_title.grid(column=1, row=5)
-        friendly_score = Label(self.graphic, textvariable=self.display_score, background=self.background, foreground="darkgreen", font=scaled_font(16, "bold"))
+        friendly_score = Label(self.graphic, textvariable=self.display_score, background=self.background, foreground="darkgreen", font=scaled_font(28, "bold"))
         friendly_score.grid(column=0, row=6, sticky=(E, W))
-        opposing_score = Label(self.graphic, textvariable=self.display_opp_score, background=self.background, foreground="darkred", font=scaled_font(16, "bold"))
+        opposing_score = Label(self.graphic, textvariable=self.display_opp_score, background=self.background, foreground="darkred", font=scaled_font(28, "bold"))
         opposing_score.grid(column=1, row=6, sticky=(E, W))
         friendly_thinking = Label(self.graphic, textvariable=self.display_thinking, background=self.background, foreground="darkblue", font=scaled_font(12, "bold"))
         friendly_thinking.grid(column=0, row=7, columnspan=2)
         self.graphic.grid_columnconfigure(1, weight=1)
         self.refresh_turn()
-        self.button_glow = Glow([self.general_info_button], self.background)
+        self.button_glow = Glow([self.general_info_button], CLICK)
         self.score_glow = Glow([friendly_score], self.background)
         self.opp_score_glow = Glow([opposing_score], self.background)
         self.lead_widgets = [self.graphic, self.round_label, own_title, opponent_title, friendly_thinking]
@@ -373,6 +454,10 @@ class GenInfo(GraphicPlace):
             variable.set(new)
             if change != 0:
                 glow.start(GLOW_COLOR["gain" if change > 0 else "loss"], duration_ms=2400, times=3)
+
+    def resize(self, width, height):
+        super().resize(width, height)
+        self.general_info_button.configure(wraplength=max(width - 40, 1))
 
     def show_lead(self, lead):
         """Green when ahead, red when behind, stronger at 2 goals: one more ends the game."""
@@ -397,8 +482,8 @@ class GenInfo(GraphicPlace):
         for turn, label in self.turn_labels.items():
             who = "?" if not started else "You" if (turn == "1st") == (board.first_player == board.player) else "Opponent"
             current = started and turn == board.turn
-            color = "gray85" if not current else "limegreen" if who == "You" else "salmon"
-            label.configure(text=f"{turn}: {who}", background=color, foreground="black" if current else "gray45", relief="solid" if current else "flat")
+            color = "gray85" if not current else "#5CB86B" if who == "You" else "salmon"
+            label.configure(text=f"{turn}: {who}", background=color, foreground="black" if current else "gray45", relief="flat")
 
     def button_state(self):
         """(text, enabled) of the button: what a click does right now. Must match action()."""
@@ -428,7 +513,7 @@ class GenInfo(GraphicPlace):
         # The color is only touched when the state changes, to leave a running glow alone
         if enabled != (button["state"] == "normal"):
             self.button_glow.stop()
-            button.configure(state="normal" if enabled else "disabled", background=self.background if enabled else "lightgray")
+            enable_button(button, enabled)
 
     def action(self):
         if self.Gameboard.paused:
@@ -443,7 +528,7 @@ class GenInfo(GraphicPlace):
             self.confirm_end_turn()
 
     def confirm_end_turn(self):
-        popup = Toplevel(self.Gameboard.root, background="khaki")
+        popup = Toplevel(self.Gameboard.root)
         popup.title("End turn")
         self.Gameboard.open_window(popup)
 
@@ -474,8 +559,8 @@ class GenInfo(GraphicPlace):
             consequence = "This ends the extra round: goals are counted, those from attack being worth double.\nIf the score is still tied, another one is played and you play first."
         else:
             consequence = "This ends the round: goals are counted.\nYou also play first in the next round."
-        Label(popup, text=f"Are you sure you want to end your turn?\n{consequence}", background="khaki", font=("Arial", 14)).grid(row=0, column=0, columnspan=3, padx=30, pady=20)
+        Label(popup, text=f"Are you sure you want to end your turn?\n{consequence}", font=("Arial", 14)).grid(row=0, column=0, columnspan=3, padx=30, pady=20)
         Button(popup, text="End turn", command=end_turn, font=("Arial", 12)).grid(row=1, column=0, padx=20, pady=(0, 20))
-        Button(popup, text="Cancel", command=popup.destroy, font=("Arial", 12)).grid(row=1, column=1, padx=20, pady=(0, 20))
-        Button(popup, text="Give up", command=give_up, font=("Arial", 12), background="darkred", foreground="white").grid(row=1, column=2, padx=20, pady=(0, 20))
+        Button(popup, text="Cancel", command=popup.destroy, font=("Arial", 12), background=DISABLED).grid(row=1, column=1, padx=20, pady=(0, 20))
+        Button(popup, text="Give up", command=give_up, font=("Arial", 12), background="#D8432F", activebackground="#F08A78").grid(row=1, column=2, padx=20, pady=(0, 20))
             
