@@ -35,6 +35,7 @@ class Gameboard:
         self.source_card = None  # card the current message is about, if it is on the board
         self.game_over = False
         self.leaving = False  # the player closed the deck choice
+        self.deck_name = ""  # deck picked by the player
         self.rematch = False  # the player wants another game after this one
         # Set by act_on when the next messages must wait for an animation. Meanwhile the board
         # is behind the server's, so clicks are ignored (they could refer to the wrong card).
@@ -67,6 +68,7 @@ class Gameboard:
         if deck is None:
             self.leaving = True
         else:
+            self.deck_name = deck["name"]
             self.send({"action": "deck", "name": deck["name"], "cards": deck["cards"]})
 
     def ask_for_deck(self, button_text="Play", find_problem=deck_problem):
@@ -280,7 +282,7 @@ class Gameboard:
         self.infos = GenInfo(self, self.content, "khaki", 0, 2, self.side_width, self.place_height, "Infos")
         self.bench = ButtonPlace(self, self.content, "honeydew", 1, 1, self.side_width, self.place_height, "Friendly Bench")
         self.hospital = ButtonPlace(self, self.content, "honeydew", 1, 2, self.side_width, self.place_height, "Friendly Hospital")
-        self.deck = GraphicDeck(self, self.content, "darkslateblue", 2, 1, self.side_width, self.place_height, "Friendly Deck", "white")
+        self.deck = GraphicDeck(self, self.content, "darkslateblue", 2, 1, self.side_width, self.place_height, "Friendly Deck", "white", self.deck_name)
         self.exile = ButtonPlace(self, self.content, "skyblue", 2, 2, self.side_width, self.place_height, "Friendly Exile")
         self.dict_places = {"Opposing Field": self.opposing_field, "Friendly Field": self.friendly_field, "Friendly Hand": self.hand, "Opposing Team Infos": self.opposing_box, "Infos": self.infos, "Friendly Bench": self.bench, "Friendly Hospital": self.hospital, "Friendly Deck": self.deck, "Friendly Exile": self.exile}
         when_resized(self.content, self.resize_board)
@@ -301,6 +303,7 @@ class Gameboard:
         if instruction["action"] == "deck_refused":
             messagebox.showerror("Deck refused", instruction["reason"], parent=self.root)
             self.choose_deck()
+            self.deck.show_name(self.deck_name)
         if instruction["action"] == "message":
             self.show_message(instruction["text"], instruction.get("source"), instruction.get("context", ""))
         if instruction["action"] == "event":
@@ -415,9 +418,7 @@ class Gameboard:
     def game_over_screen(self, result):
         self.interactive = False
         self.game_over = True
-        if result["winner"] is None:
-            title = "It's a tie!"
-        elif result["winner"] == self.player:
+        if result["winner"] == self.player:
             title = "You win!"
         else:
             title = "You lose..."

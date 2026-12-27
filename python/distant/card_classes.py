@@ -231,9 +231,9 @@ class Player(Card):
         if not self.gear == None:
             self.descript = self.init_descript
             self.Game.send_card_update(self, {"action": "new_description", "description": self.descript})
+            gear, self.gear = self.gear, None  # detached first: it must not react to its own removal
             if change_stats:
-                self.give_stats(-self.gear.attack, -self.gear.defense)
-            self.gear = None
+                self.give_stats(-gear.attack, -gear.defense)
 
 class Gear(Card):
     def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Keywords, Position=pos.none):

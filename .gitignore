@@ -10,3 +10,10 @@ settings.json
 # Apps built on this computer
 build/
 dist/
+
+# Results of the games played on this computer
+game_results.json
+
+# Tournaments for testing balance
+python/distant/tournament.py
+tournament.json

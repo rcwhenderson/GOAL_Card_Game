@@ -5,7 +5,7 @@ import random
 from places import Place, Deck
 import numpy as np
 from decks import RESULTS_FILE
-from tools import step, pos, key, typecard
+from tools import step, pos, key, typecard, LAST_ROUND
 from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstrous, dict_wildlife
 dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstrous, **dict_wildlife}
 
@@ -339,6 +339,10 @@ class GOALGame:
         self.send_thinking("Player 2")
         self.start_turn()
 
+    def base_thinking(self):
+        """Thinking given by the current round, without bonuses: it stops growing in extra rounds."""
+        return min(self.round, LAST_ROUND)
+
     def real_cost(self, player, card):
         """Cost of a card for this player, gear reductions included."""
         reduction = 0
@@ -349,7 +353,7 @@ class GOALGame:
 
     def can_choose_last_chance(self, player, card):
         """Last chance cards are paid with the thinking left, plus some of the next round's."""
-        return key.last_chance in card.all_keywords() and self.real_cost(player, card) <= self.thinking[player][0] + int(self.round / 2) and card.has_legal_target()
+        return key.last_chance in card.all_keywords() and self.real_cost(player, card) <= self.thinking[player][0] + int(self.base_thinking() / 2) and card.has_legal_target()
 
     def choose_last_chance(self, player, still_choosing):
         """Let a player pick (or not) a Last chance card. Runs in one thread per player."""
@@ -423,8 +427,8 @@ class GOALGame:
 
     def start_new_round(self):
         self.round += 1
-        self.thinking["Player 1"] = [self.round + self.bonus_thinking["Player 1"] - self.advanced_thinking["Player 1"], self.round + self.bonus_thinking["Player 1"]]
-        self.thinking["Player 2"] = [self.round + self.bonus_thinking["Player 2"] - self.advanced_thinking["Player 2"], self.round + self.bonus_thinking["Player 2"]]
+        self.thinking["Player 1"] = [self.base_thinking() + self.bonus_thinking["Player 1"] - self.advanced_thinking["Player 1"], self.base_thinking() + self.bonus_thinking["Player 1"]]
+        self.thinking["Player 2"] = [self.base_thinking() + self.bonus_thinking["Player 2"] - self.advanced_thinking["Player 2"], self.base_thinking() + self.bonus_thinking["Player 2"]]
         self.last_chance_card = {"Player 1": None, "Player 2": None}
         self.advanced_thinking = {"Player 1": 0, "Player 2": 0}
         self.check_injuries()  # Last Chance cards may have brought players down
@@ -470,13 +474,15 @@ class GOALGame:
         self.two_goals = {"Player 1": False, "Player 2": False}
 
     def check_game_over(self):
-        """End the game on a 3-goal lead, or once round 10 has been played.
+        """End the game on a 3-goal lead, or on any lead once round 10 has been played.
+
+        As long as the score is tied after round 10, extra rounds are played.
 
         Called at the start of a new round, so the round just finished is self.round - 1.
         """
         P1, P2 = self.score["Player 1"], self.score["Player 2"]
-        if P1 >= P2 + 3 or P2 >= P1 + 3 or self.round > 10:
-            winner = "Player 1" if P1 > P2 else ("Player 2" if P2 > P1 else None)
+        if P1 >= P2 + 3 or P2 >= P1 + 3 or (self.round > LAST_ROUND and P1 != P2):
+            winner = "Player 1" if P1 > P2 else "Player 2"
             self.finish_game(winner, self.round - 1)
             return True
         return False
@@ -499,7 +505,7 @@ class GOALGame:
             "score_P1": self.score["Player 1"],
             "score_P2": self.score["Player 2"],
             "final_turn": final_round,
-            "winner": {"Player 1": "P1", "Player 2": "P2", None: "Tie"}[winner],
+            "winner": {"Player 1": "P1", "Player 2": "P2"}[winner],
         }
         try:
             try:
@@ -515,12 +521,12 @@ class GOALGame:
 
     def score_goal(self, player, from_attack=False):
         """from_attack: the end-of-round goal from attack beating defense, the only kind
-        that counts double in the last round (goals from card effects, like Dracola's, don't)."""
+        that counts double in round 10 and in extra rounds (goals from card effects, like Dracola's, don't)."""
         other_player = "Player 1" if player == "Player 2" else "Player 2"
         player_field = self.dict_players_places[player]["Friendly Field"]
         other_field = self.dict_players_places[player]["Opposing Field"]
         no_goals = len([card for card in other_field if key.no_opposing_goals in card.all_keywords()]) > 0
-        last_round_attack = from_attack and self.round - 1 == 10  # scored at the start of "round 11"
+        last_round_attack = from_attack and self.round - 1 >= LAST_ROUND  # scored at the start of the next round
         two_goals = self.two_goals[player] or last_round_attack
         score_increase = 1 if not two_goals else 2
         if not no_goals:
@@ -754,6 +760,8 @@ class GOALGame:
                     self.notify(player, f"{card.name} already attacked this turn: it can't change position", card)
                 elif card.tired == False and self.changed_position:
                     self.notify(player, "You can only change the position of one player per turn")
+                elif card.tired == False and card.get_non_position_stat() <= 0:
+                    self.notify(player, f"{card.name} has 0 in its other position: it can't change position", card)
                 elif card.tired == False:
                     self.send(player, {"action": "position_decision", "place": instruction["place"], "number": card.number})
         if action == "position_chosen":
@@ -805,7 +813,7 @@ class GOALGame:
             if card == None or instruction["place"] != "Friendly Field":
                 return
             stuck = key.stuck_attack in card.all_keywords() or key.stuck_defense in card.all_keywords()
-            if not stuck and not card.tired and not self.changed_position:
+            if not stuck and not card.tired and not self.changed_position and card.get_non_position_stat() > 0:
                 self.changed_position = True
                 card.tired = True
                 if card.position == pos.attack:

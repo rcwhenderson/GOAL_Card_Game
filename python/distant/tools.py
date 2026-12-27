@@ -4,6 +4,7 @@ from tkinter import *
 from tkinter import ttk
 from tkinter.font import Font
 
+LAST_ROUND = 10  # extra rounds are played after it as long as the score is tied
 MIN_FONT_PIXELS = 10  # letters lose parts below this size
 scaled_fonts = {}  # (size, weight) -> Font whose size follows the size of the board
 pixels_per_size = None  # current scale of these fonts, None as long as the board has its normal size

@@ -81,11 +81,11 @@ def Hyena():
 
 def effect_pack_hyena(step_given, itself):
     if step_given == step.entrance:
-        n_attackers = len([card for card in itself.Game.dict_players_places[itself.owner]["Friendly Field"] if card.position == pos.attack])
+        n_attackers = len([card for card in itself.Game.dict_players_places[itself.owner]["Friendly Field"] if card is not itself and card.position == pos.attack])
         itself.give_stats(n_attackers, 0)
     check_keywords(step_given, itself)
 def Pack_Hyena():
-    return Player(ID.wildlife, "Pack Hyena", rare.starter, 4, 3, 3, "Entrance: Gain +1/+0 for each of your attacking players", effect_pack_hyena, [])
+    return Player(ID.wildlife, "Pack Hyena", rare.starter, 4, 3, 3, "Entrance: Gain +1/+0 for each of your other attacking players", effect_pack_hyena, [])
 
 def effect_queen_bee(step_given, itself):
     if step_given == step.entrance:
@@ -119,11 +119,11 @@ def Quiet_Chameleon():
 
 def effect_locusa_empressa(step_given, itself):
     if step_given == step.injury:
-        for n in range(4):
+        for n in range(3):
             itself.Game.summon(itself.owner, Locust(), position=pos.attack)
     check_keywords(step_given, itself)
 def Locusa_Empressa():
-    return Player(ID.wildlife, "Locusa Empressa", rare.star, 4, 3, 3, "Injury: Summon 4 1;0 Locusts (ATK) with Speed", effect_locusa_empressa, [])
+    return Player(ID.wildlife, "Locusa Empressa", rare.star, 4, 3, 3, "Injury: Summon 3 1;0 Locusts (ATK) with Speed", effect_locusa_empressa, [])
 
 def effect_locust(step_given, itself):
     check_keywords(step_given, itself)
@@ -158,12 +158,12 @@ def effect_baby_orca(step_given, itself):
         itself.Game.summon(itself.owner, Mother_Orca(), position=pos.attack)
     check_keywords(step_given, itself)
 def Baby_Orca():
-    return Player(ID.wildlife, "Baby Orca", rare.starter, 4, 2, 2, "Injury: Summon a 4;4 Mother Orca (ATK)", effect_baby_orca, [])
+    return Player(ID.wildlife, "Baby Orca", rare.starter, 4, 2, 2, "Injury: Summon a 3;3 Mother Orca (ATK)", effect_baby_orca, [])
 
 def effect_mother_orca(step_given, itself):
     check_keywords(step_given, itself)
 def Mother_Orca():
-    return Player(ID.wildlife, "Mother Orca", rare.substitute, 4, 4, 4, "", effect_mother_orca, [])
+    return Player(ID.wildlife, "Mother Orca", rare.substitute, 4, 3, 3, "", effect_mother_orca, [])
 
 def effect_necrophagous_swarm(step_given, itself):
     if step_given == step.injured_friend:
@@ -416,22 +416,18 @@ def Snake():
 
 def effect_last_emperor(step_given, itself):
     if step_given == step.entrance:
-        self_score = itself.Game.score[itself.owner]
-        other_player = "Player 1" if itself.owner == "Player 2" else "Player 2"
-        other_score = itself.Game.score[other_player]
-        if self_score < other_score:
-            target_deck = itself.Game.dict_players_places[itself.owner]["Friendly Deck"]
-            target_deck.draw()
-            target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
-            for card in target_field:
-                card.wake_up()
-            itself.Game.send(itself.Game.active_player, {"action": "activate_all"})
-            itself.Game.thinking[itself.owner][0] = itself.Game.round + itself.Game.bonus_thinking[itself.owner]
-            itself.Game.thinking[itself.owner][1] = itself.Game.round + itself.Game.bonus_thinking[itself.owner]
-            itself.Game.send_thinking(itself.owner)
+        target_deck = itself.Game.dict_players_places[itself.owner]["Friendly Deck"]
+        target_deck.draw()
+        target_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
+        for card in target_field:
+            card.wake_up()
+        itself.Game.send(itself.Game.active_player, {"action": "activate_all"})
+        itself.Game.thinking[itself.owner][0] = itself.Game.base_thinking() + itself.Game.bonus_thinking[itself.owner]
+        itself.Game.thinking[itself.owner][1] = itself.Game.base_thinking() + itself.Game.bonus_thinking[itself.owner]
+        itself.Game.send_thinking(itself.owner)
     check_keywords(step_given, itself)
 def Last_Emperor():
-    return Player(ID.historical, "Last Emperor", rare.star, 10, 5, 5, "Entrance: If you are losing, start a new turn", effect_last_emperor, [])
+    return Player(ID.historical, "Last Emperor", rare.star, 10, 5, 5, "Entrance: Start a new turn", effect_last_emperor, [])
 
 def effect_boarding_corsair(step_given, itself):
     if step_given == step.end_round:
@@ -700,11 +696,11 @@ def Wooden_Chest():
 
 def effect_ancient_professor(step_given, itself):
     if step_given == step.entrance:
-        itself.Game.thinking[itself.owner][0] = itself.Game.round
+        itself.Game.thinking[itself.owner][0] = itself.Game.base_thinking()
         itself.Game.send_thinking(itself.owner)
     check_keywords(step_given, itself)
 def Ancient_Professor():
-    return Player(ID.fantasy, "Ancient Professor", rare.starter, 8, 4, 5, "Entrance: Sets your thinking to the turn number", effect_ancient_professor, [])
+    return Player(ID.fantasy, "Ancient Professor", rare.starter, 8, 4, 5, "Entrance: Sets your thinking to the round number (10 at most)", effect_ancient_professor, [])
 
 def effect_toy_creator(step_given, itself):
     check_keywords(step_given, itself)
@@ -731,7 +727,7 @@ def effect_arwen_queen_of_love(step_given, itself):
         itself.Game.bonus_thinking["Player 2"] += 3
     check_keywords(step_given, itself)
 def Arwen_Queen_of_Love():
-    return Player(ID.fantasy, "Arwen, Queen of Love", rare.star, 6, 2, 5, "Entrance: Both players gain 3 thinking for the rest of the game (starting next turn)", effect_arwen_queen_of_love, [])
+    return Player(ID.fantasy, "Arwen, Queen of Love", rare.star, 6, 2, 5, "Entrance: Both players gain 3 thinking for the rest of the game (starting next round)", effect_arwen_queen_of_love, [])
 
 def effect_guarded_princess(step_given, itself):
     if step_given == step.entrance:
@@ -1158,12 +1154,12 @@ def effect_two_sided_amalgam(step_given, itself):
         itself.Game.summon(itself.owner, Other_Side(), position=pos.defense)
     check_keywords(step_given, itself)
 def Two_Sided_Amalgam():
-    return Player(ID.monstrous, "Two-Sided Amalgam", rare.substitute, 2, 2, 0, "Injury: Summon a 0;2 Other Side (DEF)", effect_two_sided_amalgam, [])
+    return Player(ID.monstrous, "Two-Sided Amalgam", rare.substitute, 2, 2, 0, "Injury: Summon a 0;1 Other Side (DEF)", effect_two_sided_amalgam, [])
 
 def effect_other_side(step_given, itself):
     check_keywords(step_given, itself)
 def Other_Side():
-    return Player(ID.monstrous, "Other Side", rare.substitute, 2, 0, 2, "", effect_other_side, [])
+    return Player(ID.monstrous, "Other Side", rare.substitute, 2, 0, 1, "", effect_other_side, [])
 
 def zombie_to_hand(itself, next_zombie):
     """Injury of the zombie line: puts a new, weaker zombie in its owner's hand (exiled if the hand is full)."""
@@ -1235,8 +1231,8 @@ def effect_ritualist(step_given, itself):
         target_exiled = itself.Game.dict_players_places[itself.owner]["Friendly Exile"]
         own_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
-        if (len(own_field) + len(other_field)) > 1:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, message=f"Choose the player, from either team, that gets -{len(target_exiled)};-{len(target_exiled)} (number of cards in your exile)", card=itself)
+        if any(card is not itself for field in (own_field, other_field) for card in field):
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, valid=lambda card: card is not itself, message=f"Choose the player, from either team, that gets -{len(target_exiled)};-{len(target_exiled)} (number of cards in your exile)", card=itself)
             target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
             target.give_stats(-len(target_exiled), -len(target_exiled))
             if target.should_die():
@@ -1284,8 +1280,8 @@ def effect_bodybuilder_vampire(step_given, itself):
         target_hospital = itself.Game.dict_players_places[itself.owner]["Opposing Hospital"]
         self_field = itself.Game.dict_players_places[itself.owner]["Friendly Field"]
         other_field = itself.Game.dict_players_places[itself.owner]["Opposing Field"]
-        if (len(self_field) + len(other_field)) > 1:
-            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, message=f"Choose the player, from either team, that gets -{len(target_hospital)};-{len(target_hospital)} (number of players in the opposing hospital)", card=itself)
+        if any(card is not itself for field in (self_field, other_field) for card in field):
+            target_place, target_number = itself.Game.ask_for_target(itself.owner, ["Friendly Field", "Opposing Field"], True, valid=lambda card: card is not itself, message=f"Choose the player, from either team, that gets -{len(target_hospital)};-{len(target_hospital)} (number of players in the opposing hospital)", card=itself)
             target = itself.Game.dict_players_places[itself.owner][target_place][target_number]
             target.give_stats(-len(target_hospital), -len(target_hospital))
             if target.should_die():
@@ -1335,7 +1331,7 @@ def effect_cannibal_ghoul(step_given, itself):
         itself.Game.injure_step(to_remove)
     check_keywords(step_given, itself)
 def Cannibal_Ghoul():
-    return Player(ID.monstrous, "Cannibal Ghoul", rare.starter, 3, 2, 2, "Entrance: Gain the stats of all friendly players, then injure them", effect_cannibal_ghoul, [])
+    return Player(ID.monstrous, "Cannibal Ghoul", rare.starter, 3, 1, 1, "Entrance: Gain the stats of all friendly players, then injure them", effect_cannibal_ghoul, [])
 
 def effect_the_soulglomeration(step_given, itself):
     if step_given == step.gained_stat or step_given == step.lost_stat:

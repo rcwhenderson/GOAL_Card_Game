@@ -2,7 +2,7 @@ from tkinter import *
 from tkinter import ttk
 import numpy as np
 import json
-from tools import pos, scaled_font, dict_ID_color
+from tools import pos, scaled_font, dict_ID_color, LAST_ROUND
 from animations import Glow, GLOW_COLOR
 
 class GraphicPlace:
@@ -225,22 +225,34 @@ class OpponentInfo(ButtonPlace):
         close_button.grid(row=1, column=0, columnspan=4)        
 
 class GraphicDeck(GraphicPlace):
-    def __init__(self, Gameboard, frame, background, row, column, width, height, name, text_color):
+    def __init__(self, Gameboard, frame, background, row, column, width, height, name, text_color, deck_name=""):
         super().__init__(Gameboard, frame, background, row, column, width, height, name)
         self.display_size = IntVar()
         self.display_size.set(0)
         self.text_color = text_color
         self.graphic.columnconfigure(0, weight=1)
         self.graphic.rowconfigure(0, weight=1)
-        self.graphic.rowconfigure(1, weight=1)
-        self.create_inside()
+        self.graphic.rowconfigure(2, weight=1)
+        self.create_inside(deck_name)
 
-    def create_inside(self):
+    def create_inside(self, deck_name):
         self.text_deck = Label(self.graphic, text=self.name, background=self.background, foreground=self.text_color, font=scaled_font(10))
-        self.text_deck.grid(column=0, row=0)
+        self.text_deck.grid(column=0, row=0, sticky=S)
+        self.deck_name = Label(self.graphic, text=deck_name, background=self.background, foreground=self.text_color, font=scaled_font(10), wraplength=self.name_width())
+        self.deck_name.grid(column=0, row=1)
         self.ncards = Label(self.graphic, textvariable=self.display_size, background=self.background, foreground=self.text_color, font=scaled_font(10))
-        self.ncards.grid(column=0, row=1)
-        self.glow = Glow([self.graphic, self.text_deck, self.ncards], self.background)
+        self.ncards.grid(column=0, row=2)
+        self.glow = Glow([self.graphic, self.text_deck, self.deck_name, self.ncards], self.background)
+
+    def name_width(self):
+        return max(self.width - 20, 1)  # long names continue on the next line
+
+    def resize(self, width, height):
+        super().resize(width, height)
+        self.deck_name.configure(wraplength=self.name_width())
+
+    def show_name(self, deck_name):
+        self.deck_name.configure(text=deck_name)
 
 N_EVENTS = 4  # recent events shown in the banner
 # Background of the banner: something to choose, own turn, anything else
@@ -262,8 +274,9 @@ class Banner:
         self.text.grid(row=1, column=0, columnspan=3, padx=10, pady=(2, 4), sticky=(N, S, E, W))
         self.text.bind("<Configure>", lambda event: self.text.configure(wraplength=max(event.width - 10, 1)))
         self.events = []
-        self.events_text = Label(self.graphic, font=("Arial", 10), height=N_EVENTS, width=44, justify=LEFT, anchor="sw", background="white", foreground="gray25", padx=6)
-        self.events_text.grid(row=0, column=3, rowspan=2, sticky=(N, S, E))
+        self.events_text = Label(self.graphic, font=("Arial", 10), height=N_EVENTS, width=44, justify=LEFT, anchor="sw", background="white", foreground="gray25", padx=6,
+                                 highlightthickness=1, highlightbackground="gray55", highlightcolor="gray55")  # thin band, so that it shows while still empty
+        self.events_text.grid(row=0, column=3, rowspan=2, padx=(0, 4), pady=4, sticky=(N, S, E))
 
     def show(self, text, source=None, context=""):
         """source: the card the text is about, as described by the server.
@@ -282,7 +295,8 @@ class Banner:
 
     def goal_value(self):
         """What a goal from attack is worth at the end of this round, without card effects."""
-        value = {1: 0, LAST_ROUND: 2}.get(self.Gameboard.round, 1)
+        board_round = self.Gameboard.round
+        value = 0 if board_round == 1 else 2 if board_round >= LAST_ROUND else 1
         return f"goals worth {value}"
 
     def refresh(self):
@@ -310,7 +324,6 @@ class Banner:
 # Background of the infos panel for each goal difference (a 3-goal lead wins the game)
 LEAD_COLOR = {-2: "#F4A090", -1: "#F9D3C4", 1: "#D3EFB8", 2: "#A0DC84"}
 
-LAST_ROUND = 10
 
 class GenInfo(GraphicPlace):
     def __init__(self, Gameboard, frame, background, row, column, width, height, name):
@@ -374,7 +387,13 @@ class GenInfo(GraphicPlace):
         """Who plays first and second this round, which of them is playing."""
         board = self.Gameboard
         started = board.round > 0
-        self.round_label.configure(text=f"Round {board.round}/{LAST_ROUND}" if started else "Mulligan")
+        if not started:
+            text = "Mulligan"
+        elif board.round > LAST_ROUND:
+            text = f"Extra round {board.round}"
+        else:
+            text = f"Round {board.round}/{LAST_ROUND}"
+        self.round_label.configure(text=text)
         for turn, label in self.turn_labels.items():
             who = "?" if not started else "You" if (turn == "1st") == (board.first_player == board.player) else "Opponent"
             current = started and turn == board.turn
@@ -446,11 +465,13 @@ class GenInfo(GraphicPlace):
         if board.turn == "1st":
             consequence = "Your opponent then plays the 2nd turn of the round."
             if board.round == LAST_ROUND:
-                consequence = "This is your final turn! Your opponent then plays the last turn of the game.\nGoals from attack count double this round."
+                consequence = "Your opponent then plays the 2nd turn of the last round.\nGoals from attack count double this round. If the score is tied after it, an extra round is played."
         elif board.round == 1:
             consequence = "This ends the round, without goals as it is the first one.\nYou also play first in the next round."
         elif board.round == LAST_ROUND:
-            consequence = "This is the final turn of the game!\nGoals are counted, those from attack being worth double, then the game is over."
+            consequence = "This ends the last round: goals are counted, those from attack being worth double.\nIf the score is tied, an extra round is played and you play first."
+        elif board.round > LAST_ROUND:
+            consequence = "This ends the extra round: goals are counted, those from attack being worth double.\nIf the score is still tied, another one is played and you play first."
         else:
             consequence = "This ends the round: goals are counted.\nYou also play first in the next round."
         Label(popup, text=f"Are you sure you want to end your turn?\n{consequence}", background="khaki", font=("Arial", 14)).grid(row=0, column=0, columnspan=3, padx=30, pady=20)
