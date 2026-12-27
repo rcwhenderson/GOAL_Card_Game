@@ -160,7 +160,7 @@ class DisplayCard():
             n_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.ID == self.ID])
             n_same_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.name == self.name])
             limit_cards = 3 if self.rare == rare.substitute else (2 if self.rare == rare.starter else 1)
-            limit_ID = 15 if self.importance == "main" else (9 if self.importance == "secondary" else 6)
+            limit_ID = CARDS_PER_IMPORTANCE[self.importance]
             if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
                 self.Gameboard.deck_app.selected_cards.append(self)
             self.Gameboard.deck_app.update_selected_treeview()

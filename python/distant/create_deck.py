@@ -2,7 +2,7 @@ from tkinter import *
 from tkinter import ttk, messagebox
 from define_cards import dict_wildlife, dict_historical, dict_fantasy, dict_futuristic, dict_monstrous, TOKENS
 import numpy as np
-from tools import ID, dict_ID_dark, initialize, when_resized, DISABLED, ERROR, SUCCESS
+from tools import ID, dict_ID_dark, initialize, when_resized, CARDS_PER_IMPORTANCE, DISABLED, ERROR, SUCCESS
 from gameboard import Gameboard
 from decks import DECKS_FILE, load_decks
 import json
@@ -24,6 +24,7 @@ class DeckSelectionApp:
         self.secondary = None
         self.splash = None
         self.card_display_frame = None
+        self.counters = None
         self.create_initial_widgets()
         self.loaded_deck = loaded_deck
 
@@ -242,6 +243,8 @@ class DeckSelectionApp:
         self.selected_treeview.grid(row=1, column=7, rowspan=6, sticky=N + S + E + W)
         self.selected_treeview.bind("<Double-Button-1>", self.remove_selected_card)
 
+        self.create_counters()
+
         # Add text entry for deck name
         self.deck_name_entry = Entry(self.root)
         self.deck_name_entry.grid(row=7, column=0, columnspan=6, sticky=N + S + E + W)
@@ -258,6 +261,33 @@ class DeckSelectionApp:
         self.root.minsize(900, 600)
         when_resized(self.canvas_main, self.resize_cards)
 
+    def create_counters(self):
+        """Above the selected cards: how many there are of each identity, and how many are needed."""
+        if self.counters is not None:
+            self.counters.destroy()  # the identities were changed
+        self.counters = Frame(self.root)
+        self.counters.grid(row=0, column=7, sticky=(N, S, E, W), pady=5)
+        self.counter_labels = {}
+        for column, name in enumerate((*CARDS_PER_IMPORTANCE, "total")):
+            label = Label(self.counters, font=("Arial", 10, "bold"), foreground="white")
+            if name != "total":
+                label.configure(background=dict_ID_dark[getattr(self, name)])
+            label.grid(row=0, column=column, sticky=(N, S, E, W), padx=2)
+            self.counters.grid_columnconfigure(column, weight=1, uniform="counters")
+            self.counter_labels[name] = label
+        self.counters.grid_rowconfigure(0, weight=1)
+
+    def update_counters(self):
+        needed = {**CARDS_PER_IMPORTANCE, "total": sum(CARDS_PER_IMPORTANCE.values())}
+        for name, label in self.counter_labels.items():
+            if name == "total":
+                title, count = "Total", len(self.selected_cards)
+            else:
+                identity = getattr(self, name)
+                title, count = identity.capitalize(), sum(card.ID == identity for card in self.selected_cards)
+            state = "complete" if count == needed[name] else f"{needed[name] - count} missing" if count < needed[name] else f"{count - needed[name]} too many"
+            label.configure(text=f"{title}\n{count}/{needed[name]}\n{state}")
+
     def resize_cards(self, width, height):
         """Make the cards as high as the canvases, with their normal proportions."""
         board = self.Gameboard
@@ -270,6 +300,7 @@ class DeckSelectionApp:
     def update_selected_treeview(self):
         for item in self.selected_treeview.get_children():
             self.selected_treeview.delete(item)
+        self.update_counters()
         self.selected_cards.sort(key=lambda card: (card.cost.get(), card.name))
         for card in self.selected_cards:
             self.selected_treeview.insert("", "end", values=(card.name, card.cost.get()))

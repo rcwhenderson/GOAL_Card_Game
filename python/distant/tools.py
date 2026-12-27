@@ -199,6 +199,9 @@ class Identity:
 
 ID = Identity()
 
+# Cards of each identity in a deck made with the deck builder: 30 in total
+CARDS_PER_IMPORTANCE = {"main": 15, "secondary": 9, "splash": 6}
+
 class Step:
     def __init__(self):
         self.entrance = "ENTRANCE"
