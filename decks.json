@@ -998,5 +998,130 @@
                 "Rise Of The Deads"
             ]
         ]
+    },
+    {
+        "name": "Combo_HIWIFU",
+        "cards": [
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "FUTURISTIC",
+                "Bzzzt"
+            ],
+            [
+                "HISTORICAL",
+                "Leech Treatment"
+            ],
+            [
+                "HISTORICAL",
+                "Leech Treatment"
+            ],
+            [
+                "HISTORICAL",
+                "Leech Treatment"
+            ],
+            [
+                "HISTORICAL",
+                "Shadowy Steps"
+            ],
+            [
+                "HISTORICAL",
+                "Shadowy Steps"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "HISTORICAL",
+                "Lead General"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "HISTORICAL",
+                "Philosopher"
+            ],
+            [
+                "HISTORICAL",
+                "Philosopher"
+            ],
+            [
+                "HISTORICAL",
+                "Philosopher"
+            ],
+            [
+                "WILDLIFE",
+                "Starving Heya"
+            ]
+        ]
     }
 ]
