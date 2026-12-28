@@ -66,6 +66,7 @@ OWN, OPPOSING = "#2A6146", "#4A3A38"  # sides of the two teams
 HAND, DECK, EXILE, INFOS = "#173B2A", "#2B3F6B", "#2F5468", "#E9DFB8"
 LINE, FAINT_LINE = "#F4F8F5", "#5E8E74"  # white lines, places of the missing players
 CLICK, CLICK_HOVER, DISABLED = "#F2C94C", "#FFE08A", "#B9C4BE"  # buttons
+DANGER, DANGER_HOVER = "#D8432F", "#F08A78"  # buttons that lose something
 ERROR, SUCCESS = "#FFA99B", "#9BE3A6"  # messages on a dark background
 
 dict_ID_color = {"WILDLIFE": "#F6E7D6", "HISTORICAL": "#E1E8F2", "FANTASY": "#FBF3D5", "FUTURISTIC": "#DDF3EC", "MONSTROUS": "#E7E1EC"}
@@ -83,6 +84,9 @@ def apply_theme(root):
                           "Button.background": CLICK, "Button.foreground": "#222222", "Button.activeBackground": CLICK_HOVER,
                           "Button.disabledForeground": "#5F6B65", "Button.relief": "flat", "Button.borderWidth": 0,
                           "Button.highlightThickness": 0, "Button.cursor": "hand2", "Button.padX": 14, "Button.padY": 6,
+                          "Scrollbar.background": FAINT_LINE, "Scrollbar.activeBackground": CLICK, "Scrollbar.troughColor": HAND,
+                          "Scrollbar.relief": "flat", "Scrollbar.borderWidth": 0, "Scrollbar.elementBorderWidth": 1,
+                          "Scrollbar.activeRelief": "flat", "Scrollbar.highlightThickness": 0,
                           "Listbox.background": HAND, "Listbox.foreground": "white", "Listbox.selectBackground": CLICK,
                           "Listbox.selectForeground": "#222222", "Listbox.relief": "flat"}.items():
         root.option_add("*" + option, value)

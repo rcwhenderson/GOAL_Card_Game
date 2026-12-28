@@ -12,8 +12,8 @@ import subprocess
 import sys
 import time
 from tkinter import *
-from tkinter import messagebox
-from decks import SETTINGS_FILE, deck_problem, load_decks
+from decks import SETTINGS_FILE, deck_problem, load_decks, remove_codes
+from dialogs import ask, inform
 from host import LOCAL_ADDRESS, PORT, Server
 from tailscale import TailscaleError, other_computers, own_address
 from version import VERSION
@@ -99,8 +99,8 @@ class MainMenu:
         try:
             server.start()
         except OSError as e:
-            messagebox.showerror(TITLE, f"The game could not be started ({e}).\n\n"
-                                 "Is another game already hosted on this computer?", parent=self.root)
+            inform(self.root, "Game not started", f"The game could not be started ({e}).\n\n"
+                   "Is another game already hosted on this computer?")
             return False
         self.server = server
         return True
@@ -113,7 +113,7 @@ class MainMenu:
             try:
                 addresses = [LOCAL_ADDRESS, own_address()]
             except TailscaleError as e:
-                messagebox.showerror(TITLE, str(e), parent=self.root)
+                inform(self.root, "Game not started", str(e))
                 return
             if not self.start_server(addresses):
                 return
@@ -129,7 +129,7 @@ class MainMenu:
         return self.server is not None and self.server.status()[1] == "playing"
 
     def ask_to_stop(self):
-        if not self.game_in_progress() or messagebox.askyesno(TITLE, "A game is being played. Stop it?", parent=self.root):
+        if not self.game_in_progress() or ask(self.root, "Stop the game", "A game is being played. Stop it?", "Stop it"):
             self.stop_server()
 
     def stop_server(self):
@@ -140,7 +140,7 @@ class MainMenu:
         self.update_widgets()
 
     def quit(self):
-        if not self.game_in_progress() or messagebox.askyesno(TITLE, "A game is being played. Stop it and quit?", parent=self.root):
+        if not self.game_in_progress() or ask(self.root, "Quit", "A game is being played. Stop it and quit?", "Stop and quit"):
             self.stop_server()
             self.root.destroy()
 
@@ -265,6 +265,7 @@ def main():
     elif which == "self-test":
         sys.exit(0 if self_test() else 1)
     else:
+        remove_codes()  # before any other window reads the files
         MainMenu().root.mainloop()
 
 

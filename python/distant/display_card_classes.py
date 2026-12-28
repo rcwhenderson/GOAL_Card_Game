@@ -154,17 +154,11 @@ class DisplayCard():
     def action_effect(self):
         if self.Gameboard.paused:
             return
-        if self.Gameboard.deck_app == None:  # deck builder cards have no place
-            print(f"Action effect for {self.name} at number {self.number} and place {self.place.name}")
-        if self.Gameboard.deck_app != None:
-            n_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.ID == self.ID])
-            n_same_cards_already = len([card for card in self.Gameboard.deck_app.selected_cards if card.name == self.name])
-            limit_cards = 3 if self.rare == rare.substitute else (2 if self.rare == rare.starter else 1)
-            limit_ID = CARDS_PER_IMPORTANCE[self.importance]
-            if (n_cards_already < limit_ID) and (n_same_cards_already < limit_cards):
-                self.Gameboard.deck_app.selected_cards.append(self)
-            self.Gameboard.deck_app.update_selected_treeview()
-        elif self.Gameboard.mulliganing:
+        if self.Gameboard.deck_app != None:  # deck builder cards have no place
+            self.Gameboard.deck_app.add_card(self)
+            return
+        print(f"Action effect for {self.name} at number {self.number} and place {self.place.name}")
+        if self.Gameboard.mulliganing:
             if self.place.name == "Friendly Hand":
                 self.Gameboard.toggle_mulligan(self)
         elif self.Gameboard.interactive and not self.Gameboard.is_choosing():

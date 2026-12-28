@@ -1,8 +1,10 @@
 import json
 from collections import defaultdict
 from tabulate import tabulate
+from decks import remove_codes
 
 # Run from the project folder, like the server: python3 python/distant/summary_results.py
+remove_codes()
 with open('game_results.json', 'r') as file:
     data = json.load(file)
 

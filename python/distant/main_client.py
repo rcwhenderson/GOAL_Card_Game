@@ -2,7 +2,8 @@ import argparse
 import socket
 import queue
 import traceback
-from tkinter import Label, Tk, TclError, messagebox
+from tkinter import Label, Tk, TclError
+from dialogs import inform
 from gameboard import Gameboard
 from tools import apply_theme, initialize, reset_fonts
 from connection import LineConnection
@@ -19,7 +20,9 @@ def show_error(text):
     print(text)
     root = Tk()
     root.withdraw()
-    messagebox.showerror("GOAL: The Card Game", text, parent=root)
+    root.title("GOAL: The Card Game")
+    apply_theme(root)
+    inform(root, "GOAL: The Card Game", text)
     root.destroy()
 
 
@@ -39,7 +42,7 @@ def process_inbox(root, gameboard, inbox):
             reason = instruction.get("reason", "The connection to the host was lost.")
             print(f"Disconnected: {reason}")
             if not gameboard.game_over:  # otherwise the result stays on screen
-                messagebox.showinfo("Disconnected", f"{reason}\nThis window will now close.", parent=root)
+                inform(root, "Disconnected", f"{reason}\nThis window will now close.")
                 root.quit()
             return
         print(f"Received from server: {instruction}")

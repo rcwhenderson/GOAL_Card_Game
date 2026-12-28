@@ -1,131 +1,6 @@
 [
     {
-        "name": "Aggro_WIMOHI",
-        "cards": [
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "HISTORICAL",
-                "Stinking Neanderthal"
-            ],
-            [
-                "HISTORICAL",
-                "Stinking Neanderthal"
-            ],
-            [
-                "HISTORICAL",
-                "Stinking Neanderthal"
-            ],
-            [
-                "MONSTROUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "MONSTROUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "MONSTROUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "HISTORICAL",
-                "Backstabbing"
-            ],
-            [
-                "HISTORICAL",
-                "Backstabbing"
-            ],
-            [
-                "WILDLIFE",
-                "Maternal Scream"
-            ],
-            [
-                "WILDLIFE",
-                "Maternal Scream"
-            ],
-            [
-                "HISTORICAL",
-                "Nepolaon"
-            ],
-            [
-                "WILDLIFE",
-                "Fox Brilliance"
-            ],
-            [
-                "WILDLIFE",
-                "Fox Brilliance"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "MONSTROUS",
-                "Small Sacrifice"
-            ],
-            [
-                "MONSTROUS",
-                "Small Sacrifice"
-            ],
-            [
-                "MONSTROUS",
-                "Small Sacrifice"
-            ],
-            [
-                "MONSTROUS",
-                "Thin Dirt"
-            ],
-            [
-                "MONSTROUS",
-                "Thin Dirt"
-            ],
-            [
-                "WILDLIFE",
-                "Pack Hyena"
-            ],
-            [
-                "WILDLIFE",
-                "Pack Hyena"
-            ],
-            [
-                "MONSTROUS",
-                "Dracola"
-            ]
-        ]
-    },
-    {
-        "name": "Exile_MOHIWI",
+        "name": "Exile",
         "cards": [
             [
                 "WILDLIFE",
@@ -250,132 +125,7 @@
         ]
     },
     {
-        "name": "Gears_HIFAFU",
-        "cards": [
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "HISTORICAL",
-                "Greedy Pirate"
-            ],
-            [
-                "FANTASY",
-                "Lucky Charm"
-            ],
-            [
-                "FANTASY",
-                "Lucky Charm"
-            ],
-            [
-                "HISTORICAL",
-                "Fancy Merchant"
-            ],
-            [
-                "HISTORICAL",
-                "Fancy Merchant"
-            ],
-            [
-                "HISTORICAL",
-                "Fancy Merchant"
-            ],
-            [
-                "HISTORICAL",
-                "Fire Juggler"
-            ],
-            [
-                "HISTORICAL",
-                "Fire Juggler"
-            ],
-            [
-                "FUTURISTIC",
-                "Friendly Robot"
-            ],
-            [
-                "FUTURISTIC",
-                "Friendly Robot"
-            ],
-            [
-                "FUTURISTIC",
-                "Friendly Robot"
-            ],
-            [
-                "HISTORICAL",
-                "Nepolaon"
-            ],
-            [
-                "HISTORICAL",
-                "Old Compass"
-            ],
-            [
-                "HISTORICAL",
-                "Old Compass"
-            ],
-            [
-                "FANTASY",
-                "Tiny Woodcarver"
-            ],
-            [
-                "FANTASY",
-                "Tiny Woodcarver"
-            ],
-            [
-                "FANTASY",
-                "Tiny Woodcarver"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FUTURISTIC",
-                "Thundertroner"
-            ],
-            [
-                "FUTURISTIC",
-                "Thundertroner"
-            ],
-            [
-                "FUTURISTIC",
-                "Thundertroner"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "HISTORICAL",
-                "Farmer Rake"
-            ],
-            [
-                "FANTASY",
-                "Toy Creator"
-            ],
-            [
-                "FANTASY",
-                "Toy Creator"
-            ],
-            [
-                "HISTORICAL",
-                "Pharaoh Sceptre"
-            ]
-        ]
-    },
-    {
-        "name": "Control_FUFAMO",
+        "name": "Control",
         "cards": [
             [
                 "FANTASY",
@@ -500,257 +250,7 @@
         ]
     },
     {
-        "name": "Combo_HIWIFA",
-        "cards": [
-            [
-                "HISTORICAL",
-                "Leech Treatment"
-            ],
-            [
-                "HISTORICAL",
-                "Leech Treatment"
-            ],
-            [
-                "HISTORICAL",
-                "Leech Treatment"
-            ],
-            [
-                "HISTORICAL",
-                "Shadowy Steps"
-            ],
-            [
-                "HISTORICAL",
-                "Shadowy Steps"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Cool Ant"
-            ],
-            [
-                "WILDLIFE",
-                "Jump Attack"
-            ],
-            [
-                "WILDLIFE",
-                "Jump Attack"
-            ],
-            [
-                "WILDLIFE",
-                "Jump Attack"
-            ],
-            [
-                "HISTORICAL",
-                "Fire Juggler"
-            ],
-            [
-                "HISTORICAL",
-                "Fire Juggler"
-            ],
-            [
-                "WILDLIFE",
-                "Intimidation"
-            ],
-            [
-                "WILDLIFE",
-                "Intimidation"
-            ],
-            [
-                "HISTORICAL",
-                "Lead General"
-            ],
-            [
-                "HISTORICAL",
-                "Lead General"
-            ],
-            [
-                "FANTASY",
-                "Mystical Dance"
-            ],
-            [
-                "FANTASY",
-                "Mystical Dance"
-            ],
-            [
-                "FANTASY",
-                "Mystical Dance"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "FANTASY",
-                "Wizard Apprentice"
-            ],
-            [
-                "HISTORICAL",
-                "Hidden Treasure"
-            ],
-            [
-                "HISTORICAL",
-                "Hidden Treasure"
-            ],
-            [
-                "HISTORICAL",
-                "Nepolaon"
-            ],
-            [
-                "HISTORICAL",
-                "Philosopher"
-            ],
-            [
-                "HISTORICAL",
-                "Philosopher"
-            ],
-            [
-                "HISTORICAL",
-                "Philosopher"
-            ],
-            [
-                "WILDLIFE",
-                "Starving Heya"
-            ]
-        ]
-    },
-    {
-        "name": "Resuraggro_MOWIFU",
-        "cards": [
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "WILDLIFE",
-                "Howling"
-            ],
-            [
-                "MONSTROUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "MONSTROUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "MONSTROUS",
-                "Tenacious Zombie"
-            ],
-            [
-                "FUTURISTIC",
-                "Friendly Robot"
-            ],
-            [
-                "FUTURISTIC",
-                "Friendly Robot"
-            ],
-            [
-                "FUTURISTIC",
-                "Friendly Robot"
-            ],
-            [
-                "MONSTROUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "MONSTROUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "MONSTROUS",
-                "Two-Sided Amalgam"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "FUTURISTIC",
-                "Acid Blob"
-            ],
-            [
-                "MONSTROUS",
-                "Cannibal Ghoul"
-            ],
-            [
-                "MONSTROUS",
-                "Cannibal Ghoul"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "WILDLIFE",
-                "Hungry Vulture"
-            ],
-            [
-                "WILDLIFE",
-                "Necrophagous Swarm"
-            ],
-            [
-                "MONSTROUS",
-                "Small Sacrifice"
-            ],
-            [
-                "MONSTROUS",
-                "Small Sacrifice"
-            ],
-            [
-                "MONSTROUS",
-                "Small Sacrifice"
-            ],
-            [
-                "MONSTROUS",
-                "Thin Dirt"
-            ],
-            [
-                "MONSTROUS",
-                "Thin Dirt"
-            ],
-            [
-                "WILDLIFE",
-                "Baby Orca"
-            ],
-            [
-                "WILDLIFE",
-                "Baby Orca"
-            ],
-            [
-                "WILDLIFE",
-                "Locusa Empressa"
-            ],
-            [
-                "MONSTROUS",
-                "The Soulglomeration"
-            ],
-            [
-                "MONSTROUS",
-                "Rise Of The Deads"
-            ]
-        ]
-    },
-    {
-        "name": "Ramp_FAHIFU",
+        "name": "Ramp",
         "cards": [
             [
                 "FANTASY",
@@ -875,7 +375,7 @@
         ]
     },
     {
-        "name": "Resurrect_FAMOFU",
+        "name": "Resurrect",
         "cards": [
             [
                 "FANTASY",
@@ -1000,7 +500,7 @@
         ]
     },
     {
-        "name": "Combo_HIWIFU",
+        "name": "Combo",
         "cards": [
             [
                 "FUTURISTIC",
@@ -1121,6 +621,381 @@
             [
                 "WILDLIFE",
                 "Starving Heya"
+            ]
+        ]
+    },
+    {
+        "name": "Resuraggro",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "FUTURISTIC",
+                "Friendly Robot"
+            ],
+            [
+                "MONSTROUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTROUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "MONSTROUS",
+                "Two-Sided Amalgam"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "FUTURISTIC",
+                "Acid Blob"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "MONSTROUS",
+                "Cannibal Ghoul"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Necrophagous Swarm"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Thin Dirt"
+            ],
+            [
+                "MONSTROUS",
+                "Thin Dirt"
+            ],
+            [
+                "WILDLIFE",
+                "Baby Orca"
+            ],
+            [
+                "WILDLIFE",
+                "Baby Orca"
+            ],
+            [
+                "WILDLIFE",
+                "Locusa Empressa"
+            ],
+            [
+                "MONSTROUS",
+                "The Soulglomeration"
+            ],
+            [
+                "WILDLIFE",
+                "Final Charge"
+            ],
+            [
+                "MONSTROUS",
+                "Rise Of The Deads"
+            ]
+        ]
+    },
+    {
+        "name": "Aggro",
+        "cards": [
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Cool Ant"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "WILDLIFE",
+                "Howling"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "HISTORICAL",
+                "Stinking Neanderthal"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "MONSTROUS",
+                "Tenacious Zombie"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "HISTORICAL",
+                "Backstabbing"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Maternal Scream"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "WILDLIFE",
+                "Hungry Vulture"
+            ],
+            [
+                "HISTORICAL",
+                "Nepolaon"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Small Sacrifice"
+            ],
+            [
+                "MONSTROUS",
+                "Thin Dirt"
+            ],
+            [
+                "MONSTROUS",
+                "Thin Dirt"
+            ],
+            [
+                "WILDLIFE",
+                "Locusa Empressa"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
+            ],
+            [
+                "WILDLIFE",
+                "Pack Hyena"
+            ],
+            [
+                "MONSTROUS",
+                "Dracola"
+            ],
+            [
+                "WILDLIFE",
+                "Final Charge"
+            ]
+        ]
+    },
+    {
+        "name": "Gears",
+        "cards": [
+            [
+                "FANTASY",
+                "Elise, Ice Princess"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "HISTORICAL",
+                "Greedy Pirate"
+            ],
+            [
+                "FUTURISTIC",
+                "Pocket Zapper"
+            ],
+            [
+                "FUTURISTIC",
+                "Pocket Zapper"
+            ],
+            [
+                "FUTURISTIC",
+                "Pocket Zapper"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fancy Merchant"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "HISTORICAL",
+                "Fire Juggler"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "FUTURISTIC",
+                "Napping Martian"
+            ],
+            [
+                "HISTORICAL",
+                "Old Compass"
+            ],
+            [
+                "HISTORICAL",
+                "Old Compass"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "FANTASY",
+                "Tiny Woodcarver"
+            ],
+            [
+                "HISTORICAL",
+                "Zealous Monk"
+            ],
+            [
+                "FUTURISTIC",
+                "Thundertroner"
+            ],
+            [
+                "FUTURISTIC",
+                "Thundertroner"
+            ],
+            [
+                "FUTURISTIC",
+                "Thundertroner"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "HISTORICAL",
+                "Farmer Rake"
+            ],
+            [
+                "FANTASY",
+                "Toy Creator"
+            ],
+            [
+                "FANTASY",
+                "Toy Creator"
+            ],
+            [
+                "HISTORICAL",
+                "Pharaoh Sceptre"
             ]
         ]
     }

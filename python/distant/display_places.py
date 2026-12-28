@@ -3,8 +3,9 @@ from tkinter import ttk
 import numpy as np
 import json
 from tools import (pos, scaled_font, dict_ID_color, dict_ID_dark, dict_rare_color, enable_button, LAST_ROUND, STAT_COLOR,
-                   LINE, FAINT_LINE, CLICK, DISABLED)
+                   LINE, FAINT_LINE, CLICK, DANGER, DANGER_HOVER, DISABLED)
 from animations import Glow, GLOW_COLOR
+from deck_colors import DeckBack
 
 LINE_WIDTH = 4  # white lines around the places
 
@@ -305,35 +306,28 @@ class OpponentInfo(GraphicPlace):
             pile.grid(row=row, column=0, sticky=(N, S, E, W))
             self.piles.append(pile)
 
+class DeckGlow(Glow):
+    """The deck has several colors, that all have to glow."""
+    def __init__(self, back):
+        super().__init__([back], back["background"])
+
+    def show(self, color, factor):
+        back = self.widgets[0]
+        back.mix = (color, factor) if factor > 0 else None
+        back.draw()
+
 class GraphicDeck(GraphicPlace):
-    def __init__(self, Gameboard, frame, background, row, column, width, height, name, text_color, deck_name=""):
+    def __init__(self, Gameboard, frame, background, row, column, width, height, name, deck_name="", identities=()):
         super().__init__(Gameboard, frame, background, row, column, width, height, name)
-        self.display_size = IntVar()
-        self.display_size.set(0)
-        self.text_color = text_color
+        self.display_size = IntVar(value=0)
         self.graphic.columnconfigure(0, weight=1)
         self.graphic.rowconfigure(0, weight=1)
-        self.graphic.rowconfigure(2, weight=1)
-        self.create_inside(deck_name)
+        self.back = DeckBack(self.graphic, name, deck_name, identities, self.display_size)
+        self.back.grid(column=0, row=0, sticky=(N, S, E, W))
+        self.glow = DeckGlow(self.back)
 
-    def create_inside(self, deck_name):
-        self.text_deck = Label(self.graphic, text=self.name, background=self.background, foreground=self.text_color, font=scaled_font(10))
-        self.text_deck.grid(column=0, row=0, sticky=S)
-        self.deck_name = Label(self.graphic, text=deck_name, background=self.background, foreground=self.text_color, font=scaled_font(12, "bold"), wraplength=self.name_width())
-        self.deck_name.grid(column=0, row=1)
-        self.ncards = Label(self.graphic, textvariable=self.display_size, background=self.background, foreground=self.text_color, font=scaled_font(30, "bold"))
-        self.ncards.grid(column=0, row=2)
-        self.glow = Glow([self.graphic, self.text_deck, self.deck_name, self.ncards], self.background)
-
-    def name_width(self):
-        return max(self.width - 20, 1)  # long names continue on the next line
-
-    def resize(self, width, height):
-        super().resize(width, height)
-        self.deck_name.configure(wraplength=self.name_width())
-
-    def show_name(self, deck_name):
-        self.deck_name.configure(text=deck_name)
+    def show_deck(self, deck_name, identities):
+        self.back.show_deck(deck_name, identities)
 
 N_EVENTS = 4  # recent events shown in the banner
 # Background of the banner: something to choose, own turn, anything else
@@ -562,5 +556,5 @@ class GenInfo(GraphicPlace):
         Label(popup, text=f"Are you sure you want to end your turn?\n{consequence}", font=("Arial", 14)).grid(row=0, column=0, columnspan=3, padx=30, pady=20)
         Button(popup, text="End turn", command=end_turn, font=("Arial", 12)).grid(row=1, column=0, padx=20, pady=(0, 20))
         Button(popup, text="Cancel", command=popup.destroy, font=("Arial", 12), background=DISABLED).grid(row=1, column=1, padx=20, pady=(0, 20))
-        Button(popup, text="Give up", command=give_up, font=("Arial", 12), background="#D8432F", activebackground="#F08A78").grid(row=1, column=2, padx=20, pady=(0, 20))
+        Button(popup, text="Give up", command=give_up, font=("Arial", 12), background=DANGER, activebackground=DANGER_HOVER).grid(row=1, column=2, padx=20, pady=(0, 20))
             

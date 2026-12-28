@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import sys
 from collections import Counter
@@ -29,6 +30,8 @@ def find_data_folder():
 DATA_FOLDER = find_data_folder()
 DECKS_FILE = os.path.join(DATA_FOLDER, "decks.json")
 RESULTS_FILE = os.path.join(DATA_FOLDER, "game_results.json")
+OLD_RESULTS_FILE = os.path.join(DATA_FOLDER, "game_results_old_names.json")  # copy made by remove_codes
+TOURNAMENT_FILE = os.path.join(DATA_FOLDER, "tournament.json")
 SETTINGS_FILE = os.path.join(DATA_FOLDER, "settings.json")  # of this computer only: not in git
 
 DECK_SIZE = 30
@@ -36,6 +39,9 @@ N_IDENTITIES = 3
 MIN_PER_IDENTITY = 5
 MAX_COPIES = {rare.substitute: 3, rare.starter: 2, rare.star: 1}
 MAX_NAME_LENGTH = 100
+
+# Until version 1.2.0, names ended with a code of the identities, like _WIMOHI: see remove_codes
+OLD_CODE = re.compile(r"(?<=.)(_(WI|HI|FA|FU|MO){3})+$")
 
 dict_identities = {ID.wildlife: dict_wildlife, ID.historical: dict_historical, ID.fantasy: dict_fantasy,
                    ID.futuristic: dict_futuristic, ID.monstrous: dict_monstrous}
@@ -50,6 +56,60 @@ def load_decks():
             return json.load(file)
     except FileNotFoundError:
         return []
+
+
+def read_json(path):
+    try:
+        with open(path, "r") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return None
+
+
+def write_json(path, data, **options):
+    """Through another file, so that the old one stays whole if something goes wrong."""
+    with open(path + ".tmp", "w") as file:
+        json.dump(data, file, **options)
+    os.replace(path + ".tmp", path)
+
+
+def remove_codes():
+    """Remove the codes that names of decks had until version 1.2.0, from every saved file. Decks that
+    only had a different code get a number. Does nothing once it is done."""
+    try:
+        decks, results, tournament = (read_json(path) for path in (DECKS_FILE, RESULTS_FILE, TOURNAMENT_FILE))
+        new_names = {}
+        used = {deck["name"] for deck in decks or [] if not OLD_CODE.search(deck["name"])}
+        for deck in decks or []:
+            old = deck["name"]
+            if OLD_CODE.search(old) and old not in new_names:
+                short = name = OLD_CODE.sub("", old)
+                number = 2
+                while name in used:
+                    name = f"{short} {number}"
+                    number += 1
+                used.add(name)
+                new_names[old] = name
+
+        def rename(name):
+            return new_names.get(name) or OLD_CODE.sub("", name)
+
+        # The decks last: if this is interrupted, the next start still knows the new names
+        if results and any(rename(game[side]) != game[side] for game in results for side in ("deck_P1", "deck_P2")):
+            if not os.path.exists(OLD_RESULTS_FILE):
+                shutil.copyfile(RESULTS_FILE, OLD_RESULTS_FILE)
+            write_json(RESULTS_FILE, [{**game, "deck_P1": rename(game["deck_P1"]), "deck_P2": rename(game["deck_P2"])} for game in results])
+        if tournament and any(rename(name) != name for name in tournament["decks"]):
+            write_json(TOURNAMENT_FILE, {**tournament, "decks": [rename(name) for name in tournament["decks"]]}, indent=1)
+        if new_names:
+            write_json(DECKS_FILE, [{**deck, "name": rename(deck["name"])} for deck in decks], indent=4)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"Could not remove the codes from the names of the decks: {e}")  # they still work with them
+
+
+def deck_identities(cards):
+    """The identities of a deck, the one with the most cards first: main, secondary, then splash."""
+    return [identity for identity, _ in Counter(card[0] for card in cards).most_common()]
 
 
 def deck_problem(name, cards):

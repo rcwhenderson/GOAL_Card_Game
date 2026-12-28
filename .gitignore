@@ -13,6 +13,7 @@ dist/
 
 # Results of the games played on this computer
 game_results.json
+game_results_old_names.json
 
 # Tournaments for testing balance
 python/distant/tournament.py

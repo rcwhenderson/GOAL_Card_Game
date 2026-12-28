@@ -1,8 +1,9 @@
 from tkinter import *
 from tkinter import ttk
 import numpy as np
-from tkinter import messagebox
-from decks import LONGEST_TEXTS, deck_problem, load_decks
+from decks import LONGEST_TEXTS, deck_identities, deck_problem, load_decks
+from deck_colors import DeckPicker
+from dialogs import inform
 from tools import *
 from display_places import GraphicPlace, FieldPlace, LastTactic, PilePlace, GraphicDeck, GenInfo, OpponentInfo, Banner
 from display_card_classes import DisplayCard, DisplayPlayerGear, RING_WIDTH
@@ -37,6 +38,7 @@ class Gameboard:
         self.game_over = False
         self.leaving = False  # the player closed the deck choice
         self.deck_name = ""  # deck picked by the player
+        self.deck_identities = []
         self.rematch = False  # the player wants another game after this one
         # Set by act_on when the next messages must wait for an animation. Meanwhile the board
         # is behind the server's, so clicks are ignored (they could refer to the wrong card).
@@ -70,22 +72,21 @@ class Gameboard:
             self.leaving = True
         else:
             self.deck_name = deck["name"]
+            self.deck_identities = deck_identities(deck["cards"])
             self.send({"action": "deck", "name": deck["name"], "cards": deck["cards"]})
 
     def ask_for_deck(self, button_text="Play", find_problem=deck_problem):
         """The deck picked by the player, or None if they closed the window.
         find_problem(name, cards) says why a deck can't be picked, or returns None."""
         decks = load_decks()
-        deck_names = [deck["name"] for deck in decks]
         chosen = None
 
         def submit(event=None):
             nonlocal chosen
-            selection = listbox.curselection()
-            if not selection:
+            if picker.selected is None:
                 error_label.config(text="Please pick a deck.")
                 return
-            deck = decks[selection[0]]
+            deck = decks[picker.selected]
             problem = find_problem(deck["name"], deck["cards"])
             if problem is not None:
                 error_label.config(text=problem)
@@ -101,23 +102,17 @@ class Gameboard:
 
         list_frame = Frame(deck_window)
         list_frame.pack(padx=20, pady=5, fill=BOTH, expand=True)
-        listbox = Listbox(list_frame, height=min(max(len(deck_names), 3), 15), width=max([len(name) for name in deck_names], default=20) + 4, exportselection=False)
-        scrollbar = Scrollbar(list_frame, orient=VERTICAL, command=listbox.yview)
-        listbox.configure(yscrollcommand=scrollbar.set)
-        listbox.pack(side=LEFT, fill=BOTH, expand=True)
+        picker = DeckPicker(list_frame, decks, submit)
+        scrollbar = Scrollbar(list_frame, orient=VERTICAL, command=picker.yview)
+        picker.configure(yscrollcommand=scrollbar.set)
+        picker.pack(side=LEFT, fill=BOTH, expand=True)
         scrollbar.pack(side=RIGHT, fill=Y)
-        for name in deck_names:
-            listbox.insert(END, name)
-        if deck_names:
-            listbox.selection_set(0)
-            listbox.focus_set()
-        listbox.bind("<Double-Button-1>", submit)
-        listbox.bind("<Return>", submit)
+        picker.focus_set()
 
         submit_button = Button(deck_window, text=button_text, command=submit)
         submit_button.pack(pady=10)
 
-        error_label = Label(deck_window, text="" if deck_names else "No decks yet: make one in the deck builder", fg=ERROR, wraplength=300)
+        error_label = Label(deck_window, text="" if decks else "No decks yet: make one in the deck builder", fg=ERROR, wraplength=300)
         error_label.pack(pady=5)
         
         deck_window.transient(self.root)
@@ -301,7 +296,7 @@ class Gameboard:
         self.infos = GenInfo(self, self.content, INFOS, 0, 2, self.side_width, self.place_height, "Infos")
         self.bench = PilePlace(self, self.content, OWN, 1, 1, self.side_width, self.place_height, "Friendly Bench")
         self.hospital = PilePlace(self, self.content, OWN, 1, 2, self.side_width, self.place_height, "Friendly Hospital")
-        self.deck = GraphicDeck(self, self.content, DECK, 2, 1, self.side_width, self.place_height, "Friendly Deck", "white", self.deck_name)
+        self.deck = GraphicDeck(self, self.content, DECK, 2, 1, self.side_width, self.place_height, "Friendly Deck", self.deck_name, self.deck_identities)
         self.exile = PilePlace(self, self.content, EXILE, 2, 2, self.side_width, self.place_height, "Friendly Exile")
         self.dict_places = {"Opposing Field": self.opposing_field, "Friendly Field": self.friendly_field, "Friendly Hand": self.hand, "Opposing Team Infos": self.opposing_box, "Infos": self.infos, "Friendly Bench": self.bench.pile, "Friendly Hospital": self.hospital.pile, "Friendly Deck": self.deck, "Friendly Exile": self.exile.pile,
                             "Opposing Deck": self.opposing_box, **{pile.place_name: pile for pile in self.opposing_box.piles}}
@@ -321,9 +316,9 @@ class Gameboard:
             self.show_opposing_preview(instruction["opposing_cards"])
             self.show_message("Click the cards you want to shuffle back into your deck, then click \"End mulligan\". The top row shows some cards of your opponent's deck.")
         if instruction["action"] == "deck_refused":
-            messagebox.showerror("Deck refused", instruction["reason"], parent=self.root)
+            inform(self.root, "Deck refused", instruction["reason"])
             self.choose_deck()
-            self.deck.show_name(self.deck_name)
+            self.deck.show_deck(self.deck_name, self.deck_identities)
         if instruction["action"] == "message":
             self.show_message(instruction["text"], instruction.get("source"), instruction.get("context", ""))
         if instruction["action"] == "event":

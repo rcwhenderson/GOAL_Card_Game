@@ -56,11 +56,15 @@ class Glow:
         for widget in self.widgets:
             widget.configure(background=color)
 
+    def show(self, color, factor):
+        """Factor 0: normal colors, 1: only the color of the glow."""
+        self.set_color(mix_colors(self.widgets[0], self.base_color, color, factor))
+
     def start(self, color, duration_ms=1000, times=1, stay=False):
         """stay: fade to the color and keep it, instead of coming back to the base color."""
         def apply(progress):
             factor = progress if stay else round_trip(progress * times % 1)
-            self.set_color(mix_colors(self.widgets[0], self.base_color, color, factor))
+            self.show(color, factor)
         self.stop()
         self.animation = Animation(self.widgets[0], duration_ms, apply)
 
@@ -68,7 +72,7 @@ class Glow:
         if self.animation != None:
             self.animation.cancel()
             self.animation = None
-            self.set_color(self.base_color)
+            self.show(self.base_color, 0)
 
 
 def float_text(parent, text, color, slot=0, on_click=None, on_end=None, duration_ms=1400):
