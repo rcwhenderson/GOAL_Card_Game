@@ -36,6 +36,7 @@ class Card:
 
     def add_to_game(self, Game):
         self.Game = Game
+        self.shown_cost = None  # what its owner sees in their hand, once it has been there
         
     def add_to_place(self, place):
         if place in self.Game.list_graphic_places:
@@ -43,7 +44,7 @@ class Card:
         self.place = place
         self.number = len(place.cards)
         place.cards.append(self)
-        self.Game.deck_changed(place)
+        self.Game.place_changed(place)
         
     def remove_from_place(self):
         if self.place in self.Game.list_graphic_places:
@@ -53,11 +54,13 @@ class Card:
             # Keep numbers equal to list indices, as the clients do on their side.
             for i, card in enumerate(self.place.cards):
                 card.number = i
-            self.Game.deck_changed(self.place)
+            self.Game.place_changed(self.place)
         self.place = None
         self.number = -999
         
-    def move_to(self, new_place):
+    def move_to(self, new_place, origin=None):
+        """origin: the card it is seen leaving from, if it is in no place (the wearer of a gear)."""
+        self.Game.send_flight(self, self if self.place != None else origin, new_place)
         self.remove_from_place()
         self.add_to_place(new_place)
         
@@ -93,6 +96,10 @@ class Card:
             data["base_defense"] = self.base_defense
         return data
 
+    def flying_data(self):
+        """What a client needs to draw the simplified card of an animation."""
+        return {"name": self.name, "ID": self.ID, "rare": self.rare}
+
     def list_data(self):
         """display_data, and the number in the place, for the windows listing the cards of a place."""
         return {**self.display_data(), "number": self.number}
@@ -108,8 +115,7 @@ class Card:
 class Player(Card):
     def __init__(self, Identity, Name, Rarity, Cost, ATK, DEF, Description, Effect, Keywords, Position=pos.none):
         super().__init__(Identity, Name, Rarity, Cost, Description, Keywords, Position)
-        self.effect = Effect
-        self.init_effect = Effect
+        self.card_effect = Effect
         self.attack = ATK
         self.defense = DEF
         self.init_attack = ATK
@@ -131,6 +137,14 @@ class Player(Card):
     def all_keywords(self):
         return self.keywords + self.gear.keywords if self.gear != None else self.keywords
     
+    def effect(self, step_given, itself):
+        """Give a step to the effect of the card and its keywords. The card glows if they do something."""
+        self.Game.running_effects.append([self, False])
+        try:
+            self.card_effect(step_given, itself)
+        finally:
+            self.Game.running_effects.pop()
+
     def wake_up(self):
         """Let this player attack or change position (again)."""
         self.tired = False
@@ -265,6 +279,7 @@ class Gear(Card):
             if gear_target_place == "Friendly Field":
                 gear_target = target_field[gear_target_number]
                 self.Game.announce(self, on=gear_target)
+                self.Game.send_flight(self, self, gear_target)
                 self.remove_from_place()
                 gear_target.add_gear(self)
                 self.once_card_played(change_thinking=(from_hand & (not self.Game.last_chance)))
@@ -296,6 +311,7 @@ class Tactic(Card):
 
     def play_effect(self, position=pos.none, forced=False):
         from_hand = (self.place == self.Game.dict_players_places[self.owner]["Friendly Hand"])
+        self.Game.send_flight(self, self, LAST_TACTIC)
         self.remove_from_place()
         self.position = pos.none  # it was highlighted if chosen as a Last chance card
         for player in ("Player 1", "Player 2"):

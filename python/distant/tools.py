@@ -91,6 +91,8 @@ def apply_theme(root):
                           "Listbox.selectForeground": "#222222", "Listbox.relief": "flat"}.items():
         root.option_add("*" + option, value)
 
+LAST_TACTIC = "Last Tactic"  # where played tactics are shown: not a real place of the game
+
 def enable_button(button, enabled):
     button.configure(state="normal" if enabled else "disabled", background=CLICK if enabled else DISABLED, cursor="hand2" if enabled else "arrow")
 

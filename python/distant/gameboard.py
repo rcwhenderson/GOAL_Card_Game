@@ -1,3 +1,4 @@
+from time import monotonic
 from tkinter import *
 from tkinter import ttk
 import numpy as np
@@ -7,12 +8,20 @@ from dialogs import inform
 from tools import *
 from display_places import GraphicPlace, FieldPlace, LastTactic, PilePlace, GraphicDeck, GenInfo, OpponentInfo, Banner
 from display_card_classes import DisplayCard, DisplayPlayerGear, RING_WIDTH
-from animations import GLOW_COLOR
+from animations import GLOW_COLOR, fly_card, slide_banner
 
 PLACE_PAD = 5  # empty space around each place of the board
 HAND_SIZE = 7  # cards that must fit in the hand
 MIN_BOARD_SIZE = (1000, 700)  # smaller, the texts would not fit any more
 INJURY_MS = 700  # how long injured cards stay visible, in red, before they leave
+FLIGHT_MS = 350  # how long a card takes to go from a place to another
+FLIGHT_GAP_MS = 120  # between two cards that go to places where they are not displayed as cards
+LUNGE_MS = 440  # how long an attacker takes to hit its target and come back
+LUNGE_REACH = 0.7  # part of the way to the target
+EFFECT_MS = 300  # how long a card glows before its effect happens
+COST_MS = 600  # how long a cost flashes when it changes: the card often leaves right after
+TURN_BANNER_MS = 1100  # how long the banner of a new turn takes to cross the board
+FLIGHT_COLOR = {"Exile": "#B266FF", "Hand": "#4DB8FF", "Hospital": "#D70040", "Bench": "#FFB000"}  # border, by destination
     
 class Gameboard:
     def __init__(self, root, content, screen_width, screen_height, connection, player, deck_app=None):
@@ -44,6 +53,11 @@ class Gameboard:
         # is behind the server's, so clicks are ignored (they could refer to the wrong card).
         self.pause_ms = 0
         self.paused = False
+        self.turn_banner = None  # strip announcing the turn, crossing the board
+        # Cards flying over the board
+        self.n_flights = 0
+        self.landings = {}  # when the last card sent to each place arrives
+        self.waiting_piles = {}  # new contents of the piles, shown once the cards have landed
         # The server asked us to pick a target: (tag, allowed places, have_to_select, button text)
         self.targeting = False
         self.target_request = None
@@ -302,6 +316,110 @@ class Gameboard:
                             "Opposing Deck": self.opposing_box, **{pile.place_name: pile for pile in self.opposing_box.piles}}
         when_resized(self.content, self.resize_board)
         
+    def place_rectangle(self, name, number=None, arriving=False):
+        """(center x, center y, width, height), in the window, of a card, or of where a card would
+        be in this place. arriving: where the next card of the place will be."""
+        width, height = self.card_width, self.card_height
+        small = round(width * 0.5), round(height * 0.4)  # does not hide the whole pile
+        root_x, root_y = self.root.winfo_rootx(), self.root.winfo_rooty()
+
+        def center(widget):
+            return widget.winfo_rootx() - root_x + widget.winfo_width() // 2, widget.winfo_rooty() - root_y + widget.winfo_height() // 2
+
+        if name == "Opposing Hand":  # not displayed: beyond the top of the window
+            return center(self.opposing_field.graphic)[0], -height // 2, width, height
+        if name.endswith(LAST_TACTIC):
+            return *center(self.last_tactics[name.split()[0]].slot), width, height
+        place = self.dict_places[name]
+        if number is not None:
+            return *center(place[number].graphic), width, height
+        if name == "Opposing Deck":  # first line of the block with the opposing piles
+            x, _ = center(place.graphic)
+            return x, place.graphic.winfo_rooty() - root_y + small[1] // 2, *small
+        if arriving and name.endswith("Field"):
+            return *center(place.slots[min(len(place), len(place.slots) - 1)]), width, height
+        if arriving and name.endswith("Hand"):
+            x = place.graphic.winfo_rootx() - root_x + 10 + len(place) * (width + 10)  # 5 of border, 5 around the cards
+            return x + width // 2, center(place.graphic)[1], width, height
+        return *center(place.graphic if hasattr(place, "graphic") else place), *small
+
+    def start_flight(self, instruction):
+        """Send a card over the board. What it leaves disappears now, and the next messages wait
+        for the landing if they display the card where it arrives."""
+        origin, target = instruction["from"], instruction["to"]
+        self.root.update_idletasks()  # cards that have just moved must have their new coordinates
+        end = self.place_rectangle(target["place"], target.get("number"), arriving=True)
+        start = self.place_rectangle(origin["place"], origin.get("number"))
+        if "number" in origin and instruction["leaves"]:
+            self.dict_places[origin["place"]][origin["number"]].graphic.grid_remove()  # "remove" comes next
+        # A card that goes on from a pile first has to arrive there
+        now = monotonic()
+        delay = max(0, round((self.landings.get(origin["place"], 0) - now) * 1000))
+        self.landings[target["place"]] = now + (delay + FLIGHT_MS) / 1000
+        self.n_flights += 1
+        border = FLIGHT_COLOR.get(target["place"].split()[-1], LINE)
+        self.root.after(delay, fly_card, self.root, instruction.get("card"), start, end, border, FLIGHT_MS, self.end_flight)
+        shown_as_card = "number" in target or target["place"] in ("Friendly Hand", "Friendly Field", "Opposing Field") or target["place"].endswith(LAST_TACTIC)
+        self.pause_ms = delay + (FLIGHT_MS if shown_as_card else FLIGHT_GAP_MS)
+
+    def announce_turn(self):
+        """Banner for the start of our turn or of the Last chance. The game goes on underneath."""
+        if self.turn == "LC":
+            text, color = f"Round {self.round} - Last chance", GLOW_COLOR["turn"]
+        elif self.active_player == self.player:
+            text, color = f"Round {self.round} - Your turn", CLICK
+        else:
+            return
+        if self.turn_banner is not None:
+            self.turn_banner.destroy()  # does nothing if it is already gone
+        self.root.update_idletasks()
+        between_fields = (self.opposing_field.graphic.winfo_rooty() + self.opposing_field.graphic.winfo_height()
+                          + self.friendly_field.graphic.winfo_rooty()) // 2 - self.root.winfo_rooty()
+        self.turn_banner = slide_banner(self.root, text, color, between_fields, round(self.card_height * 0.4), TURN_BANNER_MS)
+
+    def start_lunge(self, attacker, target):
+        """The attacker runs into its target and comes back, then the next messages show the damage."""
+        self.root.update_idletasks()
+        start, goal = (self.place_rectangle(card.place.name, card.number) for card in (attacker, target))
+        end = [a + (b - a) * LUNGE_REACH for a, b in zip(start, goal)]
+        data = {"name": attacker.name, "ID": attacker.ID, "rare": attacker.rare}
+        attacker.graphic.grid_remove()
+
+        def come_back():
+            attacker.graphic.grid()
+            attacker.flash_border()
+        fly_card(self.root, data, start, end, dict_pos_color["COMBAT"], LUNGE_MS, come_back, back=True)
+        self.root.after(LUNGE_MS // 2, target.flash_border)
+        self.pause_ms = LUNGE_MS + 40  # one more image, for the attacker to be back
+
+    def show_effect(self, instruction):
+        """Glow of a card whose effect starts. In a pile, a small card appears over it instead."""
+        color = GLOW_COLOR["effect"]
+        if "number" in instruction:
+            self.dict_places[instruction["place"]][instruction["number"]].glow.start(color, duration_ms=2 * EFFECT_MS)
+            self.pause_ms = EFFECT_MS
+            return
+        self.root.update_idletasks()
+        place = instruction["place"]
+        now = monotonic()
+        delay = max(0, round((self.landings.get(place, 0) - now) * 1000))  # once it has arrived there
+        self.landings[place] = now + (delay + EFFECT_MS) / 1000  # it can leave after that
+        x, y, width, height = self.place_rectangle(place)
+        self.n_flights += 1
+        self.root.after(delay, fly_card, self.root, instruction["card"], (x, y, width, height), (x, y, round(width * 1.4), round(height * 1.4)),
+                        color, EFFECT_MS, self.end_flight, True)
+        self.pause_ms = delay + EFFECT_MS
+
+    def end_flight(self):
+        self.n_flights -= 1
+        if self.n_flights == 0:
+            self.show_waiting_piles()
+
+    def show_waiting_piles(self):
+        for name, cards in self.waiting_piles.items():
+            self.dict_places[name].set_cards(cards)
+        self.waiting_piles = {}
+
     def act_on(self, instruction):
         self.apply_instruction(instruction)
         self.refresh_rings()
@@ -336,8 +454,9 @@ class Gameboard:
             for card in self.hand:
                 card.playable = card.number in instruction["numbers"]
         if instruction["action"] == "combat":
-            for data in instruction["cards"]:
-                self.dict_places[data["place"]][data["number"]].flash_border()
+            self.start_lunge(*(self.dict_places[data["place"]][data["number"]] for data in instruction["cards"]))
+        if instruction["action"] == "effect":
+            self.show_effect(instruction)
         if instruction["action"] == "injured":
             for data in instruction["cards"]:
                 self.dict_places[data["place"]][data["number"]].glow.start(GLOW_COLOR["loss"], duration_ms=INJURY_MS, stay=True)
@@ -346,6 +465,8 @@ class Gameboard:
             self.dict_places[instruction["place"]][instruction["number"]].glow.start(GLOW_COLOR["gear"])
         if instruction["action"] == "draw":
             self.deck.glow.start(GLOW_COLOR["draw"])
+        if instruction["action"] == "fly":
+            self.start_flight(instruction)
         if instruction["action"] == "move":
             card = self.dict_places[instruction["place"]][instruction["number"]]
             card.move_to(self.dict_places[instruction["new_place"]])
@@ -367,9 +488,13 @@ class Gameboard:
             card.give_stats(instruction["attack"], instruction["defense"])
         if instruction["action"] == "change_cost":
             card = self.dict_places[instruction["place"]][instruction["number"]]
-            card.change_cost(instruction["new_cost"])
+            card.change_cost(instruction["new_cost"], COST_MS)
+            if instruction["place"] != "Friendly Hand":  # several cards of the hand can flash together
+                self.pause_ms = COST_MS
         if instruction["action"] == "pile":
-            self.dict_places[instruction["place"]].set_cards(instruction["list"])
+            self.waiting_piles[instruction["place"]] = instruction["list"]
+            if self.n_flights == 0:
+                self.show_waiting_piles()
         if instruction["action"] == "choose_card":
             self.picking_card = True
             self.dict_places[instruction["place"]].choose_card(instruction["list"], instruction["select_for"], instruction["purpose"], instruction["chosen"])
@@ -393,6 +518,7 @@ class Gameboard:
                 playing_first = self.turn == "1st"
                 self.first_player = self.active_player if playing_first else {"Player 1": "Player 2", "Player 2": "Player 1"}[self.active_player]
             self.infos.refresh_turn()
+            self.announce_turn()
         if instruction["action"] == "update_thinking":
             self.infos.display_thinking.set(f"Thinking: {instruction['thinking'][0]}/{instruction['thinking'][1]}")
         if instruction["action"] == "update_score":

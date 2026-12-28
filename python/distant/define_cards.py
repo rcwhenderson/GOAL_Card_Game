@@ -1021,7 +1021,7 @@ def effect_mini_disintegration(step_given, itself):
         target = target_field[target_number]
         gear = target.gear
         target.remove_gear()
-        gear.move_to(target_exiled)
+        gear.move_to(target_exiled, origin=target)
         if target.should_die():
             itself.Game.injure_step([target])
         for card in target_field:

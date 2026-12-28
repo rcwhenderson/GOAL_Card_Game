@@ -4,7 +4,7 @@ import numpy as np
 import json
 from tools import (pos, scaled_font, dict_ID_color, dict_ID_dark, dict_rare_color, enable_button, LAST_ROUND, STAT_COLOR,
                    LINE, FAINT_LINE, CLICK, DANGER, DANGER_HOVER, DISABLED)
-from animations import Glow, GLOW_COLOR
+from animations import Glow, GLOW_COLOR, float_text
 from deck_colors import DeckBack
 
 LINE_WIDTH = 4  # white lines around the places
@@ -441,13 +441,16 @@ class GenInfo(GraphicPlace):
         self.lead_widgets = [self.graphic, self.round_label, own_title, opponent_title, friendly_thinking]
 
     def update_scores(self, own, opponent):
-        """Color the panel by who leads, then flash the score that changed: green for good news, red for bad."""
+        """Color the panel by who leads, then flash the score that changed, with the change above it:
+        green for good news, red for bad."""
         self.show_lead(own - opponent)
-        for variable, new, glow, sign in ((self.display_score, own, self.score_glow, 1), (self.display_opp_score, opponent, self.opp_score_glow, -1)):
-            change = (new - variable.get()) * sign
+        for variable, new, glow, sign, relx in ((self.display_score, own, self.score_glow, 1, 0.25), (self.display_opp_score, opponent, self.opp_score_glow, -1, 0.75)):
+            change = new - variable.get()
             variable.set(new)
             if change != 0:
-                glow.start(GLOW_COLOR["gain" if change > 0 else "loss"], duration_ms=2400, times=3)
+                color = GLOW_COLOR["gain" if change * sign > 0 else "loss"]
+                glow.start(color, duration_ms=2400, times=3)
+                float_text(self.graphic, f"{change:+d}", color, duration_ms=2400, relx=relx, rely=0.8, size=22)
 
     def resize(self, width, height):
         super().resize(width, height)

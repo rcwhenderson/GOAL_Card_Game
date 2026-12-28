@@ -51,6 +51,7 @@ class DisplayCard():
         self.name_wdg.grid(column=0, row=0, sticky=(E, W))
         self.name_wdg.bind("<Button-1>", lambda e: self.action_effect())
         self.cost_wdg = Label(self.inner_card, textvariable=self.cost, background="#14324F", font=scaled_font(12, "bold"), foreground="white", padx=6)
+        self.cost_glow = Glow([self.cost_wdg], self.cost_wdg["background"])
         self.cost_wdg.grid(column=1, row=0, sticky=(N, S, E, W))
         self.cost_wdg.bind("<Button-1>", lambda e: self.action_effect())
         self.type_wdg = Label(self.inner_card, text=self.type.capitalize(), background=dict_ID_color[self.ID], font=scaled_font(8, "bold"), anchor="center", foreground=dict_type_color[self.type])
@@ -121,8 +122,12 @@ class DisplayCard():
         apply_bold_to_all_words(self.description_wdg)
         self.description_wdg['state'] = 'disabled'
         
-    def change_cost(self, new_cost):
+    def change_cost(self, new_cost, duration_ms):
+        """The cost flashes: green if the card gets cheaper, red if it gets more expensive."""
+        change = new_cost - self.cost.get()
         self.cost.set(new_cost)
+        if change != 0:
+            self.cost_glow.start(GLOW_COLOR["gain" if change < 0 else "loss"], duration_ms)
         
     def add_to(self, place):
         self.place = place

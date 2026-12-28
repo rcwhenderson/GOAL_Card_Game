@@ -5,9 +5,11 @@ import random
 from places import Place, Deck
 import numpy as np
 from decks import RESULTS_FILE
-from tools import step, pos, key, typecard, LAST_ROUND
+from tools import step, pos, key, typecard, LAST_ROUND, LAST_TACTIC
 from define_cards import dict_fantasy, dict_futuristic, dict_historical, dict_monstrous, dict_wildlife
 ANSWERS = {"target", "chose_card_to_play"}  # actions that answer a question of the game
+# Messages that show an effect doing something, unlike those that only ask or explain
+VISIBLE_RESULTS = {"give_stats", "injured", "fly", "create", "remove", "draw", "change_position", "change_cost", "update_thinking", "update_score"}
 dict_all = {**dict_fantasy, **dict_futuristic, **dict_historical, **dict_monstrous, **dict_wildlife}
 
 class GOALGame:
@@ -28,6 +30,7 @@ class GOALGame:
         self.dict_card_choices = {"Lord Demonos": [], "Actually Fine": [], "Sketchy Miracle": [], "Rise Of The Deads": []}
         self.play_queues = []  # what play_in_order is doing, e.g. "card 2 of 5", the last one being the current one
         self.summoning = False
+        self.running_effects = []  # [player card, whether it was shown], the last one being called by those before
         self.create_places()
 
     def add_card_in_holder(self, card, owner):
@@ -98,7 +101,23 @@ class GOALGame:
             }
         }
     
+    def show_running_effects(self):
+        """Make the players whose effect is running glow, once per effect."""
+        for running in self.running_effects:
+            card, shown = running
+            if shown:
+                continue
+            running[1] = True  # first, since it sends messages too
+            for player in ("Player 1", "Player 2"):
+                place = self.place_mapping.get(card.place, {}).get(player)
+                if card.place in (self.P1_Field, self.P2_Field):
+                    self.send(player, {"action": "effect", "place": place, "number": card.number})
+                elif card.place in self.piles_sent:  # e.g. the effects of injuries start in the hospital
+                    self.send(player, {"action": "effect", "place": place, "card": card.flying_data()})
+
     def send(self, player, instructions):
+        if instructions["action"] in VISIBLE_RESULTS:
+            self.show_running_effects()  # an effect is seen just before what it does
         print(f"Putting {instructions} in queue of {player}")
         self.dict_queues[self.dict_addr[player]].put(json.dumps(instructions))
 
@@ -171,11 +190,22 @@ class GOALGame:
     def send_deck_size(self, player, deck):
         self.send(player, {"action": "deck_size", "place": self.place_mapping[deck][player], "size": len(deck)})
 
-    def deck_changed(self, place):
-        """Called when a card enters or leaves a place: if it is a deck, show its new size to both players."""
+    def place_changed(self, place):
+        """Called when a card enters or leaves a place, to show what depends on it: the size of a
+        deck, or the costs in the hand of a player whose field changed."""
+        if place in (self.P1_Field, self.P2_Field):
+            self.send_hand_costs(place.owner)
         if self.started and place in (self.P1_Deck, self.P2_Deck):  # not while the decks are being filled
             for player in ("Player 1", "Player 2"):
                 self.send_deck_size(player, place)
+
+    def send_hand_costs(self, player):
+        """Show a player the cards of their hand whose real cost has changed, e.g. thanks to Toy Creator."""
+        for card in self.dict_players_places[player]["Friendly Hand"]:
+            cost = self.real_cost(player, card)
+            if cost != card.shown_cost:
+                card.shown_cost = cost
+                self.send(player, {"action": "change_cost", "place": "Friendly Hand", "number": card.number, "new_cost": cost})
 
     def send_piles(self):
         """Show both players the benches, hospitals and exiles that are not like when they were last
@@ -563,11 +593,36 @@ class GOALGame:
         self.send(player, {"action": "update_score", "P1_score": self.score["Player 1"], "P2_score": self.score["Player 2"]})
         self.send(other_player, {"action": "update_score", "P1_score": self.score["Player 1"], "P2_score": self.score["Player 2"]})
 
+    def send_flight(self, card, start, end):
+        """Show both players a card going from a place to another. To send before it really moves.
+        start: the card it leaves from (None: the card comes from nowhere, nothing is shown).
+        end: a place, LAST_TACTIC, or the card that receives it."""
+        if self.round == 0 or start is None or start.place is None or start.place == end:
+            return  # round 0: starting hands and mulligan
+        for player in ("Player 1", "Player 2"):
+            origin = {"place": self.place_mapping[start.place][player]}
+            if start.place in self.list_graphic_places and origin["place"] != "Opposing Hand":
+                origin["number"] = start.number
+            if end == LAST_TACTIC:
+                target = {"place": f"{'Friendly' if card.owner == player else 'Opposing'} {LAST_TACTIC}"}
+            elif isinstance(end, Place):
+                target = {"place": self.place_mapping[end][player]}
+            else:
+                target = {"place": self.place_mapping[end.place][player], "number": end.number}
+            message = {"action": "fly", "from": origin, "to": target, "leaves": start is card}
+            # A card going from a hidden place to another stays secret, like when the opponent draws
+            if not {origin["place"], target["place"]} <= {"Opposing Hand", "Opposing Deck"}:
+                message["card"] = card.flying_data()
+            self.send(player, message)
+
     def add_card_gameboard(self, card, place):
         dict_places = self.get_gameboard_places_from_game_places(place)
         for player in dict_places.keys():
             if not dict_places[player] == "Opposing Hand":
-                self.send(player, {"action": "create", "card": card.display_data(), "place": dict_places[player]})
+                data = card.display_data()
+                if dict_places[player] == "Friendly Hand":
+                    data["cost"] = card.shown_cost = self.real_cost(player, card)
+                self.send(player, {"action": "create", "card": data, "place": dict_places[player]})
 
     def remove_card_gameboard(self, card):
         dict_places = self.get_gameboard_places_from_game_places(card.place)
